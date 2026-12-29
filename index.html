@@ -14,323 +14,142 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f6f5f2;
-      --card: #ffffff;
-      --soft: #faf9f6;
-      --text: #18181b;
-      --sub: #3f3f46;
-      --muted: #71717a;
-      --line: #e7e2d8;
-      --dark: #18181b;
-      --gold: #a8823c;
-      --gold-dark: #8c6b2d;
-      --gold-soft: #fbf5e9;
-      --gold-line: #e8d5b0;
-      --green: #059669;
-      --green-dark: #047857;
-      --green-soft: #ecfdf5;
-      --green-line: #a7f3d0;
-      --green-text: #065f46;
-      --red: #dc2626;
-      --red-dark: #b91c1c;
-      --red-soft: #fef2f2;
-      --red-line: #fecaca;
-      --red-text: #991b1b;
-      --amber-soft: #fffbeb;
-      --amber-line: #fde68a;
-      --amber-text: #92400e;
-      --blue-soft: #eff6ff;
-      --blue-line: #bfdbfe;
-      --blue-text: #1e40af;
-      --shadow: 0 2px 10px rgba(24, 24, 27, 0.05);
-      --shadow-lg: 0 22px 54px rgba(24, 24, 27, 0.12);
-      --r-lg: 20px;
+      --bg: #f6f5f2; --card: #ffffff; --soft: #faf9f6; --text: #18181b; --sub: #3f3f46; --muted: #71717a;
+      --line: #e7e2d8; --dark: #18181b; --gold: #a8823c; --gold-dark: #8c6b2d; --gold-soft: #fbf5e9; --gold-line: #e8d5b0;
+      --green: #059669; --green-dark: #047857; --green-soft: #ecfdf5; --green-line: #a7f3d0; --green-text: #065f46;
+      --red: #dc2626; --red-dark: #b91c1c; --red-soft: #fef2f2; --red-line: #fecaca; --red-text: #991b1b;
+      --amber-soft: #fffbeb; --amber-line: #fde68a; --amber-text: #92400e;
+      --blue-soft: #eff6ff; --blue-line: #bfdbfe; --blue-text: #1e40af;
+      --shadow: 0 2px 10px rgba(24, 24, 27, 0.05); --shadow-lg: 0 22px 54px rgba(24, 24, 27, 0.12); --r-lg: 20px;
     }
-
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
-    }
-
+    body { margin: 0; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; min-height: 100vh; }
     .serif-brand { font-family: "Cormorant Garamond", Georgia, serif; letter-spacing: 0.12em; font-weight: 700; }
     .hidden { display: none !important; }
 
-    /* ==================== LUXURY SPLIT LOGIN ==================== */
-    .login-stage {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 16px;
-      background:
-        radial-gradient(circle at 15% 15%, rgba(168, 130, 60, 0.14), transparent 38%),
-        radial-gradient(circle at 85% 88%, rgba(24, 24, 27, 0.08), transparent 40%),
-        var(--bg);
-    }
-
-    .login-shell {
-      width: 100%; max-width: 920px; background: var(--card); border: 1px solid var(--line);
-      border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden;
-      display: grid; grid-template-columns: 1fr 1.05fr;
-    }
-
-    @media (max-width: 780px) {
-      .login-shell { grid-template-columns: 1fr; max-width: 440px; }
-      .login-aside { display: none; }
-    }
-
-    .login-aside {
-      padding: 44px 40px;
-      background:
-        radial-gradient(circle at 80% 18%, rgba(168, 130, 60, 0.34), transparent 46%),
-        radial-gradient(circle at 15% 90%, rgba(168, 130, 60, 0.16), transparent 45%),
-        linear-gradient(155deg, #121214 0%, #201f1d 100%);
-      color: #fafaf9; display: flex; flex-direction: column; justify-content: space-between;
-    }
-
-    .aside-monogram {
-      width: 52px; height: 52px; border-radius: 14px;
-      border: 1px solid rgba(232, 213, 176, 0.45); background: rgba(168, 130, 60, 0.16); color: #e8d5b0;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.55rem; font-weight: 700;
-    }
-
+    /* LOGIN */
+    .login-stage { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 16px; background: radial-gradient(circle at 15% 15%, rgba(168,130,60,.14), transparent 38%), radial-gradient(circle at 85% 88%, rgba(24,24,27,.08), transparent 40%), var(--bg); }
+    .login-shell { width: 100%; max-width: 920px; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden; display: grid; grid-template-columns: 1fr 1.05fr; }
+    @media (max-width: 780px) { .login-shell { grid-template-columns: 1fr; max-width: 440px; } .login-aside { display: none; } }
+    .login-aside { padding: 44px 40px; background: radial-gradient(circle at 80% 18%, rgba(168,130,60,.34), transparent 46%), radial-gradient(circle at 15% 90%, rgba(168,130,60,.16), transparent 45%), linear-gradient(155deg, #121214 0%, #201f1d 100%); color: #fafaf9; display: flex; flex-direction: column; justify-content: space-between; }
+    .aside-monogram { width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(232,213,176,.45); background: rgba(168,130,60,.16); color: #e8d5b0; display: inline-flex; align-items: center; justify-content: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.55rem; font-weight: 700; }
     .aside-title { font-size: 2.35rem; line-height: 1.05; margin: 28px 0 10px; color: #fff; }
-    .aside-sub { color: #e8d5b0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 18px; }
-    .aside-copy { color: #d6d3d1; font-size: 0.92rem; line-height: 1.65; margin: 0; max-width: 310px; }
-
-    .aside-features {
-      margin-top: 32px; display: flex; flex-direction: column; gap: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 22px; font-size: 0.84rem; color: #e7e5e4;
-    }
+    .aside-sub { color: #e8d5b0; font-size: .78rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; margin-bottom: 18px; }
+    .aside-copy { color: #d6d3d1; font-size: .92rem; line-height: 1.65; margin: 0; max-width: 310px; }
+    .aside-features { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid rgba(255,255,255,.12); padding-top: 22px; font-size: .84rem; color: #e7e5e4; }
     .aside-feature { display: flex; align-items: center; gap: 10px; }
     .aside-feature svg { color: #e8d5b0; flex-shrink: 0; }
-
     .login-form-pane { padding: 40px 36px 36px; display: flex; flex-direction: column; justify-content: center; }
     @media (max-width: 480px) { .login-form-pane { padding: 30px 22px 26px; } }
-
     .mobile-brand-header { display: none; text-align: center; margin-bottom: 22px; }
     @media (max-width: 780px) { .mobile-brand-header { display: block; } }
     .mobile-brand-header .aside-monogram { background: var(--dark); border-color: var(--gold); color: #e8d5b0; margin: 0 auto 12px; }
     .mobile-brand-header h1 { margin: 0; font-size: 1.7rem; }
-    .mobile-brand-header .brand-kicker { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+    .mobile-brand-header .brand-kicker { font-size: .7rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+    .auth-heading { margin: 0 0 6px; font-size: 1.38rem; font-weight: 800; letter-spacing: -.02em; }
+    .auth-subtitle { margin: 0 0 22px; color: var(--muted); font-size: .89rem; line-height: 1.5; }
+    .auth-toggle { display: grid; grid-template-columns: 1fr 1fr; background: #f3f1ec; border-radius: 12px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--line); }
+    .auth-toggle-btn { background: transparent; color: var(--muted); padding: 9px 12px; border-radius: 9px; font-size: .85rem; font-weight: 700; border: none; cursor: pointer; }
+    .auth-toggle-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(24,24,27,.08); }
 
-    .auth-heading { margin: 0 0 6px; font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; }
-    .auth-subtitle { margin: 0 0 22px; color: var(--muted); font-size: 0.89rem; line-height: 1.5; }
-
-    .auth-toggle {
-      display: grid; grid-template-columns: 1fr 1fr; background: #f3f1ec;
-      border-radius: 12px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--line);
-    }
-    .auth-toggle-btn { background: transparent; color: var(--muted); padding: 9px 12px; border-radius: 9px; font-size: 0.85rem; font-weight: 700; border: none; cursor: pointer; }
-    .auth-toggle-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08); }
-
-    /* ==================== TOPBAR ==================== */
-    .topbar {
-      position: sticky; top: 0; z-index: 40;
-      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .topbar-in {
-      max-width: 1280px; margin: 0 auto; padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-
+    /* TOPBAR */
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .topbar-in { max-width: 1280px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .top-brand { display: flex; align-items: center; gap: 10px; }
-    .logo-sm {
-      width: 36px; height: 36px; border-radius: 10px; background: var(--dark);
-      border: 1px solid var(--gold); color: #e8d5b0;
-      display: flex; align-items: center; justify-content: center;
-      font-family: "Cormorant Garamond", Georgia, serif; font-size: 1rem; font-weight: 700; flex-shrink: 0;
-    }
+    .logo-sm { width: 36px; height: 36px; border-radius: 10px; background: var(--dark); border: 1px solid var(--gold); color: #e8d5b0; display: flex; align-items: center; justify-content: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: 1rem; font-weight: 700; flex-shrink: 0; }
     .top-brand strong { display: block; font-size: 1.06rem; line-height: 1; }
-    .top-brand small { display: block; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-top: 2px; }
-
+    .top-brand small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-top: 2px; }
     .main-tabs { display: inline-flex; background: #f2efe9; padding: 4px; border-radius: 12px; gap: 4px; }
-    .main-tab { background: transparent; color: var(--muted); border: none; padding: 8px 16px; border-radius: 9px; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+    .main-tab { background: transparent; color: var(--muted); border: none; padding: 8px 16px; border-radius: 9px; font-size: .86rem; font-weight: 700; cursor: pointer; }
     .main-tab.active { background: var(--dark); color: #fff; }
-
     .user-area { display: flex; align-items: center; gap: 10px; }
     .user-text { text-align: right; line-height: 1.2; }
-    .user-text b { font-size: 0.85rem; display: block; }
-    .user-text span { font-size: 0.7rem; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .user-text b { font-size: .85rem; display: block; }
+    .user-text span { font-size: .7rem; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--gold-soft); border: 1.5px solid var(--gold-line); color: var(--gold-dark); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; }
+    @media (max-width: 700px) { .user-text { display: none; } .main-tabs { order: 3; width: 100%; } .main-tab { flex: 1; } }
 
-    .avatar {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--gold-soft);
-      border: 1.5px solid var(--gold-line); color: var(--gold-dark);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
-    }
-
-    @media (max-width: 700px) {
-      .user-text { display: none; }
-      .main-tabs { order: 3; width: 100%; }
-      .main-tab { flex: 1; }
-    }
-
-    /* ==================== PAGE & CARDS ==================== */
+    /* PAGE & CARDS */
     .page { max-width: 1280px; margin: 0 auto; padding: 22px 16px 64px; }
     .narrow { max-width: 980px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 22px; margin-bottom: 18px; }
+    @media (max-width: 520px) { .card { padding: 16px 14px; border-radius: 18px; } .page { padding: 14px 10px 48px; } }
 
-    .card {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 22px; margin-bottom: 18px;
-    }
-    @media (max-width: 520px) {
-      .card { padding: 16px 14px; border-radius: 18px; }
-      .page { padding: 14px 10px 48px; }
-    }
-
-    /* ==================== EMPLOYEE CLOCK HERO ==================== */
-    .clock-hero {
-      background: var(--card); border: 1px solid var(--line); border-radius: 26px;
-      box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 18px;
-    }
-
-    .clock-top {
-      background:
-        radial-gradient(circle at 80% 10%, rgba(168, 130, 60, 0.34), transparent 50%),
-        linear-gradient(155deg, #121214 0%, #24221f 100%);
-      color: #fff; text-align: center; padding: 30px 20px 26px;
-    }
-
-    .status-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.78rem; font-weight: 700; padding: 6px 14px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1); color: #e7e5e4; margin-bottom: 12px;
-    }
-    .status-chip.on { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .status-chip.late { background: rgba(220, 38, 38, 0.28); color: #fca5a5; }
+    /* CLOCK HERO */
+    .clock-hero { background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 18px; }
+    .clock-top { background: radial-gradient(circle at 80% 10%, rgba(168,130,60,.34), transparent 50%), linear-gradient(155deg, #121214 0%, #24221f 100%); color: #fff; text-align: center; padding: 30px 20px 26px; }
+    .status-chip { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.1); color: #e7e5e4; margin-bottom: 12px; }
+    .status-chip.on { background: rgba(16,185,129,.22); color: #6ee7b7; }
+    .status-chip.late { background: rgba(220,38,38,.28); color: #fca5a5; }
     .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #a8a29e; }
     .status-chip.on .pulse-dot { background: #34d399; animation: pulse 1.6s infinite; }
     .status-chip.late .pulse-dot { background: #f87171; animation: pulse 1.6s infinite; }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); }
-      70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-    }
-
-    .big-time { font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
-    .big-date { color: #a8a29e; font-size: 0.94rem; margin-top: 6px; }
-
-    .today-sched-box {
-      display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
-      background: rgba(168, 130, 60, 0.2); border: 1px solid rgba(232, 213, 176, 0.34);
-      color: #f3e6ca; padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-    }
-
-    .elapsed-pill {
-      display: inline-flex; align-items: center; gap: 10px; margin-top: 12px;
-      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 16px; border-radius: 999px; font-size: 0.84rem; color: #e7e5e4;
-    }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 70% { box-shadow: 0 0 0 9px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+    .big-time { font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .big-date { color: #a8a29e; font-size: .94rem; margin-top: 6px; }
+    .today-sched-box { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; background: rgba(168,130,60,.2); border: 1px solid rgba(232,213,176,.34); color: #f3e6ca; padding: 7px 14px; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+    .elapsed-pill { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); padding: 8px 16px; border-radius: 999px; font-size: .84rem; color: #e7e5e4; }
     .elapsed-pill strong { color: #6ee7b7; font-variant-numeric: tabular-nums; font-size: 1rem; }
-
     .clock-body { padding: 22px 24px 24px; max-width: 480px; margin: 0 auto; }
-
-    .loc-strip {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line);
-      font-size: 0.85rem; margin-bottom: 16px; line-height: 1.4;
-    }
+    .loc-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: .85rem; margin-bottom: 16px; line-height: 1.4; }
     .loc-strip.ok { background: var(--green-soft); border-color: var(--green-line); color: var(--green-text); }
     .loc-strip.far { background: var(--red-soft); border-color: var(--red-line); color: var(--red-text); }
     .loc-strip-left { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+    .btn-clock { width: 100%; padding: 18px 20px; font-size: 1.15rem; font-weight: 800; border: none; border-radius: 16px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-clock:active:not(:disabled) { transform: scale(.985); }
+    .btn-clock:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-clock.in { background: linear-gradient(135deg, var(--green), var(--green-dark)); box-shadow: 0 10px 22px rgba(5,150,105,.28); }
+    .btn-clock.out { background: linear-gradient(135deg, var(--red), var(--red-dark)); box-shadow: 0 10px 22px rgba(220,38,38,.25); }
+    .note-link { display: block; margin: 12px auto 0; background: transparent; border: none; color: var(--muted); font-size: .84rem; font-weight: 600; cursor: pointer; padding: 4px 8px; }
 
-    .btn-clock {
-      width: 100%; padding: 18px 20px; font-size: 1.15rem; font-weight: 800; border: none;
-      border-radius: 16px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
-      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
-    }
-    .btn-clock:active:not(:disabled) { transform: scale(0.985); }
-    .btn-clock:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-clock.in { background: linear-gradient(135deg, var(--green), var(--green-dark)); box-shadow: 0 10px 22px rgba(5, 150, 105, 0.28); }
-    .btn-clock.out { background: linear-gradient(135deg, var(--red), var(--red-dark)); box-shadow: 0 10px 22px rgba(220, 38, 38, 0.25); }
-
-    .note-link { display: block; margin: 12px auto 0; background: transparent; border: none; color: var(--muted); font-size: 0.84rem; font-weight: 600; cursor: pointer; padding: 4px 8px; }
-    .note-link:hover { color: var(--text); }
-
-    /* ==================== STATS ==================== */
+    /* STATS */
     .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 12px; text-align: center; box-shadow: var(--shadow); }
-    .stat small { display: block; font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat small { display: block; font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
     .stat strong { display: block; margin-top: 4px; font-size: clamp(1.15rem, 3.8vw, 1.48rem); font-weight: 800; font-variant-numeric: tabular-nums; }
 
-    /* ==================== FORMS & BUTTONS ==================== */
-    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+    /* FORMS & BUTTONS */
+    label { display: block; font-size: .8rem; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
     .field { margin-bottom: 14px; }
-
-    input[type="text"],
-    input[type="email"],
-    input[type="password"],
-    input[type="number"],
-    input[type="time"],
-    input[type="date"],
-    select {
-      width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px;
-      font-size: 0.9rem; font-family: inherit; background: #fff; color: var(--text); outline: none;
-    }
-    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(168, 130, 60, 0.14); }
-
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="time"], input[type="date"], select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: .9rem; font-family: inherit; background: #fff; color: var(--text); outline: none; }
+    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(168,130,60,.14); }
     .pw-box { position: relative; }
     .pw-box input { padding-right: 48px; }
-    .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 6px 8px; cursor: pointer; font-size: 0.78rem; font-weight: 700; }
-
-    .btn {
-      font-family: inherit; font-size: 0.84rem; font-weight: 700; border-radius: 999px;
-      padding: 8px 15px; border: 1px solid var(--line); background: var(--soft); color: var(--text);
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: all 0.15s ease;
-    }
+    .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 6px 8px; cursor: pointer; font-size: .78rem; font-weight: 700; }
+    .btn { font-family: inherit; font-size: .84rem; font-weight: 700; border-radius: 999px; padding: 8px 15px; border: 1px solid var(--line); background: var(--soft); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn:hover:not(:disabled) { background: #efede7; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
     .btn-dark { background: var(--dark); color: #fff; border-color: var(--dark); }
-    .btn-dark:hover:not(:disabled) { background: #2c2824; }
     .btn-gold { background: var(--gold); color: #fff; border-color: var(--gold); }
-    .btn-gold:hover:not(:disabled) { background: var(--gold-dark); }
     .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-    .btn-green:hover:not(:disabled) { background: var(--green-dark); }
     .btn-green-soft { background: var(--green-soft); color: var(--green-text); border-color: var(--green-line); }
     .btn-blue { background: var(--blue-soft); color: var(--blue-text); border-color: var(--blue-line); }
     .btn-blue.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .btn-red { background: #fff; color: var(--red-text); border-color: var(--red-line); }
-    .btn-red:hover:not(:disabled) { background: var(--red-soft); }
     .btn-pdf { background: #dc2626; color: #fff; border-color: #dc2626; }
-    .btn-pdf:hover:not(:disabled) { background: #b91c1c; }
-    .btn-sm { padding: 6px 11px; font-size: 0.76rem; }
-    .btn-full { width: 100%; padding: 13px 16px; font-size: 0.94rem; border-radius: 12px; }
-
-    /* ==================== MESSAGES ==================== */
-    .msg { padding: 11px 14px; border-radius: 12px; font-size: 0.84rem; font-weight: 600; line-height: 1.45; margin-top: 12px; }
+    .btn-sm { padding: 6px 11px; font-size: .76rem; }
+    .btn-full { width: 100%; padding: 13px 16px; font-size: .94rem; border-radius: 12px; }
+    .msg { padding: 11px 14px; border-radius: 12px; font-size: .84rem; font-weight: 600; line-height: 1.45; margin-top: 12px; }
     .msg.err { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-line); }
     .msg.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
     .msg.warn { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); margin-top: 0; margin-bottom: 14px; }
 
-    /* ==================== SHIFT CARDS ==================== */
+    /* LISTS & PILLS */
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .section-head h2 { margin: 0; font-size: 1.08rem; font-weight: 800; }
-    .section-head p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .section-head p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .item-list { display: flex; flex-direction: column; gap: 10px; }
-
-    .shift-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 14px 16px; border-radius: 15px; border: 1px solid var(--line); background: #fff; flex-wrap: wrap;
-    }
+    .shift-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 15px; border: 1px solid var(--line); background: #fff; flex-wrap: wrap; }
     .shift-row.is-late { border-left: 5px solid var(--red); background: #fffafa; border-color: var(--red-line); }
     .shift-row.is-ontime { border-left: 5px solid var(--green); background: #fbfffe; border-color: #d1fae5; }
-
     .shift-left { min-width: 190px; flex: 1; }
-    .shift-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 700; font-size: 0.94rem; }
-    .shift-sub { color: var(--muted); font-size: 0.81rem; margin-top: 4px; line-height: 1.5; }
+    .shift-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 700; font-size: .94rem; }
+    .shift-sub { color: var(--muted); font-size: .81rem; margin-top: 4px; line-height: 1.5; }
     .shift-sub a { color: var(--gold-dark); font-weight: 700; text-decoration: none; }
     .shift-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .dur-badge { font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-
-    .pill { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .dur-badge { font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums; }
+    .pill { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .pill.store { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold-line); }
     .pill.ontime { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
     .pill.late { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-line); }
@@ -341,114 +160,71 @@
     .pill.admin { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold-line); }
     .pill.off { background: #f2f1ed; color: var(--muted); }
     .pill.unsaved { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
+    .empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: .9rem; }
 
-    .empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: 0.9rem; }
-
-    /* ==================== ADMIN SUB TABS ==================== */
+    /* ADMIN TABS & FILTERS */
     .sub-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .sub-tab {
-      background: var(--card); color: var(--muted); border: 1px solid var(--line);
-      padding: 9px 17px; border-radius: 999px; font-size: 0.87rem; font-weight: 700; cursor: pointer;
-    }
+    .sub-tab { background: var(--card); color: var(--muted); border: 1px solid var(--line); padding: 9px 17px; border-radius: 999px; font-size: .87rem; font-weight: 700; cursor: pointer; }
     .sub-tab.active { background: var(--gold); color: #fff; border-color: var(--gold); }
-
-    .working-now {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
-      padding: 12px 16px; background: var(--green-soft); border: 1px solid var(--green-line);
-      border-radius: 15px; font-size: 0.84rem; color: var(--green-text);
-    }
-    .working-chip { background: #fff; border: 1px solid var(--green-line); color: var(--green-text); padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.79rem; }
-
+    .working-now { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; background: var(--green-soft); border: 1px solid var(--green-line); border-radius: 15px; font-size: .84rem; color: var(--green-text); }
+    .working-chip { background: #fff; border: 1px solid var(--green-line); color: var(--green-text); padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: .79rem; }
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .fpill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .fpill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: .82rem; font-weight: 700; cursor: pointer; }
     .fpill.active { background: var(--dark); color: #fff; border-color: var(--dark); }
-
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     @media (max-width: 560px) { .two-col, .three-col { grid-template-columns: 1fr; } }
 
-    /* ==================== DASHBOARD TIMETABLE (READ-ONLY) ==================== */
-    .dash-tt-block {
-      border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 14px; background: #fff;
-    }
+    /* DASHBOARD TIMETABLE */
+    .dash-tt-block { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 14px; background: #fff; }
     .dash-tt-block:last-child { margin-bottom: 0; }
-    .dash-tt-head {
-      background: var(--soft); padding: 10px 14px; border-bottom: 1px solid var(--line);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      font-size: 0.92rem; font-weight: 800;
-    }
+    .dash-tt-head { background: var(--soft); padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .92rem; font-weight: 800; }
     .dash-tt-table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    .dash-tt-table th {
-      background: #f4f2ec; padding: 8px 6px; font-size: 0.73rem; font-weight: 800;
-      border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap;
-    }
+    .dash-tt-table th { background: #f4f2ec; padding: 8px 6px; font-size: .73rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
     .dash-tt-table th:first-child { text-align: left; padding-left: 12px; min-width: 120px; }
-    .dash-tt-table th.today-col {
-      background: var(--gold-soft); color: var(--gold-dark);
-      border-bottom: 2px solid var(--gold);
-    }
-    .today-tag {
-      display: inline-block; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.06em;
-      background: var(--gold); color: #fff; padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle;
-    }
-    .dash-tt-table td {
-      padding: 8px 5px; border-bottom: 1px solid #f2f0ea; text-align: center; vertical-align: middle;
-    }
+    .dash-tt-table th.today-col { background: var(--gold-soft); color: var(--gold-dark); border-bottom: 2px solid var(--gold); }
+    .today-tag { display: inline-block; font-size: .58rem; font-weight: 800; background: var(--gold); color: #fff; padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; }
+    .dash-tt-table td { padding: 8px 5px; border-bottom: 1px solid #f2f0ea; text-align: center; vertical-align: middle; }
     .dash-tt-table td.today-col { background: #fffaf0; }
     .dash-tt-table tr:last-child td { border-bottom: none; }
-    .dash-tt-table td.name-col {
-      text-align: left; padding-left: 12px; font-weight: 700; font-size: 0.82rem; white-space: nowrap; background: #fffdf7;
-    }
+    .dash-tt-table td.name-col { text-align: left; padding-left: 12px; font-weight: 700; font-size: .82rem; white-space: nowrap; background: #fffdf7; }
     .dash-tt-table tr.me-row td { background: #fdf8ec; }
     .dash-tt-table tr.me-row td.name-col { color: var(--gold-dark); font-weight: 800; }
-
-    .tt-chip {
-      display: inline-block; padding: 4px 7px; border-radius: 8px;
-      font-size: 0.7rem; font-weight: 700; line-height: 1.25; white-space: nowrap;
-    }
+    .tt-chip { display: inline-block; padding: 4px 7px; border-radius: 8px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
     .tt-chip.morning { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
     .tt-chip.afternoon { background: #fbf5e9; color: #8c6b2d; border: 1px solid #e8d5b0; }
     .tt-chip.full { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .tt-chip.custom { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
-    .tt-chip.off { background: transparent; color: #a1a1aa; font-weight: 600; }
+    .tt-chip.off { color: #a1a1aa; font-weight: 600; }
 
-    /* ==================== WEEKLY STRICT COVERAGE TIMETABLE EDITOR ==================== */
+    /* TIMETABLE EDITOR */
     .tt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
-    .week-bar {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      background: var(--soft); border: 1px solid var(--line); padding: 10px 14px; border-radius: 16px; margin-top: 10px;
-    }
-    .week-bar label { margin: 0; font-size: 0.82rem; white-space: nowrap; }
-    .week-bar input[type="date"] { width: auto; padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; }
-
+    .week-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 10px 14px; border-radius: 16px; margin-top: 10px; }
+    .week-bar label { margin: 0; font-size: .82rem; white-space: nowrap; }
+    .week-bar input[type="date"] { width: auto; padding: 7px 12px; border-radius: 999px; font-size: .85rem; }
     .outlet-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; margin-bottom: 22px; overflow: hidden; box-shadow: var(--shadow); }
-    .outlet-head {
-      background: var(--soft); padding: 15px 18px 10px; border-bottom: 1px solid var(--line);
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
+    .outlet-head { background: var(--soft); padding: 15px 18px 10px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .outlet-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .outlet-title-row strong { font-size: 1.08rem; }
-    .hours-badge { font-size: 0.74rem; font-weight: 700; color: var(--gold-dark); background: var(--gold-soft); border: 1px solid var(--gold-line); padding: 3px 10px; border-radius: 999px; }
-    .shift-meta { font-size: 0.73rem; color: var(--muted); padding: 7px 18px 10px; background: var(--soft); border-bottom: 1px solid var(--line); }
-
+    .hours-badge { font-size: .74rem; font-weight: 700; color: var(--gold-dark); background: var(--gold-soft); border: 1px solid var(--gold-line); padding: 3px 10px; border-radius: 999px; }
+    .shift-meta { font-size: .73rem; color: var(--muted); padding: 7px 18px 10px; background: var(--soft); border-bottom: 1px solid var(--line); }
     .table-scroll { overflow-x: auto; }
     .week-table { width: 100%; border-collapse: collapse; min-width: 820px; }
-    .week-table th { background: #f4f2ec; padding: 10px 7px; font-size: 0.76rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
+    .week-table th { background: #f4f2ec; padding: 10px 7px; font-size: .76rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
     .week-table th:first-child { text-align: left; padding-left: 14px; min-width: 135px; }
     .week-table td { padding: 9px 6px; border-bottom: 1px solid #f2f0ea; vertical-align: middle; }
-    .week-table td.staff-cell { font-weight: 700; font-size: 0.84rem; background: #fffdf5; padding-left: 14px; white-space: nowrap; }
-    .week-table select { padding: 7px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .week-table td.staff-cell { font-weight: 700; font-size: .84rem; background: #fffdf5; padding-left: 14px; white-space: nowrap; }
+    .week-table select { padding: 7px 8px; border-radius: 999px; font-size: .76rem; font-weight: 600; border: 1px solid var(--line); background: #fff; cursor: pointer; }
     .week-table select.s-morning { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
     .week-table select.s-afternoon { background: #fbf5e9; border-color: #e8d5b0; color: #8c6b2d; }
     .week-table select.s-full { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
     .week-table select.s-custom { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+    .cov-ok { background: #e6f7e6 !important; color: #065f46; font-weight: 800; text-align: center; font-size: .74rem; padding: 9px 4px !important; }
+    .cov-miss { background: #ffe4e4 !important; color: #991b1b; font-weight: 800; text-align: center; font-size: .74rem; padding: 9px 4px !important; }
 
-    .cov-ok { background: #e6f7e6 !important; color: #065f46; font-weight: 800; text-align: center; font-size: 0.74rem; padding: 9px 4px !important; }
-    .cov-miss { background: #ffe4e4 !important; color: #991b1b; font-weight: 800; text-align: center; font-size: 0.74rem; padding: 9px 4px !important; }
-
-    /* PDF Render Box */
+    /* PDF */
     .pdf-timetable { font-family: system-ui, "Segoe UI", sans-serif; background: #fff; padding: 14px; width: 1020px; }
-    .pdf-timetable h2 { font-size: 16px; margin: 0 0 12px; text-align: center; color: #18181b; }
+    .pdf-timetable h2 { font-size: 16px; margin: 0 0 12px; text-align: center; }
     .pdf-timetable .pdf-outlet { border: 1px solid #cbd5e1; margin-bottom: 14px; border-radius: 6px; overflow: hidden; }
     .pdf-timetable .pdf-outlet-title { background: #f4f2ec; padding: 6px 10px; font-weight: 700; font-size: 11px; border-bottom: 1px solid #cbd5e1; }
     .pdf-timetable table { border-collapse: collapse; width: 100%; table-layout: fixed; }
@@ -456,41 +232,33 @@
     .pdf-timetable th { background: #f8fafc; font-weight: 700; }
     .pdf-timetable td.pdf-name { background: #fffdf5; font-weight: 700; }
 
-    /* ==================== MODALS ==================== */
-    .modal {
-      position: fixed; inset: 0; background: rgba(18, 18, 20, 0.52);
-      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
-      z-index: 1000; padding: 16px;
-    }
+    /* MODALS */
+    .modal { position: fixed; inset: 0; background: rgba(18,18,20,.52); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     .modal-box { background: #fff; border-radius: 24px; padding: 24px; width: 100%; max-width: 460px; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
     .modal-box h3 { margin: 0 0 6px; font-size: 1.12rem; }
-    .modal-box p { margin: 0 0 14px; font-size: 0.83rem; color: var(--muted); }
+    .modal-box p { margin: 0 0 14px; font-size: .83rem; color: var(--muted); }
     .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
-
     .roster-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
-    .roster-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+    .roster-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; font-size: .88rem; font-weight: 600; }
     .roster-item input { width: 18px; height: 18px; accent-color: var(--gold); }
-    .roster-item small { display: block; color: var(--muted); font-weight: 500; font-size: 0.74rem; }
+    .roster-item small { display: block; color: var(--muted); font-weight: 500; font-size: .74rem; }
 
-    /* ==================== STORES ==================== */
+    /* STORES */
     .radius-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .rpreset { padding: 9px 8px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--soft); color: var(--sub); font-size: 0.8rem; font-weight: 700; cursor: pointer; text-align: center; }
-    .rpreset span { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
+    .rpreset { padding: 9px 8px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--soft); color: var(--sub); font-size: .8rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .rpreset span { display: block; font-size: .7rem; font-weight: 500; color: var(--muted); }
     .rpreset.active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-dark); }
-    .rpreset.active span { color: var(--gold-dark); }
-
-    .step-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
-    .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--dark); color: #fff; font-size: 0.74rem; display: inline-flex; align-items: center; justify-content: center; }
-
+    .step-label { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 800; margin-bottom: 8px; }
+    .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--dark); color: #fff; font-size: .74rem; display: inline-flex; align-items: center; justify-content: center; }
     .map-box { width: 100%; height: 290px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; margin-top: 10px; z-index: 1; }
-    .check-row { display: flex; align-items: center; gap: 9px; font-size: 0.86rem; font-weight: 600; color: var(--sub); cursor: pointer; margin: 12px 0; }
+    .check-row { display: flex; align-items: center; gap: 9px; font-size: .86rem; font-weight: 600; color: var(--sub); cursor: pointer; margin: 12px 0; }
     .check-row input { width: 17px; height: 17px; accent-color: var(--gold); }
-    details.adv { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+    details.adv { margin-top: 8px; font-size: .8rem; color: var(--muted); }
     details.adv summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 
-    /* ==================== TOAST ==================== */
+    /* TOAST */
     .toast-wrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; width: max-content; max-width: calc(100vw - 32px); }
-    .toast { background: var(--dark); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; box-shadow: var(--shadow-lg); text-align: center; }
+    .toast { background: var(--dark); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: .85rem; font-weight: 600; box-shadow: var(--shadow-lg); text-align: center; }
     .toast.ok { background: #065f46; }
     .toast.err { background: #991b1b; }
   </style>
@@ -498,7 +266,7 @@
 <body>
   <div id="toastContainer" class="toast-wrap"></div>
 
-  <!-- ==================== LUXURY SPLIT LOGIN ==================== -->
+  <!-- ==================== LOGIN VIEW ==================== -->
   <div id="loginView" class="login-stage">
     <div class="login-shell">
       <aside class="login-aside">
@@ -506,9 +274,7 @@
           <div class="aside-monogram">UL</div>
           <div class="aside-title serif-brand">UL PERFUMERIE</div>
           <div class="aside-sub">Smart Attendance</div>
-          <p class="aside-copy">
-            Daily attendance made effortless with store GPS verification, strict-coverage weekly timetables, and clear on-time tracking across every boutique.
-          </p>
+          <p class="aside-copy">Daily attendance made effortless with store GPS verification, strict-coverage weekly timetables, and clear on-time tracking across every boutique.</p>
         </div>
         <div class="aside-features">
           <div class="aside-feature">
@@ -521,7 +287,7 @@
           </div>
           <div class="aside-feature">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
-            Early/Late Auto-Adjust &amp; Excel Reports
+            Instant Database Login · No Email Delays
           </div>
         </div>
       </aside>
@@ -597,38 +363,25 @@
     </header>
 
     <main class="page">
-      <!-- ==================== STAFF DASHBOARD (MY CLOCK) ==================== -->
+      <!-- STAFF DASHBOARD -->
       <section id="clockView" class="narrow">
         <div class="clock-hero">
           <div class="clock-top">
-            <div id="statusChip" class="status-chip">
-              <span class="pulse-dot"></span>
-              <span id="statusLabel">Off Shift</span>
-            </div>
+            <div id="statusChip" class="status-chip"><span class="pulse-dot"></span><span id="statusLabel">Off Shift</span></div>
             <div id="liveClock" class="big-time">--:--:--</div>
             <div id="liveDate" class="big-date">Loading...</div>
             <div id="todaySchedBox" class="today-sched-box hidden"></div>
-            <div id="elapsedPill" class="elapsed-pill hidden">
-              <span id="elapsedLabel">Working for</span> <strong id="elapsedTime">00:00:00</strong>
-            </div>
+            <div id="elapsedPill" class="elapsed-pill hidden"><span id="elapsedLabel">Working for</span> <strong id="elapsedTime">00:00:00</strong></div>
           </div>
 
           <div class="clock-body">
             <div id="locationStrip" class="loc-strip">
-              <div class="loc-strip-left">
-                <span id="locationIcon">📍</span>
-                <span id="locationText">Location will be checked when you tap Clock In.</span>
-              </div>
+              <div class="loc-strip-left"><span id="locationIcon">📍</span><span id="locationText">Location will be checked when you tap Clock In.</span></div>
               <button type="button" id="recheckLocBtn" class="btn btn-sm">Check</button>
             </div>
-
             <button type="button" id="clockBtn" class="btn-clock in" disabled>Loading...</button>
-
             <button type="button" id="toggleNoteBtn" class="note-link">+ Add a note (optional)</button>
-            <div id="noteWrap" class="hidden" style="margin-top:8px;">
-              <input type="text" id="shiftNote" placeholder="e.g., Opening shift, Stock count" />
-            </div>
-
+            <div id="noteWrap" class="hidden" style="margin-top:8px;"><input type="text" id="shiftNote" placeholder="e.g., Opening shift, Stock count" /></div>
             <div id="clockError" class="msg err hidden"></div>
           </div>
         </div>
@@ -639,13 +392,9 @@
           <div class="stat"><small>Total Shifts</small><strong id="myShiftsCount">0</strong></div>
         </div>
 
-        <!-- LIVE WEEKLY TIMETABLE ON STAFF DASHBOARD -->
         <div class="card">
           <div class="section-head">
-            <div>
-              <h2>📅 Weekly Timetable</h2>
-              <p id="clockTtRange">Loading week...</p>
-            </div>
+            <div><h2>📅 Weekly Timetable</h2><p id="clockTtRange">Loading week...</p></div>
             <div class="head-actions">
               <button type="button" class="btn btn-sm dash-week-btn active" data-which="this">This Week</button>
               <button type="button" class="btn btn-sm dash-week-btn" data-which="next">Next Week</button>
@@ -668,7 +417,7 @@
         </div>
       </section>
 
-      <!-- ==================== ADMIN / TIMETABLE VIEW ==================== -->
+      <!-- ADMIN / TIMETABLE VIEW -->
       <section id="adminView" class="hidden">
         <div id="adminSubTabs" class="sub-tabs">
           <button type="button" id="subOverview" class="sub-tab active" data-tab="overview">Staff Hours</button>
@@ -679,7 +428,7 @@
 
         <div id="adminBanner" class="msg err hidden" style="margin-top:0;margin-bottom:14px;"></div>
 
-        <!-- TAB 1: STAFF HOURS (Admin Dashboard) -->
+        <!-- TAB 1: STAFF HOURS -->
         <div id="adminTabOverview">
           <div id="workingNowWrap" class="working-now hidden">
             <strong>● Working now:</strong>
@@ -693,13 +442,9 @@
             <div class="stat"><small>Total Hours</small><strong id="ovHours">0h 00m</strong></div>
           </div>
 
-          <!-- LIVE WEEKLY TIMETABLE ON ADMIN DASHBOARD -->
           <div class="card">
             <div class="section-head">
-              <div>
-                <h2>📅 Weekly Timetable</h2>
-                <p id="adminTtRange">Loading week...</p>
-              </div>
+              <div><h2>📅 Weekly Timetable</h2><p id="adminTtRange">Loading week...</p></div>
               <div class="head-actions">
                 <button type="button" class="btn btn-sm dash-week-btn active" data-which="this">This Week</button>
                 <button type="button" class="btn btn-sm dash-week-btn" data-which="next">Next Week</button>
@@ -733,9 +478,7 @@
 
             <div id="adminMapCard" class="hidden" style="margin-bottom:18px;">
               <div id="adminMap" class="map-box" style="height:340px;margin-top:0;"></div>
-              <div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">
-                🟡 Store Area &nbsp;&nbsp; 🟢 On Time / Clock In &nbsp;&nbsp; 🔴 Late / Clock Out
-              </div>
+              <div style="margin-top:8px;font-size:.78rem;color:var(--muted);">🟡 Store Area &nbsp;&nbsp; 🟢 On Time / Clock In &nbsp;&nbsp; 🔴 Late / Clock Out</div>
             </div>
 
             <div id="adminList" class="item-list"></div>
@@ -743,14 +486,11 @@
           </div>
         </div>
 
-        <!-- TAB 2: WEEKLY STRICT-COVERAGE TIMETABLE EDITOR -->
+        <!-- TAB 2: TIMETABLE EDITOR -->
         <div id="adminTabTimetable" class="hidden">
           <div class="card">
             <div class="section-head" style="margin-bottom:4px;">
-              <div>
-                <h2>Weekly Timetable · Strict Coverage</h2>
-                <p>Morning &amp; Afternoon blocks must be 100% covered (any gap shows red). Saves directly to Supabase for staff clock-ins.</p>
-              </div>
+              <div><h2>Weekly Timetable · Strict Coverage</h2><p>Morning &amp; Afternoon blocks must be 100% covered (any gap shows red). Saves straight to Supabase.</p></div>
               <span id="unsavedBadge" class="pill unsaved hidden">● Unsaved changes</span>
             </div>
 
@@ -759,7 +499,7 @@
               <input type="date" id="weekStartPicker" />
               <button type="button" id="comingMondayBtn" class="btn btn-sm">⟳ Coming Monday</button>
               <button type="button" id="thisMondayBtn" class="btn btn-sm">This Week</button>
-              <span id="weekRangeDisplay" style="font-size:0.84rem;font-weight:700;color:var(--sub);"></span>
+              <span id="weekRangeDisplay" style="font-size:.84rem;font-weight:700;color:var(--sub);"></span>
             </div>
 
             <div class="tt-toolbar">
@@ -776,62 +516,35 @@
           </div>
 
           <div id="outletsContainer"></div>
-          <div id="ttNoStores" class="card empty hidden">
-            No stores added yet. An Admin needs to add store locations under <strong>Admin → Locations</strong> first.
-          </div>
+          <div id="ttNoStores" class="card empty hidden">No stores added yet. Add stores under <strong>Admin → Locations</strong> first.</div>
         </div>
 
-        <!-- TAB 3: LOCATIONS (Admin only) -->
+        <!-- TAB 3: LOCATIONS -->
         <div id="adminTabStores" class="hidden narrow">
           <div class="card">
-            <div class="section-head">
-              <div>
-                <h2 id="storeFormTitle">Add Store Location</h2>
-                <p>Set each boutique's GPS pin, allowed range, and Morning / Afternoon / Closing hours.</p>
-              </div>
-            </div>
-
+            <div class="section-head"><div><h2 id="storeFormTitle">Add Store Location</h2><p>Set each boutique's GPS pin, allowed range, and Morning / Afternoon / Closing hours.</p></div></div>
             <form id="storeForm">
               <input type="hidden" id="editStoreId" />
-
               <div class="field">
                 <div class="step-label"><span class="step-num">1</span> Name your store</div>
                 <input type="text" id="storeName" placeholder="e.g., Gurney Paragon" required />
               </div>
-
               <div class="field">
-                <div class="step-label"><span class="step-num">2</span> Store shift hours (for Timetable)</div>
+                <div class="step-label"><span class="step-num">2</span> Store shift hours</div>
                 <div class="three-col">
-                  <div>
-                    <label for="storeOpenTime">Morning Start</label>
-                    <input type="time" id="storeOpenTime" value="10:00" required />
-                  </div>
-                  <div>
-                    <label for="storeMidTime">Shift Split (Mid)</label>
-                    <input type="time" id="storeMidTime" value="16:00" required />
-                  </div>
-                  <div>
-                    <label for="storeCloseTime">Closing Time</label>
-                    <input type="time" id="storeCloseTime" value="22:00" required />
-                  </div>
+                  <div><label for="storeOpenTime">Morning Start</label><input type="time" id="storeOpenTime" value="10:00" required /></div>
+                  <div><label for="storeMidTime">Shift Split (Mid)</label><input type="time" id="storeMidTime" value="16:00" required /></div>
+                  <div><label for="storeCloseTime">Closing Time</label><input type="time" id="storeCloseTime" value="22:00" required /></div>
                 </div>
               </div>
-
               <div class="field">
                 <div class="step-label"><span class="step-num">3</span> Pick where the store is</div>
                 <button type="button" id="useGpsBtn" class="btn btn-gold btn-full" style="border-radius:12px;">📍 Use Where I Am Now</button>
-                <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;text-align:center;">Or tap your store directly on the map below</div>
+                <div style="font-size:.8rem;color:var(--muted);margin-top:6px;text-align:center;">Or tap your store directly on the map below</div>
                 <div id="pickedBadge" class="msg ok hidden" style="margin-top:8px;"></div>
                 <div id="storePickerMap" class="map-box"></div>
-                <details class="adv">
-                  <summary>Advanced: type coordinates manually</summary>
-                  <div class="two-col">
-                    <input type="number" step="any" id="storeLat" placeholder="Latitude" />
-                    <input type="number" step="any" id="storeLng" placeholder="Longitude" />
-                  </div>
-                </details>
+                <details class="adv"><summary>Advanced: type coordinates manually</summary><div class="two-col"><input type="number" step="any" id="storeLat" placeholder="Latitude" /><input type="number" step="any" id="storeLng" placeholder="Longitude" /></div></details>
               </div>
-
               <div class="field">
                 <div class="step-label"><span class="step-num">4</span> How close must staff be?</div>
                 <div class="radius-presets">
@@ -841,34 +554,25 @@
                 </div>
                 <input type="number" id="storeRadius" min="10" max="50000" value="150" placeholder="Custom distance (meters)" />
               </div>
-
-              <label class="check-row">
-                <input type="checkbox" id="storeClockOutReq" />
-                Also require being at the store when clocking out
-              </label>
-
+              <label class="check-row"><input type="checkbox" id="storeClockOutReq" /> Also require being at the store when clocking out</label>
               <div style="display:flex;gap:10px;">
                 <button type="submit" id="saveStoreBtn" class="btn btn-dark btn-full">Save Store</button>
                 <button type="button" id="cancelEditBtn" class="btn hidden">Cancel</button>
               </div>
             </form>
           </div>
-
           <div class="card">
             <div class="section-head"><h2>Your Saved Stores</h2></div>
             <div id="storesList" class="item-list"></div>
-            <div id="storesEmpty" class="empty hidden">No stores saved yet. Add your first store above!</div>
+            <div id="storesEmpty" class="empty hidden">No stores saved yet.</div>
           </div>
         </div>
 
-        <!-- TAB 4: TEAM (Admin only) -->
+        <!-- TAB 4: TEAM -->
         <div id="adminTabTeam" class="hidden narrow">
           <div class="card">
             <div class="section-head">
-              <div>
-                <h2>Your Team</h2>
-                <p>Unlock Timetable access for a trusted staff member, make Admins, or remove accounts.</p>
-              </div>
+              <div><h2>Your Team</h2><p>All registered users from your database (`app_users`). Unlock Timetable, make Admins, or remove accounts.</p></div>
               <button type="button" id="teamRefreshBtn" class="btn btn-sm">Refresh</button>
             </div>
             <div id="teamList" class="item-list"></div>
@@ -879,7 +583,7 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL: EDIT STORE STAFF ==================== -->
+  <!-- MODALS -->
   <div id="editStaffModal" class="modal hidden">
     <div class="modal-box">
       <h3 id="modalOutletTitle">Edit Staff</h3>
@@ -892,24 +596,14 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CUSTOM SHIFT ==================== -->
   <div id="customShiftModal" class="modal hidden">
     <div class="modal-box">
       <h3>⏰ Custom Shift (24-hour)</h3>
       <p>Optionally pick another store to pre-fill hours or cover a different branch.</p>
-      <div class="field">
-        <label for="customStoreSelect">Store (optional)</label>
-        <select id="customStoreSelect"><option value="">Same store (manual hours)</option></select>
-      </div>
+      <div class="field"><label for="customStoreSelect">Store (optional)</label><select id="customStoreSelect"><option value="">Same store (manual hours)</option></select></div>
       <div class="two-col">
-        <div class="field">
-          <label for="customStartTime">Start Time</label>
-          <input type="time" id="customStartTime" step="60" value="10:00" />
-        </div>
-        <div class="field">
-          <label for="customEndTime">End Time</label>
-          <input type="time" id="customEndTime" step="60" value="18:00" />
-        </div>
+        <div class="field"><label for="customStartTime">Start Time</label><input type="time" id="customStartTime" step="60" value="10:00" /></div>
+        <div class="field"><label for="customEndTime">End Time</label><input type="time" id="customEndTime" step="60" value="18:00" /></div>
       </div>
       <div class="modal-btns">
         <button type="button" id="cancelCustomBtn" class="btn">Cancel</button>
@@ -920,175 +614,109 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONNECTION
+    // SUPABASE CONNECTION (100% Database RPC — NO Supabase Auth!)
     // =========================================================================
     const SUPABASE_URL = "https://zhtfjvqmxbzeuukcinky.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable__pnqMq2EqdelKoPdT4ELqw_Ds2u8HkI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const TOKEN_KEY = "ul_perfumerie_session_token";
 
-    const DEFAULT_LAT = 5.4141;
-    const DEFAULT_LNG = 100.3288;
+    const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
     const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
     // State
     let authMode = "signin";
+    let sessionToken = localStorage.getItem(TOKEN_KEY) || null;
     let currentUser = null;
-    let currentProfile = null;
-    let myRecords = [];
-    let mySchedules = [];
-    let stores = [];
-    let allRecords = [];
-    let team = [];
-    let lastLoc = null;
-    let pickedAddress = null;
-    let dateRange = "today";
-    let tickTimer = null;
-    let activeAdminTab = "overview";
-    let mapOpen = false;
-
-    // Dashboard Timetable Snapshot State
-    let dashWhich = "this"; // 'this' | 'next'
-    let dashWeekStart = null;
-    let dashWeekRows = [];
-
-    // Timetable Editor State
-    let currentWeekStart = null;
-    let weekGrid = {};
-    let weekDirty = false;
-    let editingRosterStoreId = null;
-    let pendingCustomCell = null;
-
-    // Maps
-    let adminMap = null, adminLayer = null;
-    let pickerMap = null, pickerPin = null, pickerCircle = null;
+    let myRecords = [], mySchedules = [], stores = [], allRecords = [], team = [];
+    let lastLoc = null, pickedAddress = null, dateRange = "today", tickTimer = null;
+    let activeAdminTab = "overview", mapOpen = false;
+    let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
+    let currentWeekStart = null, weekGrid = {}, weekDirty = false;
+    let editingRosterStoreId = null, pendingCustomCell = null;
+    let adminMap = null, adminLayer = null, pickerMap = null, pickerPin = null, pickerCircle = null;
 
     const $ = (id) => document.getElementById(id);
     if (window.location.protocol === "file:") $("fileNotice").classList.remove("hidden");
 
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
+    // Helpers
+    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
     function toast(msg, kind = "") {
-      const el = document.createElement("div");
-      el.className = "toast " + kind;
-      el.textContent = msg;
+      const el = document.createElement("div"); el.className = "toast " + kind; el.textContent = msg;
       $("toastContainer").appendChild(el);
-      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3200);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .25s"; setTimeout(() => el.remove(), 260); }, 3200);
     }
-
-    function showBox(id, msg, ok = false) {
-      const el = $(id); el.textContent = msg; el.className = "msg " + (ok ? "ok" : "err"); el.classList.remove("hidden");
-    }
+    function showBox(id, msg, ok = false) { const el = $(id); el.textContent = msg; el.className = "msg " + (ok ? "ok" : "err"); el.classList.remove("hidden"); }
     function hideBox(id) { $(id).classList.add("hidden"); $(id).textContent = ""; }
-
     function friendlyError(err) {
       const m = err?.message || "";
-      if (err?.code === "42P01" || err?.code === "PGRST205" || err?.code === "42703") {
-        return "Database needs the SQL setup update in Supabase SQL Editor.";
-      }
-      if (/invalid login credentials/i.test(m)) return "Wrong email or password. Please try again.";
-      if (/email not confirmed/i.test(m)) return "Please check your email inbox and confirm your account first.";
-      if (/already registered/i.test(m)) return "That email already has an account. Try signing in instead.";
+      if (err?.code === "PGRST202" || err?.code === "42883") return "Please run the Step 1 SQL script in Supabase SQL Editor first.";
       return m || "Something went wrong. Please try again.";
     }
-
-    function myName() { return currentProfile?.full_name || currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "Staff"; }
-    function isAdmin() { return currentProfile?.role === "admin"; }
-    function canManageTimetable() { return isAdmin() || !!currentProfile?.can_manage_timetable; }
+    function isAdmin() { return currentUser?.role === "admin"; }
+    function canManageTimetable() { return isAdmin() || !!currentUser?.can_manage_timetable; }
 
     function toDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
     function parseLocalDate(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); }
-    function getMondayOf(date) {
-      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      d.setDate(d.getDate() - (d.getDay() === 0 ? 6 : d.getDay() - 1));
-      return d;
-    }
+    function getMondayOf(date) { const d = new Date(date.getFullYear(), date.getMonth(), date.getDate()); d.setDate(d.getDate() - (d.getDay() === 0 ? 6 : d.getDay() - 1)); return d; }
     function getNextMonday(date) { const d = getMondayOf(date); d.setDate(d.getDate() + 7); return d; }
-    function getWeekDates(mondayStr) {
-      const base = parseLocalDate(mondayStr);
-      return Array.from({ length: 7 }, (_, i) => { const d = new Date(base); d.setDate(base.getDate() + i); return d; });
-    }
+    function getWeekDates(mondayStr) { const b = parseLocalDate(mondayStr); return Array.from({ length: 7 }, (_, i) => { const d = new Date(b); d.setDate(b.getDate() + i); return d; }); }
     function shortDate(d) { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
     function hhmm(t) { return t ? String(t).slice(0, 5) : "10:00"; }
     function toMins(t) { const [h, m] = hhmm(t).split(":").map(Number); return h * 60 + m; }
-
     function storeTimes(s) {
       const open = hhmm(s.open_time || "10:00"), mid = hhmm(s.mid_time || "16:00"), close = hhmm(s.close_time || "22:00");
       return { open, mid, close, morning: `${open} – ${mid}`, afternoon: `${mid} – ${close}`, full: `${open} – ${close}` };
     }
-
     function fmtTime(iso) { return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-    function fmtTimeStr(tStr) {
-      if (!tStr) return "";
-      const [h, m] = hhmm(tStr).split(":").map(Number);
-      return new Date(2026, 0, 1, h, m, 0).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    }
+    function fmtTimeStr(tStr) { if (!tStr) return ""; const [h, m] = hhmm(tStr).split(":").map(Number); return new Date(2026, 0, 1, h, m, 0).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
     function fmtDate(iso) {
-      const today = new Date();
-      if (sameDay(iso, today)) return "Today";
-      const yest = new Date(today); yest.setDate(today.getDate() - 1);
-      if (sameDay(iso, yest)) return "Yesterday";
+      const today = new Date(); if (sameDay(iso, today)) return "Today";
+      const yest = new Date(today); yest.setDate(today.getDate() - 1); if (sameDay(iso, yest)) return "Yesterday";
       return new Date(iso).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
     }
     function fmtDur(ms) { const mins = Math.floor(Math.max(0, ms) / 60000); return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`; }
-    function fmtTimer(ms) {
-      const sec = Math.floor(Math.max(0, ms) / 1000);
-      return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
-    }
-    function sameDay(iso, dateObj) {
-      const a = new Date(iso);
-      return a.getFullYear() === dateObj.getFullYear() && a.getMonth() === dateObj.getMonth() && a.getDate() === dateObj.getDate();
-    }
-
-    function distMeters(lat1, lng1, lat2, lng2) {
-      const R = 6371000, r = (d) => (d * Math.PI) / 180;
-      const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    }
+    function fmtTimer(ms) { const s = Math.floor(Math.max(0, ms) / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":"); }
+    function sameDay(iso, d) { const a = new Date(iso); return a.getFullYear() === d.getFullYear() && a.getMonth() === d.getMonth() && a.getDate() === d.getDate(); }
+    function distMeters(a, b, c, d) { const R = 6371000, r = (x) => (x * Math.PI) / 180; const k = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return Math.round(R * 2 * Math.atan2(Math.sqrt(k), Math.sqrt(1 - k))); }
     function fmtDist(m) { return m == null || !Number.isFinite(m) ? "" : (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`); }
-
-    function buildScheduledWindow(slot, baseDate = new Date()) {
-      const [sh, sm] = hhmm(slot.start_time).split(":").map(Number);
-      const [eh, em] = hhmm(slot.end_time).split(":").map(Number);
-      const startDt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), sh, sm, 0, 0);
-      const endDt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), eh, em, 0, 0);
+    function buildScheduledWindow(slot, base = new Date()) {
+      const [sh, sm] = hhmm(slot.start_time).split(":").map(Number), [eh, em] = hhmm(slot.end_time).split(":").map(Number);
+      const startDt = new Date(base.getFullYear(), base.getMonth(), base.getDate(), sh, sm, 0, 0);
+      const endDt = new Date(base.getFullYear(), base.getMonth(), base.getDate(), eh, em, 0, 0);
       if (endDt <= startDt) endDt.setDate(endDt.getDate() + 1);
       return { startDt, endDt };
     }
-
-    function getMyTodaySlot(dateObj = new Date()) {
-      const dStr = toDateStr(dateObj);
-      const exact = mySchedules.find((s) => s.is_active && s.shift_date === dStr);
-      if (exact) return exact;
-      return mySchedules.find((s) => s.is_active && !s.shift_date && Number(s.day_of_week) === dateObj.getDay()) || null;
+    function getMyTodaySlot(d = new Date()) {
+      const ds = toDateStr(d);
+      return mySchedules.find((s) => s.is_active && s.shift_date === ds) || mySchedules.find((s) => s.is_active && !s.shift_date && Number(s.day_of_week) === d.getDay()) || null;
     }
-
     function checkStores(lat, lng) {
       const active = stores.filter((s) => s.is_active);
       if (!active.length) return { hasStores: false, inside: null, nearest: null };
       const ranked = active.map((s) => ({ ...s, distance: distMeters(lat, lng, Number(s.lat), Number(s.lng)) })).sort((a, b) => a.distance - b.distance);
       return { hasStores: true, inside: ranked.find((s) => s.distance <= Number(s.radius_m)) || null, nearest: ranked[0] };
     }
-
     function setDirty(flag) { weekDirty = flag; $("unsavedBadge").classList.toggle("hidden", !flag); }
 
+    async function rpc(name, params = {}) {
+      const { data, error } = await sb.rpc(name, params);
+      if (error) {
+        if (/session expired|please sign in again/i.test(error.message || "")) forceLogout();
+        throw error;
+      }
+      return data;
+    }
+
     // =========================================================================
-    // AUTH
+    // AUTH (DATABASE TABLE: public.app_users)
     // =========================================================================
     function setAuthMode(mode) {
-      authMode = mode;
-      const up = mode === "signup";
-      hideBox("authMsg");
-      $("modeSignIn").classList.toggle("active", !up);
-      $("modeSignUp").classList.toggle("active", up);
-      $("nameGroup").classList.toggle("hidden", !up);
-      $("authName").required = up;
+      authMode = mode; const up = mode === "signup"; hideBox("authMsg");
+      $("modeSignIn").classList.toggle("active", !up); $("modeSignUp").classList.toggle("active", up);
+      $("nameGroup").classList.toggle("hidden", !up); $("authName").required = up;
       $("authHeading").textContent = up ? "Create staff account" : "Welcome back";
-      $("authSubtitle").textContent = up ? "Register with your work email to start tracking attendance." : "Sign in with your work email and password to record your shift.";
+      $("authSubtitle").textContent = up ? "Register straight into the database — instant access, no email needed." : "Sign in with your work email and password to record your shift.";
       $("authSubmit").textContent = up ? "Create Account" : "Sign In";
       $("authPassword").autocomplete = up ? "new-password" : "current-password";
     }
@@ -1096,79 +724,68 @@
     $("modeSignUp").addEventListener("click", () => setAuthMode("signup"));
     $("pwToggle").addEventListener("click", () => {
       const pw = $("authPassword"), show = pw.type === "password";
-      pw.type = show ? "text" : "password";
-      $("pwToggle").textContent = show ? "Hide" : "Show";
+      pw.type = show ? "text" : "password"; $("pwToggle").textContent = show ? "Hide" : "Show";
     });
+
+    function enterApp(token, user) {
+      sessionToken = token; currentUser = user;
+      localStorage.setItem(TOKEN_KEY, token);
+      $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
+      dashWeekStart = toDateStr(getMondayOf(new Date()));
+      currentWeekStart = dashWeekStart;
+      $("weekStartPicker").value = currentWeekStart;
+      applyHeader();
+      updateClock();
+      if (!tickTimer) tickTimer = setInterval(updateClock, 1000);
+      reloadAll();
+    }
+
+    function applyHeader() {
+      const name = currentUser?.full_name || "Staff";
+      $("headerName").textContent = name;
+      $("headerRole").textContent = isAdmin() ? "Admin" : (currentUser?.can_manage_timetable ? "Staff · Timetable" : "Staff");
+      $("headerAvatar").textContent = name.charAt(0).toUpperCase();
+      $("navAdmin").classList.toggle("hidden", !isAdmin());
+      $("navTimetable").classList.toggle("hidden", isAdmin() || !canManageTimetable());
+      $("clockEditTtBtn").classList.toggle("hidden", !canManageTimetable());
+    }
+
+    function forceLogout() {
+      sessionToken = null; currentUser = null;
+      localStorage.removeItem(TOKEN_KEY);
+      myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastLoc = null;
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
+      goMain("clock");
+    }
 
     $("authForm").addEventListener("submit", async (e) => {
       e.preventDefault(); hideBox("authMsg");
       const name = $("authName").value.trim(), email = $("authEmail").value.trim(), password = $("authPassword").value;
       $("authSubmit").disabled = true; $("authSubmit").textContent = authMode === "signup" ? "Creating..." : "Signing in...";
       try {
-        if (authMode === "signin") {
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) showBox("authMsg", friendlyError(error));
-        } else {
-          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name || email.split("@")[0] } } });
-          if (error) showBox("authMsg", friendlyError(error));
-          else if (!data.session) { setAuthMode("signin"); showBox("authMsg", "Account created! Check your email to confirm, then sign in.", true); }
-        }
-      } finally {
-        $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account" : "Sign In";
-      }
+        const res = authMode === "signup"
+          ? await rpc("db_register", { p_name: name, p_email: email, p_password: password })
+          : await rpc("db_login", { p_email: email, p_password: password });
+        toast(authMode === "signup" ? "Account created!" : "Welcome back!", "ok");
+        enterApp(res.token, res.user);
+      } catch (err) { showBox("authMsg", friendlyError(err)); }
+      finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account" : "Sign In"; }
     });
 
-    $("signOutBtn").addEventListener("click", async () => { await sb.auth.signOut(); });
-
-    sb.auth.onAuthStateChange((_ev, session) => {
-      const u = session?.user ?? null;
-      if (!u) {
-        currentUser = null; currentProfile = null; myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastLoc = null;
-        if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-        $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden"); return;
-      }
-      const fresh = !currentUser || currentUser.id !== u.id;
-      currentUser = u;
-      $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
-      if (fresh) setTimeout(() => startApp(), 0);
+    $("signOutBtn").addEventListener("click", async () => {
+      if (sessionToken) { try { await rpc("db_logout", { p_token: sessionToken }); } catch {} }
+      forceLogout();
     });
 
-    async function startApp() {
-      const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
-      currentProfile = prof || { id: currentUser.id, email: currentUser.email, full_name: myName(), role: "employee", can_manage_timetable: false };
-
-      $("headerName").textContent = myName();
-      $("headerRole").textContent = isAdmin() ? "Admin" : (currentProfile.can_manage_timetable ? "Staff · Timetable" : "Staff");
-      $("headerAvatar").textContent = myName().charAt(0).toUpperCase();
-      $("navAdmin").classList.toggle("hidden", !isAdmin());
-      $("navTimetable").classList.toggle("hidden", isAdmin() || !canManageTimetable());
-      $("clockEditTtBtn").classList.toggle("hidden", !canManageTimetable());
-
-      dashWeekStart = toDateStr(getMondayOf(new Date()));
-      currentWeekStart = dashWeekStart;
-      $("weekStartPicker").value = currentWeekStart;
-
-      updateClock();
-      if (!tickTimer) tickTimer = setInterval(updateClock, 1000);
-
-      await Promise.all([loadStores(), loadMySchedules(), loadMyShifts()]);
-      if (isAdmin()) {
-        await loadAdminData();
-        await Promise.all([loadDashWeek(dashWeekStart), loadWeekGrid(currentWeekStart)]);
-      } else if (canManageTimetable()) {
-        await loadTimetableTeam();
-        await Promise.all([loadDashWeek(dashWeekStart), loadWeekGrid(currentWeekStart)]);
-      } else {
-        await loadDashWeek(dashWeekStart);
-      }
-
-      if (navigator.permissions?.query) {
-        try {
-          const perm = await navigator.permissions.query({ name: "geolocation" });
-          if (perm.state === "granted") showLocStatus(await getGPS(false));
-        } catch {}
-      }
-    }
+    // Auto-restore session on refresh
+    window.addEventListener("load", async () => {
+      if (!sessionToken) return;
+      try {
+        const user = await rpc("db_me", { p_token: sessionToken });
+        enterApp(sessionToken, user);
+      } catch { forceLogout(); }
+    });
 
     // =========================================================================
     // NAVIGATION
@@ -1184,15 +801,12 @@
       } else if (tab === "timetable" && canManageTimetable() && !isAdmin()) {
         $("clockView").classList.add("hidden"); $("adminView").classList.remove("hidden");
         $("adminSubTabs").classList.add("hidden");
-        $("adminTabOverview").classList.add("hidden");
-        $("adminTabStores").classList.add("hidden");
-        $("adminTabTeam").classList.add("hidden");
-        $("adminTabTimetable").classList.remove("hidden");
+        $("adminTabOverview").classList.add("hidden"); $("adminTabStores").classList.add("hidden");
+        $("adminTabTeam").classList.add("hidden"); $("adminTabTimetable").classList.remove("hidden");
         renderTimetableGrid();
       } else if (tab === "admin" && isAdmin()) {
         $("clockView").classList.add("hidden"); $("adminView").classList.remove("hidden");
-        $("adminSubTabs").classList.remove("hidden");
-        goSub(activeAdminTab);
+        $("adminSubTabs").classList.remove("hidden"); goSub(activeAdminTab);
       }
     }
 
@@ -1203,11 +817,8 @@
       $("adminTabTimetable").classList.toggle("hidden", tab !== "timetable");
       $("adminTabStores").classList.toggle("hidden", tab !== "stores");
       $("adminTabTeam").classList.toggle("hidden", tab !== "team");
-
-      if (tab === "overview") {
-        renderOverview(); renderDashboardTimetables();
-        if (mapOpen) setTimeout(() => { initAdminMap(); drawAdminMap(filteredAdmin()); adminMap.invalidateSize(); }, 100);
-      } else if (tab === "timetable") renderTimetableGrid();
+      if (tab === "overview") { renderOverview(); renderDashboardTimetables(); if (mapOpen) setTimeout(() => { initAdminMap(); drawAdminMap(filteredAdmin()); adminMap.invalidateSize(); }, 100); }
+      else if (tab === "timetable") renderTimetableGrid();
       else if (tab === "stores") setTimeout(() => { initPickerMap(); pickerMap.invalidateSize(); }, 100);
       else if (tab === "team") renderTeam();
     }
@@ -1216,15 +827,79 @@
     $("navTimetable").addEventListener("click", () => goMain("timetable"));
     $("navAdmin").addEventListener("click", () => goMain("admin"));
     document.querySelectorAll(".sub-tab").forEach((b) => b.addEventListener("click", () => goSub(b.dataset.tab)));
-
     $("adminEditTtBtn").addEventListener("click", () => goSub("timetable"));
-    $("clockEditTtBtn").addEventListener("click", () => {
-      if (isAdmin()) { goMain("admin"); goSub("timetable"); }
-      else if (canManageTimetable()) goMain("timetable");
-    });
+    $("clockEditTtBtn").addEventListener("click", () => { if (isAdmin()) { goMain("admin"); goSub("timetable"); } else if (canManageTimetable()) goMain("timetable"); });
 
     // =========================================================================
-    // GPS
+    // DATA LOADER
+    // =========================================================================
+    function applyWeekGrid(rows) {
+      weekGrid = {};
+      for (const r of (rows || [])) {
+        if (!r.store_id || !r.shift_date) continue;
+        weekGrid[`${r.store_id}|${r.user_id}|${r.shift_date}`] = {
+          type: r.shift_type || "custom", start: hhmm(r.start_time), end: hhmm(r.end_time),
+          coverStoreId: r.cover_store_id || "", coverStoreName: r.cover_store_name || ""
+        };
+      }
+      setDirty(false);
+    }
+
+    async function reloadAll(silent = false) {
+      if (!sessionToken) return;
+      try {
+        const res = await rpc("db_load_all", {
+          p_token: sessionToken,
+          p_dash_week: dashWeekStart,
+          p_edit_week: currentWeekStart
+        });
+        currentUser = res.user;
+        stores = res.stores || [];
+        myRecords = res.my_records || [];
+        mySchedules = res.my_schedules || [];
+        dashWeekRows = res.dash_week_rows || [];
+        allRecords = res.all_records || [];
+        team = res.team || [];
+        if (canManageTimetable() && !weekDirty) applyWeekGrid(res.week_grid_rows || []);
+
+        applyHeader();
+        fillStoreSelects(); fillStaffSelects();
+        showLocStatus(lastLoc);
+        renderMyView(); renderDashboardTimetables(); renderStores();
+        if (isAdmin()) { renderOverview(); renderTeam(); }
+        if (canManageTimetable()) renderTimetableGrid();
+
+        if (!silent && navigator.permissions?.query) {
+          try { const perm = await navigator.permissions.query({ name: "geolocation" }); if (perm.state === "granted") showLocStatus(await getGPS(false)); } catch {}
+        }
+      } catch (err) {
+        if (sessionToken) showBox("clockError", friendlyError(err));
+      }
+    }
+
+    document.querySelectorAll(".dash-week-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        dashWhich = btn.dataset.which;
+        document.querySelectorAll(".dash-week-btn").forEach((b) => b.classList.toggle("active", b.dataset.which === dashWhich));
+        dashWeekStart = dashWhich === "next" ? toDateStr(getNextMonday(new Date())) : toDateStr(getMondayOf(new Date()));
+        try {
+          dashWeekRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }) || [];
+          renderDashboardTimetables();
+        } catch (e) { toast(friendlyError(e), "err"); }
+      });
+    });
+
+    async function loadWeekGrid(mondayStr) {
+      if (!canManageTimetable()) return;
+      try {
+        const rows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr });
+        applyWeekGrid(rows || []);
+        renderTimetableGrid();
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+    }
+
+    // =========================================================================
+    // GPS & CLOCK IN / OUT
     // =========================================================================
     function getGPS(withAddress = true) {
       return new Promise((resolve, reject) => {
@@ -1237,12 +912,10 @@
               try {
                 const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 3000);
                 const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, { signal: ctrl.signal });
-                clearTimeout(t);
-                if (res.ok) address = (await res.json()).display_name || null;
+                clearTimeout(t); if (res.ok) address = (await res.json()).display_name || null;
               } catch {}
             }
-            const loc = { lat, lng, accuracy, address };
-            lastLoc = loc; resolve(loc);
+            const loc = { lat, lng, accuracy, address }; lastLoc = loc; resolve(loc);
           },
           (err) => {
             if (err.code === 1) reject(new Error("Please allow Location access in your browser so we can verify your store."));
@@ -1275,335 +948,81 @@
       if (!h) $("shiftNote").focus();
     });
 
-    // =========================================================================
-    // DATA LOADERS
-    // =========================================================================
-    async function loadStores() {
-      const { data, error } = await sb.from("stores").select("*").order("name");
-      if (error) { showBox("clockError", friendlyError(error)); return; }
-      stores = data || [];
-      showLocStatus(lastLoc); fillStoreSelects(); renderStores(); renderDashboardTimetables();
-    }
-
-    async function loadMySchedules() {
-      const todayStr = toDateStr(new Date());
-      const { data, error } = await sb
-        .from("schedules").select("*").eq("user_id", currentUser.id).eq("is_active", true)
-        .or(`shift_date.gte.${todayStr},shift_date.is.null`).order("shift_date", { ascending: true });
-      if (error) { mySchedules = []; return; }
-      mySchedules = data || [];
-      syncClockBtn(myOpenShift());
-    }
-
-    async function loadMyShifts() {
-      const { data, error } = await sb.from("attendance").select("*").eq("user_id", currentUser.id).order("clock_in", { ascending: false });
-      if (error) { showBox("clockError", friendlyError(error)); myRecords = []; }
-      else myRecords = data || [];
-      renderMyView();
-    }
-
-    async function loadTimetableTeam() {
-      if (!canManageTimetable()) return;
-      const { data, error } = await sb.from("profiles").select("*").order("full_name");
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      team = data || []; fillStaffSelects();
-    }
-
-    async function loadAdminData() {
-      if (!isAdmin()) return;
-      hideBox("adminBanner");
-      const [att, prof] = await Promise.all([
-        sb.from("attendance").select("*").order("clock_in", { ascending: false }).limit(2000),
-        sb.from("profiles").select("*").order("created_at", { ascending: true })
-      ]);
-      if (att.error) showBox("adminBanner", friendlyError(att.error));
-      if (prof.error) showBox("adminBanner", friendlyError(prof.error));
-      allRecords = att.data || []; team = prof.data || [];
-      fillStaffSelects(); renderOverview(); renderTeam();
-    }
-
-    async function loadDashWeek(mondayStr) {
-      dashWeekStart = mondayStr;
-      const { data, error } = await sb
-        .from("schedules")
-        .select("*")
-        .eq("week_start", mondayStr)
-        .eq("is_active", true);
-      if (error) { dashWeekRows = []; }
-      else { dashWeekRows = data || []; }
-      renderDashboardTimetables();
-    }
-
-    document.querySelectorAll(".dash-week-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        dashWhich = btn.dataset.which;
-        document.querySelectorAll(".dash-week-btn").forEach((b) => b.classList.toggle("active", b.dataset.which === dashWhich));
-        const target = dashWhich === "next" ? toDateStr(getNextMonday(new Date())) : toDateStr(getMondayOf(new Date()));
-        await loadDashWeek(target);
-      });
-    });
-
-    async function loadWeekGrid(mondayStr) {
-      if (!canManageTimetable()) return;
-      hideBox("adminBanner");
-      const { data, error } = await sb.from("schedules").select("*").eq("week_start", mondayStr).eq("is_active", true);
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      weekGrid = {};
-      for (const r of (data || [])) {
-        if (!r.store_id || !r.shift_date) continue;
-        weekGrid[`${r.store_id}|${r.user_id}|${r.shift_date}`] = {
-          type: r.shift_type || "custom", start: hhmm(r.start_time), end: hhmm(r.end_time),
-          coverStoreId: r.cover_store_id || "", coverStoreName: r.cover_store_name || ""
-        };
-      }
-      setDirty(false); renderTimetableGrid();
-    }
-
-    // =========================================================================
-    // DASHBOARD READ-ONLY TIMETABLE RENDERER (Staff & Admin!)
-    // =========================================================================
-    function strictCovFromRows(store, dateStr, rows, rosterIds) {
-      if (!rosterIds.length) return false;
-      const t = storeTimes(store);
-      const mStart = toMins(t.open), mEnd = toMins(t.mid), aStart = toMins(t.mid), aEnd = toMins(t.close);
-      if (mEnd <= mStart || aEnd <= aStart) return false;
-      const mCov = new Set(), aCov = new Set();
-      let full = false;
-      const fill = (s, e, bs, be, set) => { for (let m = Math.max(s, bs); m < Math.min(e, be); m++) set.add(m); };
-
-      for (const r of rows) {
-        if (r.store_id !== store.id || r.shift_date !== dateStr) continue;
-        if (r.cover_store_id && r.cover_store_id !== store.id) continue;
-        if (r.shift_type === "morning") for (let m = mStart; m < mEnd; m++) mCov.add(m);
-        else if (r.shift_type === "afternoon") for (let m = aStart; m < aEnd; m++) aCov.add(m);
-        else if (r.shift_type === "full") full = true;
-        else if (r.start_time && r.end_time) {
-          const cs = toMins(r.start_time), ce = toMins(r.end_time);
-          fill(cs, ce, mStart, mEnd, mCov);
-          fill(cs, ce, aStart, aEnd, aCov);
-        }
-      }
-      return full || (mCov.size >= (mEnd - mStart) && aCov.size >= (aEnd - aStart));
-    }
-
-    function shiftBadgeHTML(r) {
-      if (!r) return `<span class="tt-chip off">Off</span>`;
-      const type = r.shift_type || "custom";
-      if (type === "full") return `<span class="tt-chip full">Full Day</span>`;
-      if (type === "morning") return `<span class="tt-chip morning">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
-      if (type === "afternoon") return `<span class="tt-chip afternoon">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
-      const lbl = r.cover_store_name ? `${r.cover_store_name}: ${hhmm(r.start_time)}–${hhmm(r.end_time)}` : `${hhmm(r.start_time)}–${hhmm(r.end_time)}`;
-      return `<span class="tt-chip custom">${esc(lbl)}</span>`;
-    }
-
-    function buildReadOnlyTimetableHTML(showCoverageRow) {
-      if (!dashWeekStart) return "";
-      const dates = getWeekDates(dashWeekStart);
-      const todayStr = toDateStr(new Date());
-      const activeStores = stores.filter((s) => s.is_active);
-      const isManager = canManageTimetable();
-
-      if (!activeStores.length) {
-        return `<div class="empty">No store locations set up yet.</div>`;
-      }
-
-      // Lookup rows by store|user|date
-      const lookup = {};
-      for (const r of dashWeekRows) {
-        lookup[`${r.store_id}|${r.user_id}|${r.shift_date}`] = r;
-      }
-
-      // For regular staff (who can only read their own rows under RLS), show stores where they have a shift or are on the roster
-      let html = "";
-      for (const store of activeStores) {
-        let userIds = [];
-        if (isManager) {
-          userIds = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-          // Also include anyone scheduled in this store even if removed from roster
-          for (const r of dashWeekRows) {
-            if (r.store_id === store.id && !userIds.includes(r.user_id) && team.some((u) => u.id === r.user_id)) userIds.push(r.user_id);
-          }
-        } else {
-          const hasShift = dashWeekRows.some((r) => r.store_id === store.id && r.user_id === currentUser.id);
-          if (hasShift || (store.staff_ids || []).includes(currentUser.id)) {
-            userIds = [currentUser.id];
-          }
-        }
-
-        if (!userIds.length) continue;
-        const t = storeTimes(store);
-
-        html += `
-          <div class="dash-tt-block">
-            <div class="dash-tt-head">
-              <span>🏪 ${esc(store.name)}</span>
-              <span class="hours-badge">🕒 ${esc(t.full)}</span>
-            </div>
-            <div class="table-scroll">
-              <table class="dash-tt-table">
-                <thead>
-                  <tr>
-                    <th>Staff</th>
-                    ${dates.map((d, i) => {
-                      const dStr = toDateStr(d);
-                      const isToday = dStr === todayStr;
-                      return `<th class="${isToday ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${isToday ? `<span class="today-tag">TODAY</span>` : ""}</th>`;
-                    }).join("")}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${userIds.map((uid) => {
-                    const u = team.find((x) => x.id === uid);
-                    const name = uid === currentUser.id ? `${myName()} (You)` : (u ? u.full_name : "Staff");
-                    const isMe = uid === currentUser.id;
-                    return `
-                      <tr class="${isMe ? "me-row" : ""}">
-                        <td class="name-col">${esc(name)}</td>
-                        ${dates.map((d) => {
-                          const dStr = toDateStr(d);
-                          const isToday = dStr === todayStr;
-                          const cell = lookup[`${store.id}|${uid}|${dStr}`] || null;
-                          return `<td class="${isToday ? "today-col" : ""}">${shiftBadgeHTML(cell)}</td>`;
-                        }).join("")}
-                      </tr>
-                    `;
-                  }).join("")}
-                  ${showCoverageRow && isManager ? `
-                    <tr>
-                      <td class="name-col" style="background:#f4f2ec;">📊 Status</td>
-                      ${dates.map((d) => {
-                        const ok = strictCovFromRows(store, toDateStr(d), dashWeekRows, userIds);
-                        return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`;
-                      }).join("")}
-                    </tr>
-                  ` : ""}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      if (!html) {
-        return `<div class="empty">No timetable posted for this week yet.</div>`;
-      }
-      return html;
-    }
-
-    function renderDashboardTimetables() {
-      if (!dashWeekStart) return;
-      const dates = getWeekDates(dashWeekStart);
-      const rangeText = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
-      if ($("clockTtRange")) $("clockTtRange").textContent = rangeText;
-      if ($("adminTtRange")) $("adminTtRange").textContent = rangeText;
-
-      if ($("dashTimetableClock")) {
-        $("dashTimetableClock").innerHTML = buildReadOnlyTimetableHTML(false);
-      }
-      if ($("dashTimetableAdmin") && isAdmin()) {
-        $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true);
-      }
-    }
-
-    // =========================================================================
-    // CLOCK IN / OUT (Early Adjust + Late Highlight + Overtime Cap)
-    // =========================================================================
     function myOpenShift() { return myRecords.find((r) => !r.clock_out) || null; }
 
     $("clockBtn").addEventListener("click", async () => {
       hideBox("clockError");
-      const open = myOpenShift();
       $("clockBtn").disabled = true; $("clockBtn").textContent = "Checking your location...";
-
       try {
-        await Promise.all([loadStores(), loadMySchedules()]);
+        await reloadAll(true);
+        const open = myOpenShift();
         const loc = await getGPS(true);
         showLocStatus(loc);
         const prox = checkStores(loc.lat, loc.lng);
         const now = new Date();
 
         if (!open) {
-          if (prox.hasStores && !prox.inside) {
-            throw new Error(`Please move closer to ${prox.nearest.name}. You are ${fmtDist(prox.nearest.distance)} away (must be within ${prox.nearest.radius_m} m).`);
-          }
-
+          if (prox.hasStores && !prox.inside) throw new Error(`Please move closer to ${prox.nearest.name}. You are ${fmtDist(prox.nearest.distance)} away (must be within ${prox.nearest.radius_m} m).`);
           const slot = getMyTodaySlot(now);
-          let effectiveIn = now, inAdjusted = false;
-          let scheduleFields = {
-            schedule_id: null, scheduled_start: null, scheduled_end: null,
-            scheduled_store_name: null, is_late: false, late_minutes: 0,
-            raw_clock_in: now.toISOString(), clock_in_adjusted: false
-          };
+          let effectiveIn = now, inAdjusted = false, isLate = false, lateMinutes = 0;
+          let schedStart = null, schedEnd = null, schedStore = null, schedId = null;
 
           if (slot) {
-            const { startDt, endDt } = buildScheduledWindow(slot, now);
-            let isLate = false, lateMinutes = 0;
-            if (now < startDt) {
-              effectiveIn = startDt; inAdjusted = true;
-            } else {
-              const nowMin = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
-              const diffMins = Math.floor((nowMin.getTime() - startDt.getTime()) / 60000);
-              if (diffMins > (Number(slot.grace_minutes) || 0)) { isLate = true; lateMinutes = diffMins; }
+            const w = buildScheduledWindow(slot, now);
+            schedStart = w.startDt.toISOString(); schedEnd = w.endDt.toISOString();
+            schedStore = slot.cover_store_name || slot.store_name || null; schedId = slot.id;
+            if (now < w.startDt) { effectiveIn = w.startDt; inAdjusted = true; }
+            else {
+              const nm = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+              const dm = Math.floor((nm.getTime() - w.startDt.getTime()) / 60000);
+              if (dm > (Number(slot.grace_minutes) || 0)) { isLate = true; lateMinutes = dm; }
             }
-            scheduleFields = {
-              schedule_id: slot.id, scheduled_start: startDt.toISOString(), scheduled_end: endDt.toISOString(),
-              scheduled_store_name: slot.cover_store_name || slot.store_name || null,
-              is_late: isLate, late_minutes: lateMinutes,
-              raw_clock_in: now.toISOString(), clock_in_adjusted: inAdjusted
-            };
           }
 
-          $("clockBtn").textContent = "Clocking you in...";
           const st = prox.inside;
-          const { error } = await sb.from("attendance").insert({
-            user_id: currentUser.id, employee_name: myName(), employee_email: currentUser.email,
-            clock_in: effectiveIn.toISOString(),
-            clock_in_lat: loc.lat, clock_in_lng: loc.lng, clock_in_accuracy: loc.accuracy, clock_in_address: loc.address,
-            store_id: st?.id || null, store_name: st?.name || null, clock_in_distance_m: st?.distance ?? null,
-            note: $("shiftNote").value.trim() || null,
-            ...scheduleFields
+          $("clockBtn").textContent = "Clocking you in...";
+          await rpc("db_clock_in", {
+            p_token: sessionToken,
+            p: {
+              clock_in: effectiveIn.toISOString(), raw_clock_in: now.toISOString(), clock_in_adjusted: inAdjusted,
+              clock_in_lat: loc.lat, clock_in_lng: loc.lng, clock_in_accuracy: loc.accuracy, clock_in_address: loc.address,
+              store_id: st?.id || "", store_name: st?.name || null, clock_in_distance_m: st?.distance ?? null,
+              schedule_id: schedId || "", scheduled_start: schedStart || "", scheduled_end: schedEnd || "",
+              scheduled_store_name: schedStore, is_late: isLate, late_minutes: lateMinutes,
+              note: $("shiftNote").value.trim()
+            }
           });
-          if (error) throw new Error(friendlyError(error));
-
-          if (scheduleFields.is_late) toast(`Clocked in LATE (${scheduleFields.late_minutes}m late)`, "err");
-          else if (inAdjusted) toast(`Early clock-in adjusted to ${fmtTime(effectiveIn.toISOString())} (On Time)!`, "ok");
-          else if (slot) toast(`Clocked in ON TIME${st ? ` at ${st.name}` : ""}!`, "ok");
-          else toast(st ? `Clocked in at ${st.name}` : "You're clocked in!", "ok");
+          if (isLate) toast(`Clocked in LATE (${lateMinutes}m late)`, "err");
+          else if (inAdjusted) toast(`Early clock-in adjusted to ${fmtTime(effectiveIn.toISOString())}!`, "ok");
+          else toast(slot ? "Clocked in ON TIME!" : "You're clocked in!", "ok");
         } else {
           const origin = stores.find((s) => s.id === open.store_id);
-          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) {
-            throw new Error(`Please return to ${origin.name} to clock out (${fmtDist(prox.nearest.distance)} away).`);
-          }
-
+          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) throw new Error(`Please return to ${origin.name} to clock out (${fmtDist(prox.nearest.distance)} away).`);
           let effectiveOut = now, adjusted = false;
           if (open.scheduled_end) {
-            const schedEnd = new Date(open.scheduled_end), clockInDt = new Date(open.clock_in);
-            if (now > schedEnd && schedEnd > clockInDt) { effectiveOut = schedEnd; adjusted = true; }
+            const se = new Date(open.scheduled_end), ci = new Date(open.clock_in);
+            if (now > se && se > ci) { effectiveOut = se; adjusted = true; }
           }
-
-          $("clockBtn").textContent = "Clocking you out...";
-          const extraNote = $("shiftNote").value.trim();
-          const finalNote = extraNote ? (open.note ? `${open.note} • ${extraNote}` : extraNote) : open.note;
+          const extra = $("shiftNote").value.trim();
+          const finalNote = extra ? (open.note ? `${open.note} • ${extra}` : extra) : (open.note || "");
           const near = prox.inside || prox.nearest;
-          const { error } = await sb.from("attendance").update({
-            clock_out: effectiveOut.toISOString(), raw_clock_out: now.toISOString(), clock_out_adjusted: adjusted,
-            clock_out_lat: loc.lat, clock_out_lng: loc.lng, clock_out_accuracy: loc.accuracy, clock_out_address: loc.address,
-            clock_out_store_name: near?.name || null, clock_out_distance_m: near?.distance ?? null,
-            note: finalNote || null
-          }).eq("id", open.id).eq("user_id", currentUser.id);
-          if (error) throw new Error(friendlyError(error));
-
+          $("clockBtn").textContent = "Clocking you out...";
+          await rpc("db_clock_out", {
+            p_token: sessionToken, p_record_id: open.id,
+            p: {
+              clock_out: effectiveOut.toISOString(), raw_clock_out: now.toISOString(), clock_out_adjusted: adjusted,
+              clock_out_lat: loc.lat, clock_out_lng: loc.lng, clock_out_accuracy: loc.accuracy, clock_out_address: loc.address,
+              clock_out_store_name: near?.name || null, clock_out_distance_m: near?.distance ?? null,
+              note: finalNote
+            }
+          });
           toast(adjusted ? `Clocked out! Adjusted to ${fmtTime(effectiveOut.toISOString())} per timetable.` : "Shift saved!", "ok");
         }
 
         $("shiftNote").value = ""; $("noteWrap").classList.add("hidden"); $("toggleNoteBtn").textContent = "+ Add a note (optional)";
-        await loadMyShifts();
-        if (isAdmin()) await loadAdminData();
-      } catch (e) {
-        showBox("clockError", e.message);
-      } finally {
-        $("clockBtn").disabled = false; syncClockBtn(myOpenShift());
-      }
+        await reloadAll(true);
+      } catch (e) { showBox("clockError", friendlyError(e)); }
+      finally { $("clockBtn").disabled = false; syncClockBtn(myOpenShift()); }
     });
 
     function syncClockBtn(open) {
@@ -1616,16 +1035,11 @@
         $("elapsedPill").classList.remove("hidden");
       } else {
         btn.className = "btn-clock in"; btn.textContent = "Clock In";
-        chip.className = "status-chip"; label.textContent = "Off Shift";
-        $("elapsedPill").classList.add("hidden");
+        chip.className = "status-chip"; label.textContent = "Off Shift"; $("elapsedPill").classList.add("hidden");
       }
-
-      const todaySlot = getMyTodaySlot(), box = $("todaySchedBox");
-      if (todaySlot) {
-        const sName = todaySlot.cover_store_name || todaySlot.store_name;
-        box.textContent = `Today: ${fmtTimeStr(todaySlot.start_time)} – ${fmtTimeStr(todaySlot.end_time)}${sName ? ` · ${sName}` : ""}`;
-        box.classList.remove("hidden");
-      } else box.classList.add("hidden");
+      const slot = getMyTodaySlot(), box = $("todaySchedBox");
+      if (slot) { const sn = slot.cover_store_name || slot.store_name; box.textContent = `Today: ${fmtTimeStr(slot.start_time)} – ${fmtTimeStr(slot.end_time)}${sn ? ` · ${sn}` : ""}`; box.classList.remove("hidden"); }
+      else box.classList.add("hidden");
     }
 
     function updateClock() {
@@ -1645,47 +1059,31 @@
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
       let t = 0, w = 0;
       for (const r of myRecords) {
-        const start = new Date(r.clock_in), end = r.clock_out ? new Date(r.clock_out) : now;
-        const dur = Math.max(0, end - start);
-        if (sameDay(r.clock_in, now)) t += dur;
-        if (start >= weekAgo) w += dur;
+        const s = new Date(r.clock_in), e = r.clock_out ? new Date(r.clock_out) : now;
+        const d = Math.max(0, e - s);
+        if (sameDay(r.clock_in, now)) t += d;
+        if (s >= weekAgo) w += d;
       }
       $("myToday").textContent = fmtDur(t); $("myWeek").textContent = fmtDur(w); $("myShiftsCount").textContent = String(myRecords.length);
     }
 
     function shiftCardHTML(r, showPerson = false) {
-      const now = new Date();
-      const dur = fmtDur(Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)));
+      const now = new Date(), dur = fmtDur(Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)));
       const mapLink = r.clock_in_lat != null ? `<a href="https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}" target="_blank" rel="noopener">Map</a>` : "";
       const timeLine = r.clock_out ? `${fmtTime(r.clock_in)} → ${fmtTime(r.clock_out)}` : `${fmtTime(r.clock_in)} → Now`;
       const rowCls = r.scheduled_start ? (r.is_late ? "shift-row is-late" : "shift-row is-ontime") : "shift-row";
       const pBadge = r.scheduled_start ? (r.is_late ? `<span class="pill late">Late · ${r.late_minutes}m</span>` : `<span class="pill ontime">On Time</span>`) : "";
       const adj = [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", r.clock_out_adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("");
-      const raws = [
-        r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "",
-        r.clock_out_adjusted && r.raw_clock_out ? `Actual out: ${fmtTime(r.raw_clock_out)}` : ""
-      ].filter(Boolean).join(" · ");
-      const schedInfo = r.scheduled_start && r.scheduled_end ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(r.scheduled_end)}` : "";
-      const wrongStore = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
-
+      const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", r.clock_out_adjusted && r.raw_clock_out ? `Actual out: ${fmtTime(r.raw_clock_out)}` : ""].filter(Boolean).join(" · ");
+      const sched = r.scheduled_start && r.scheduled_end ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(r.scheduled_end)}` : "";
+      const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
       return `
         <div class="${rowCls}">
           <div class="shift-left">
-            <div class="shift-title">
-              <span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>
-              ${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}
-              ${pBadge}${adj}
-            </div>
-            <div class="shift-sub">
-              ${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}
-              <strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(schedInfo)}${wrongStore}
-              ${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}
-            </div>
+            <div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}</div>
+            <div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div>
           </div>
-          <div class="shift-right">
-            <span class="dur-badge">${esc(dur)}</span>
-            <span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span>
-          </div>
+          <div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div>
         </div>
       `;
     }
@@ -1697,13 +1095,91 @@
       $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
     }
 
-    $("refreshMyBtn").addEventListener("click", async () => {
-      await Promise.all([loadStores(), loadMySchedules(), loadMyShifts(), loadDashWeek(dashWeekStart)]);
-      toast("Updated");
-    });
+    $("refreshMyBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
 
     // =========================================================================
-    // ADMIN: STAFF HOURS
+    // DASHBOARD READ-ONLY TIMETABLE
+    // =========================================================================
+    function strictCovFromRows(store, dateStr, rows, rosterIds) {
+      if (!rosterIds.length) return false;
+      const t = storeTimes(store);
+      const ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
+      if (me <= ms || ae <= as) return false;
+      const mc = new Set(), ac = new Set(); let full = false;
+      for (const r of rows) {
+        if (r.store_id !== store.id || r.shift_date !== dateStr) continue;
+        if (r.cover_store_id && r.cover_store_id !== store.id) continue;
+        if (r.shift_type === "morning") for (let m = ms; m < me; m++) mc.add(m);
+        else if (r.shift_type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
+        else if (r.shift_type === "full") full = true;
+        else if (r.start_time && r.end_time) {
+          const cs = toMins(r.start_time), ce = toMins(r.end_time);
+          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
+          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
+        }
+      }
+      return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
+    }
+
+    function shiftBadgeHTML(r) {
+      if (!r) return `<span class="tt-chip off">Off</span>`;
+      const type = r.shift_type || "custom";
+      if (type === "full") return `<span class="tt-chip full">Full Day</span>`;
+      if (type === "morning") return `<span class="tt-chip morning">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
+      if (type === "afternoon") return `<span class="tt-chip afternoon">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
+      const lbl = r.cover_store_name ? `${r.cover_store_name}: ${hhmm(r.start_time)}–${hhmm(r.end_time)}` : `${hhmm(r.start_time)}–${hhmm(r.end_time)}`;
+      return `<span class="tt-chip custom">${esc(lbl)}</span>`;
+    }
+
+    function buildReadOnlyTimetableHTML(showCov) {
+      if (!dashWeekStart) return "";
+      const dates = getWeekDates(dashWeekStart), todayStr = toDateStr(new Date());
+      const activeStores = stores.filter((s) => s.is_active), mgr = canManageTimetable();
+      if (!activeStores.length) return `<div class="empty">No store locations set up yet.</div>`;
+      const lookup = {}; for (const r of dashWeekRows) lookup[`${r.store_id}|${r.user_id}|${r.shift_date}`] = r;
+
+      let html = "";
+      for (const store of activeStores) {
+        let userIds = [];
+        if (mgr) {
+          userIds = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
+          for (const r of dashWeekRows) if (r.store_id === store.id && !userIds.includes(r.user_id) && team.some((u) => u.id === r.user_id)) userIds.push(r.user_id);
+        } else {
+          if (dashWeekRows.some((r) => r.store_id === store.id && r.user_id === currentUser.id) || (store.staff_ids || []).includes(currentUser.id)) userIds = [currentUser.id];
+        }
+        if (!userIds.length) continue;
+        const t = storeTimes(store);
+        html += `
+          <div class="dash-tt-block">
+            <div class="dash-tt-head"><span>🏪 ${esc(store.name)}</span><span class="hours-badge">🕒 ${esc(t.full)}</span></div>
+            <div class="table-scroll">
+              <table class="dash-tt-table">
+                <thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead>
+                <tbody>
+                  ${userIds.map((uid) => {
+                    const u = team.find((x) => x.id === uid), me = uid === currentUser.id;
+                    const nm = me ? `${currentUser.full_name} (You)` : (u ? u.full_name : "Staff");
+                    return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`;
+                  }).join("")}
+                  ${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">📊 Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), dashWeekRows, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+      return html || `<div class="empty">No timetable posted for this week yet.</div>`;
+    }
+
+    function renderDashboardTimetables() {
+      if (!dashWeekStart) return;
+      const dates = getWeekDates(dashWeekStart), rng = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
+      $("clockTtRange").textContent = rng; $("adminTtRange").textContent = rng;
+      $("dashTimetableClock").innerHTML = buildReadOnlyTimetableHTML(false);
+      if (isAdmin()) $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true);
+    }
+
+    // =========================================================================
+    // ADMIN: STAFF HOURS & MAP
     // =========================================================================
     function fillStoreSelects() {
       const cf = $("filterStore").value, cs = $("customStoreSelect").value;
@@ -1712,17 +1188,14 @@
       $("customStoreSelect").innerHTML = `<option value="">Same store (manual hours)</option>` + opts;
       $("filterStore").value = cf; $("customStoreSelect").value = cs;
     }
-
     function fillStaffSelects() {
       const cf = $("filterStaff").value;
       $("filterStaff").innerHTML = `<option value="">All Staff</option>` + team.map((u) => `<option value="${esc(u.id)}">${esc(u.full_name)}</option>`).join("");
       $("filterStaff").value = cf;
     }
-
     function filteredAdmin() {
       const now = new Date(), sv = $("filterStore").value, stv = $("filterStaff").value;
-      const weekAgo = new Date(now.getTime() - 7 * 86400000);
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const weekAgo = new Date(now.getTime() - 7 * 86400000), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       return allRecords.filter((r) => {
         const d = new Date(r.clock_in);
         if (dateRange === "today" && !sameDay(r.clock_in, now)) return false;
@@ -1733,35 +1206,26 @@
         return true;
       });
     }
-
-    document.querySelectorAll(".fpill").forEach((btn) => {
-      btn.addEventListener("click", () => { dateRange = btn.dataset.range; document.querySelectorAll(".fpill").forEach((x) => x.classList.toggle("active", x === btn)); renderOverview(); });
-    });
+    document.querySelectorAll(".fpill").forEach((b) => b.addEventListener("click", () => { dateRange = b.dataset.range; document.querySelectorAll(".fpill").forEach((x) => x.classList.toggle("active", x === b)); renderOverview(); }));
     $("filterStore").addEventListener("change", renderOverview);
     $("filterStaff").addEventListener("change", renderOverview);
-    $("adminRefreshBtn").addEventListener("click", async () => { await Promise.all([loadStores(), loadAdminData(), loadDashWeek(dashWeekStart)]); toast("Updated"); });
+    $("adminRefreshBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
     $("toggleMapBtn").addEventListener("click", () => {
-      mapOpen = !mapOpen;
-      $("adminMapCard").classList.toggle("hidden", !mapOpen);
+      mapOpen = !mapOpen; $("adminMapCard").classList.toggle("hidden", !mapOpen);
       $("toggleMapBtn").textContent = mapOpen ? "Hide Map" : "Show Map";
       if (mapOpen) setTimeout(() => { initAdminMap(); drawAdminMap(filteredAdmin()); adminMap.invalidateSize(); }, 80);
     });
 
     function renderOverview() {
-      const list = filteredAdmin(), now = new Date();
-      let ms = 0, lateCount = 0;
+      const list = filteredAdmin(), now = new Date(); let ms = 0, lateCount = 0;
       for (const r of list) { ms += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)); if (r.is_late) lateCount++; }
       const activeNow = allRecords.filter((r) => !r.clock_out);
-      $("ovActive").textContent = String(activeNow.length);
-      $("ovShifts").textContent = String(list.length);
-      $("ovLate").textContent = String(lateCount);
-      $("ovHours").textContent = fmtDur(ms);
-
+      $("ovActive").textContent = String(activeNow.length); $("ovShifts").textContent = String(list.length);
+      $("ovLate").textContent = String(lateCount); $("ovHours").textContent = fmtDur(ms);
       if (activeNow.length) {
         $("workingNowWrap").classList.remove("hidden");
         $("workingNowChips").innerHTML = activeNow.map((r) => `<span class="working-chip">${esc(r.employee_name)}${r.is_late ? ` · Late ${r.late_minutes}m` : (r.store_name ? ` · ${esc(r.store_name)}` : "")}</span>`).join("");
       } else $("workingNowWrap").classList.add("hidden");
-
       if (!list.length) { $("adminList").innerHTML = ""; $("adminEmpty").classList.remove("hidden"); }
       else { $("adminEmpty").classList.add("hidden"); $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join(""); }
       if (mapOpen && adminMap) drawAdminMap(list);
@@ -1773,27 +1237,22 @@
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(adminMap);
       adminLayer = L.layerGroup().addTo(adminMap);
     }
-
     function drawAdminMap(rows) {
       if (!adminMap || !adminLayer) return;
-      adminLayer.clearLayers();
-      const bounds = [];
+      adminLayer.clearLayers(); const bounds = [];
       for (const s of stores) {
-        const lat = Number(s.lat), lng = Number(s.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-        L.circle([lat, lng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: 0.16, weight: 2 }).addTo(adminLayer);
+        const lat = Number(s.lat), lng = Number(s.lng); if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        L.circle([lat, lng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .16, weight: 2 }).addTo(adminLayer);
         L.circleMarker([lat, lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#a8823c", fillOpacity: 1 }).bindPopup(`<strong>${esc(s.name)}</strong><br/>Range: ${s.radius_m} m`).addTo(adminLayer);
         bounds.push([lat, lng]);
       }
       for (const r of rows) {
         if (r.clock_in_lat != null && r.clock_in_lng != null) {
-          L.circleMarker([r.clock_in_lat, r.clock_in_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: r.is_late ? "#dc2626" : "#059669", fillOpacity: 0.95 })
-            .bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>Clock In: ${esc(fmtTime(r.clock_in))}${r.is_late ? ` (Late ${r.late_minutes}m)` : " (On Time)"}`).addTo(adminLayer);
+          L.circleMarker([r.clock_in_lat, r.clock_in_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: r.is_late ? "#dc2626" : "#059669", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>In: ${esc(fmtTime(r.clock_in))}`).addTo(adminLayer);
           bounds.push([r.clock_in_lat, r.clock_in_lng]);
         }
         if (r.clock_out && r.clock_out_lat != null && r.clock_out_lng != null) {
-          L.circleMarker([r.clock_out_lat, r.clock_out_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: 0.95 })
-            .bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>Clock Out: ${esc(fmtTime(r.clock_out))}`).addTo(adminLayer);
+          L.circleMarker([r.clock_out_lat, r.clock_out_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>Out: ${esc(fmtTime(r.clock_out))}`).addTo(adminLayer);
           bounds.push([r.clock_out_lat, r.clock_out_lng]);
         }
       }
@@ -1801,240 +1260,179 @@
     }
 
     // =========================================================================
-    // WEEKLY STRICT-COVERAGE TIMETABLE EDITOR
+    // TIMETABLE EDITOR (Admin + Unlocked Staff)
     // =========================================================================
-    function getCell(storeId, userId, dateStr) { return weekGrid[`${storeId}|${userId}|${dateStr}`] || null; }
-
-    function setCellValue(store, userId, dateStr, cellObj, skipAuto = false) {
-      const key = `${store.id}|${userId}|${dateStr}`;
-      if (!cellObj) delete weekGrid[key]; else weekGrid[key] = cellObj;
+    function getCell(sid, uid, ds) { return weekGrid[`${sid}|${uid}|${ds}`] || null; }
+    function setCellValue(store, uid, ds, obj, skipAuto = false) {
+      const k = `${store.id}|${uid}|${ds}`;
+      if (!obj) delete weekGrid[k]; else weekGrid[k] = obj;
       setDirty(true);
-
       if (!skipAuto && !store.flexible_mode) {
         const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-        if (roster.length >= 2) {
-          const idx = roster.indexOf(userId);
-          if (idx !== -1) {
-            const prevId = roster[(idx - 1 + roster.length) % roster.length];
-            const nextId = roster[(idx + 1) % roster.length];
-            const t = storeTimes(store);
-            const valType = cellObj?.type || "";
-            if (valType === "morning") weekGrid[`${store.id}|${nextId}|${dateStr}`] = { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" };
-            else if (valType === "afternoon") weekGrid[`${store.id}|${prevId}|${dateStr}`] = { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" };
-            else if (valType === "full") delete weekGrid[`${store.id}|${nextId}|${dateStr}`];
-            else if (valType === "") weekGrid[`${store.id}|${nextId}|${dateStr}`] = { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" };
-          }
+        const idx = roster.indexOf(uid);
+        if (roster.length >= 2 && idx !== -1) {
+          const prevId = roster[(idx - 1 + roster.length) % roster.length];
+          const nextId = roster[(idx + 1) % roster.length];
+          const t = storeTimes(store), vt = obj?.type || "";
+          if (vt === "morning") weekGrid[`${store.id}|${nextId}|${ds}`] = { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" };
+          else if (vt === "afternoon") weekGrid[`${store.id}|${prevId}|${ds}`] = { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" };
+          else if (vt === "full") delete weekGrid[`${store.id}|${nextId}|${ds}`];
+          else if (vt === "") weekGrid[`${store.id}|${nextId}|${ds}`] = { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" };
         }
       }
       renderTimetableGrid();
     }
 
-    function isDayCoveredStrict(store, dateStr) {
+    function isDayCoveredStrict(store, ds) {
       const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
       if (!roster.length) return false;
-      const t = storeTimes(store);
-      const mStart = toMins(t.open), mEnd = toMins(t.mid), aStart = toMins(t.mid), aEnd = toMins(t.close);
-      if (mEnd <= mStart || aEnd <= aStart) return false;
-      const mCov = new Set(), aCov = new Set();
-      let hasFull = false;
-      const fill = (s, e, bs, be, set) => { for (let m = Math.max(s, bs); m < Math.min(e, be); m++) set.add(m); };
-
+      const t = storeTimes(store), ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
+      if (me <= ms || ae <= as) return false;
+      const mc = new Set(), ac = new Set(); let full = false;
       for (const uid of roster) {
-        const cell = getCell(store.id, uid, dateStr);
-        if (!cell) continue;
-        if (cell.coverStoreId && cell.coverStoreId !== store.id) continue;
-        if (cell.type === "morning") for (let m = mStart; m < mEnd; m++) mCov.add(m);
-        else if (cell.type === "afternoon") for (let m = aStart; m < aEnd; m++) aCov.add(m);
-        else if (cell.type === "full") hasFull = true;
-        else if (cell.type === "custom" && cell.start && cell.end) {
-          const cs = toMins(cell.start), ce = toMins(cell.end);
-          fill(cs, ce, mStart, mEnd, mCov); fill(cs, ce, aStart, aEnd, aCov);
+        const c = getCell(store.id, uid, ds); if (!c || (c.coverStoreId && c.coverStoreId !== store.id)) continue;
+        if (c.type === "morning") for (let m = ms; m < me; m++) mc.add(m);
+        else if (c.type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
+        else if (c.type === "full") full = true;
+        else if (c.type === "custom" && c.start && c.end) {
+          const cs = toMins(c.start), ce = toMins(c.end);
+          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
+          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
         }
       }
-      return hasFull || (mCov.size >= (mEnd - mStart) && aCov.size >= (aEnd - aStart));
+      return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
     }
 
-    function cellDisplayText(cell, store) {
-      if (!cell) return "— Off —";
+    function cellText(c, store) {
+      if (!c) return "— Off —";
       const t = storeTimes(store);
-      if (cell.type === "morning") return t.morning;
-      if (cell.type === "afternoon") return t.afternoon;
-      if (cell.type === "full") return "Full Day";
-      if (cell.coverStoreName) return `${cell.coverStoreName}: ${cell.start} – ${cell.end}`;
-      return `${cell.start} – ${cell.end}`;
+      if (c.type === "morning") return t.morning;
+      if (c.type === "afternoon") return t.afternoon;
+      if (c.type === "full") return "Full Day";
+      return c.coverStoreName ? `${c.coverStoreName}: ${c.start} – ${c.end}` : `${c.start} – ${c.end}`;
     }
 
     function renderTimetableGrid() {
       if (!currentWeekStart) return;
       const dates = getWeekDates(currentWeekStart);
       $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
-
       const container = $("outletsContainer"), activeStores = stores.filter((s) => s.is_active);
       if (!activeStores.length) { container.innerHTML = ""; $("ttNoStores").classList.remove("hidden"); return; }
       $("ttNoStores").classList.add("hidden"); container.innerHTML = "";
 
       for (const store of activeStores) {
-        const t = storeTimes(store);
-        const roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean);
-        const flexOn = !!store.flexible_mode;
-
+        const t = storeTimes(store), roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean), flexOn = !!store.flexible_mode;
         const card = document.createElement("div"); card.className = "outlet-card";
         const head = document.createElement("div"); head.className = "outlet-head";
-        head.innerHTML = `
-          <div class="outlet-title-row"><strong>🏪 ${esc(store.name)}</strong><span class="hours-badge">🕒 ${esc(t.full)}</span></div>
-          <div class="head-actions">
-            <button type="button" class="btn btn-sm edit-staff-btn">✏️ Edit Staff</button>
-            <button type="button" class="btn btn-blue btn-sm flex-btn ${flexOn ? "active" : ""}">🔓 Flexible ${flexOn ? "ON" : "OFF"}</button>
-          </div>
-        `;
+        head.innerHTML = `<div class="outlet-title-row"><strong>🏪 ${esc(store.name)}</strong><span class="hours-badge">🕒 ${esc(t.full)}</span></div><div class="head-actions"><button type="button" class="btn btn-sm edit-staff-btn">✏️ Edit Staff</button><button type="button" class="btn btn-blue btn-sm flex-btn ${flexOn ? "active" : ""}">🔓 Flexible ${flexOn ? "ON" : "OFF"}</button></div>`;
         head.querySelector(".edit-staff-btn").addEventListener("click", () => openRosterModal(store.id));
         head.querySelector(".flex-btn").addEventListener("click", () => toggleStoreFlexible(store.id));
         card.appendChild(head);
-
-        const meta = document.createElement("div"); meta.className = "shift-meta";
-        meta.textContent = `Morning: ${t.morning}  |  Afternoon: ${t.afternoon}  |  Full Day: ${t.full}`;
-        card.appendChild(meta);
-
-        if (!roster.length) {
-          const emp = document.createElement("div"); emp.className = "empty";
-          emp.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`;
-          card.appendChild(emp); container.appendChild(card); continue;
-        }
+        const meta = document.createElement("div"); meta.className = "shift-meta"; meta.textContent = `Morning: ${t.morning}  |  Afternoon: ${t.afternoon}  |  Full Day: ${t.full}`; card.appendChild(meta);
+        if (!roster.length) { const e = document.createElement("div"); e.className = "empty"; e.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`; card.appendChild(e); container.appendChild(card); continue; }
 
         const scroll = document.createElement("div"); scroll.className = "table-scroll";
         const table = document.createElement("table"); table.className = "week-table";
         const thead = document.createElement("thead"), htr = document.createElement("tr");
-        const firstTh = document.createElement("th"); firstTh.textContent = "Staff / Day"; htr.appendChild(firstTh);
-        dates.forEach((d, idx) => { const th = document.createElement("th"); th.textContent = `${DAY_NAMES[idx].slice(0, 3)}, ${shortDate(d)}`; htr.appendChild(th); });
+        const fth = document.createElement("th"); fth.textContent = "Staff / Day"; htr.appendChild(fth);
+        dates.forEach((d, i) => { const th = document.createElement("th"); th.textContent = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}`; htr.appendChild(th); });
         thead.appendChild(htr); table.appendChild(thead);
 
         const tbody = document.createElement("tbody");
         for (const u of roster) {
-          const tr = document.createElement("tr");
-          const tdName = document.createElement("td"); tdName.className = "staff-cell"; tdName.textContent = u.full_name; tr.appendChild(tdName);
+          const tr = document.createElement("tr"), tn = document.createElement("td"); tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
           dates.forEach((d) => {
-            const dStr = toDateStr(d), cell = getCell(store.id, u.id, dStr);
-            const td = document.createElement("td"), sel = document.createElement("select");
-            if (cell) sel.className = `s-${cell.type}`;
-            [{ v: "", label: "— Off —" }, { v: "morning", label: t.morning }, { v: "afternoon", label: t.afternoon }, { v: "full", label: "Full Day" }].forEach((o) => {
-              const op = document.createElement("option"); op.value = o.v; op.textContent = o.label;
-              if ((cell?.type || "") === o.v) op.selected = true; sel.appendChild(op);
+            const ds = toDateStr(d), c = getCell(store.id, u.id, ds), td = document.createElement("td"), sel = document.createElement("select");
+            if (c) sel.className = `s-${c.type}`;
+            [{ v: "", l: "— Off —" }, { v: "morning", l: t.morning }, { v: "afternoon", l: t.afternoon }, { v: "full", l: "Full Day" }].forEach((o) => {
+              const op = document.createElement("option"); op.value = o.v; op.textContent = o.l; if ((c?.type || "") === o.v) op.selected = true; sel.appendChild(op);
             });
-            if (cell?.type === "custom") {
-              const cop = document.createElement("option"); cop.value = "__CURRENT_CUSTOM__"; cop.textContent = cellDisplayText(cell, store); cop.selected = true; sel.appendChild(cop);
-            }
-            const customOp = document.createElement("option"); customOp.value = "__CUSTOM__"; customOp.textContent = cell?.type === "custom" ? "Edit Custom..." : "Custom..."; sel.appendChild(customOp);
+            if (c?.type === "custom") { const cop = document.createElement("option"); cop.value = "__CC__"; cop.textContent = cellText(c, store); cop.selected = true; sel.appendChild(cop); }
+            const cu = document.createElement("option"); cu.value = "__C__"; cu.textContent = c?.type === "custom" ? "Edit Custom..." : "Custom..."; sel.appendChild(cu);
             sel.addEventListener("change", () => {
-              if (sel.value === "__CUSTOM__") { openCustomShiftModal(store, u.id, dStr, cell); sel.value = cell?.type === "custom" ? "__CURRENT_CUSTOM__" : (cell?.type || ""); return; }
-              if (sel.value === "__CURRENT_CUSTOM__") return;
-              if (!sel.value) setCellValue(store, u.id, dStr, null);
-              else if (sel.value === "morning") setCellValue(store, u.id, dStr, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
-              else if (sel.value === "afternoon") setCellValue(store, u.id, dStr, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
-              else if (sel.value === "full") setCellValue(store, u.id, dStr, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
+              if (sel.value === "__C__") { openCustomShiftModal(store, u.id, ds, c); sel.value = c?.type === "custom" ? "__CC__" : (c?.type || ""); return; }
+              if (sel.value === "__CC__") return;
+              if (!sel.value) setCellValue(store, u.id, ds, null);
+              else if (sel.value === "morning") setCellValue(store, u.id, ds, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
+              else if (sel.value === "afternoon") setCellValue(store, u.id, ds, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
+              else if (sel.value === "full") setCellValue(store, u.id, ds, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
             });
             td.appendChild(sel); tr.appendChild(td);
           });
           tbody.appendChild(tr);
         }
-
-        const sumTr = document.createElement("tr");
-        const sumLabel = document.createElement("td"); sumLabel.className = "staff-cell"; sumLabel.style.background = "#f4f2ec"; sumLabel.textContent = "📊 Day Status"; sumTr.appendChild(sumLabel);
-        dates.forEach((d) => {
-          const td = document.createElement("td"), ok = isDayCoveredStrict(store, toDateStr(d));
-          td.className = ok ? "cov-ok" : "cov-miss"; td.textContent = ok ? "✓ Covered" : "✗ Gap"; sumTr.appendChild(td);
-        });
-        tbody.appendChild(sumTr);
-        table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
+        const sumTr = document.createElement("tr"), sl = document.createElement("td");
+        sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "📊 Day Status"; sumTr.appendChild(sl);
+        dates.forEach((d) => { const td = document.createElement("td"), ok = isDayCoveredStrict(store, toDateStr(d)); td.className = ok ? "cov-ok" : "cov-miss"; td.textContent = ok ? "✓ Covered" : "✗ Gap"; sumTr.appendChild(td); });
+        tbody.appendChild(sumTr); table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
       }
     }
 
-    async function saveWeekToSupabase() {
+    $("saveWeekBtn").addEventListener("click", async () => {
       if (!canManageTimetable() || !currentWeekStart) return;
       hideBox("adminBanner"); $("saveWeekBtn").disabled = true; $("saveWeekBtn").textContent = "⏳ Saving...";
       try {
-        const { error: delErr } = await sb.from("schedules").delete().eq("week_start", currentWeekStart);
-        if (delErr) throw delErr;
         const rows = [];
-        for (const [key, cell] of Object.entries(weekGrid)) {
-          const [storeId, userId, shiftDate] = key.split("|");
-          const store = stores.find((s) => s.id === storeId);
-          if (!store || !cell) continue;
-          const dt = parseLocalDate(shiftDate);
-          rows.push({
-            user_id: userId, store_id: store.id, store_name: store.name,
-            cover_store_id: cell.coverStoreId || null, cover_store_name: cell.coverStoreName || null,
-            week_start: currentWeekStart, shift_date: shiftDate, day_of_week: dt.getDay(),
-            shift_type: cell.type || "custom", start_time: cell.start, end_time: cell.end,
-            grace_minutes: 0, is_active: true, created_by: currentUser.id
-          });
+        for (const [k, c] of Object.entries(weekGrid)) {
+          const [sid, uid, ds] = k.split("|"), st = stores.find((s) => s.id === sid); if (!st || !c) continue;
+          rows.push({ user_id: uid, store_id: st.id, store_name: st.name, cover_store_id: c.coverStoreId || "", cover_store_name: c.coverStoreName || "", shift_date: ds, day_of_week: parseLocalDate(ds).getDay(), shift_type: c.type || "custom", start_time: c.start, end_time: c.end, grace_minutes: 0 });
         }
-        if (rows.length) {
-          const { error: insErr } = await sb.from("schedules").insert(rows);
-          if (insErr) throw insErr;
-        }
-        setDirty(false);
-        toast(`Saved ${rows.length} shift${rows.length === 1 ? "" : "s"} to Supabase!`, "ok");
-        await Promise.all([loadMySchedules(), loadDashWeek(dashWeekStart)]);
-      } catch (err) { showBox("adminBanner", friendlyError(err)); }
+        await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
+        setDirty(false); toast(`Saved ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
+        await reloadAll(true);
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
       finally { $("saveWeekBtn").disabled = false; $("saveWeekBtn").textContent = "📤 Save Timetable"; }
-    }
+    });
 
-    $("saveWeekBtn").addEventListener("click", saveWeekToSupabase);
-    $("ttRefreshBtn").addEventListener("click", async () => { await Promise.all([loadStores(), loadTimetableTeam(), loadWeekGrid(currentWeekStart)]); toast("Reloaded week"); });
+    $("ttRefreshBtn").addEventListener("click", async () => { setDirty(false); await reloadAll(true); toast("Reloaded week"); });
     $("clearWeekBtn").addEventListener("click", () => { if (!confirm("Clear all shifts on screen for this week?")) return; weekGrid = {}; setDirty(true); renderTimetableGrid(); });
-
     $("weekStartPicker").addEventListener("change", async () => {
-      const val = $("weekStartPicker").value; if (!val) return;
-      if (weekDirty && !confirm("You have unsaved changes. Switch week anyway?")) { $("weekStartPicker").value = currentWeekStart; return; }
-      currentWeekStart = toDateStr(getMondayOf(parseLocalDate(val))); $("weekStartPicker").value = currentWeekStart;
-      await loadWeekGrid(currentWeekStart);
+      const v = $("weekStartPicker").value; if (!v) return;
+      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) { $("weekStartPicker").value = currentWeekStart; return; }
+      currentWeekStart = toDateStr(getMondayOf(parseLocalDate(v))); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
     });
     $("comingMondayBtn").addEventListener("click", async () => {
-      if (weekDirty && !confirm("You have unsaved changes. Switch week anyway?")) return;
-      currentWeekStart = toDateStr(getNextMonday(new Date())); $("weekStartPicker").value = currentWeekStart;
-      await loadWeekGrid(currentWeekStart);
+      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
+      currentWeekStart = toDateStr(getNextMonday(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
     });
     $("thisMondayBtn").addEventListener("click", async () => {
-      if (weekDirty && !confirm("You have unsaved changes. Switch week anyway?")) return;
-      currentWeekStart = toDateStr(getMondayOf(new Date())); $("weekStartPicker").value = currentWeekStart;
-      await loadWeekGrid(currentWeekStart);
+      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
+      currentWeekStart = toDateStr(getMondayOf(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
     });
 
-    // Edit Staff Modal
-    function openRosterModal(storeId) {
-      const store = stores.find((s) => s.id === storeId); if (!store) return;
-      editingRosterStoreId = storeId; $("modalOutletTitle").textContent = `Edit Staff — ${store.name}`;
-      const selected = new Set(store.staff_ids || []);
-      $("rosterCheckboxList").innerHTML = team.length
-        ? team.map((u) => `<label class="roster-item"><input type="checkbox" value="${esc(u.id)}" ${selected.has(u.id) ? "checked" : ""} /><div>${esc(u.full_name)}<small>${esc(u.email)}</small></div></label>`).join("")
-        : `<div class="empty">No registered staff accounts yet.</div>`;
+    // Modals
+    function openRosterModal(sid) {
+      const st = stores.find((s) => s.id === sid); if (!st) return;
+      editingRosterStoreId = sid; $("modalOutletTitle").textContent = `Edit Staff — ${st.name}`;
+      const sel = new Set(st.staff_ids || []);
+      $("rosterCheckboxList").innerHTML = team.length ? team.map((u) => `<label class="roster-item"><input type="checkbox" value="${esc(u.id)}" ${sel.has(u.id) ? "checked" : ""} /><div>${esc(u.full_name)}<small>${esc(u.email)}</small></div></label>`).join("") : `<div class="empty">No registered staff accounts yet.</div>`;
       $("editStaffModal").classList.remove("hidden");
     }
     $("closeStaffModalBtn").addEventListener("click", () => { $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null; });
     $("editStaffModal").addEventListener("click", (e) => { if (e.target === $("editStaffModal")) { $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null; } });
     $("saveStaffModalBtn").addEventListener("click", async () => {
       if (!editingRosterStoreId) return;
-      const store = stores.find((s) => s.id === editingRosterStoreId);
+      const st = stores.find((s) => s.id === editingRosterStoreId);
       const checked = [...document.querySelectorAll("#rosterCheckboxList input:checked")].map((i) => i.value);
       $("saveStaffModalBtn").disabled = true;
-      const { error } = await sb.rpc("timetable_update_store_roster", { target_store_id: editingRosterStoreId, new_staff_ids: checked, new_flexible: !!store?.flexible_mode });
-      $("saveStaffModalBtn").disabled = false;
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null;
-      await loadStores(); renderTimetableGrid(); toast("Store staff updated!", "ok");
+      try {
+        await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: editingRosterStoreId, p_staff_ids: checked, p_flexible: !!st?.flexible_mode });
+        $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null;
+        await reloadAll(true); toast("Store staff updated!", "ok");
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      finally { $("saveStaffModalBtn").disabled = false; }
     });
 
-    async function toggleStoreFlexible(storeId) {
-      const store = stores.find((s) => s.id === storeId); if (!store) return;
-      const nextFlex = !store.flexible_mode;
-      const { error } = await sb.rpc("timetable_update_store_roster", { target_store_id: storeId, new_staff_ids: store.staff_ids || [], new_flexible: nextFlex });
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      store.flexible_mode = nextFlex; toast(`Flexible mode ${nextFlex ? "ON" : "OFF"}`, "ok"); renderTimetableGrid();
+    async function toggleStoreFlexible(sid) {
+      const st = stores.find((s) => s.id === sid); if (!st) return;
+      try {
+        await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: sid, p_staff_ids: st.staff_ids || [], p_flexible: !st.flexible_mode });
+        st.flexible_mode = !st.flexible_mode; toast(`Flexible mode ${st.flexible_mode ? "ON" : "OFF"}`, "ok"); renderTimetableGrid();
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
     }
 
-    // Custom Shift Modal
-    function openCustomShiftModal(store, userId, dateStr, existing) {
-      pendingCustomCell = { store, userId, dateStr };
+    function openCustomShiftModal(store, uid, ds, existing) {
+      pendingCustomCell = { store, uid, ds };
       $("customStoreSelect").value = existing?.coverStoreId || "";
       $("customStartTime").value = existing?.start || storeTimes(store).open;
       $("customEndTime").value = existing?.end || storeTimes(store).close;
@@ -2047,152 +1445,103 @@
     $("confirmCustomBtn").addEventListener("click", () => {
       if (!pendingCustomCell) return;
       const start = $("customStartTime").value, end = $("customEndTime").value;
-      if (!start || !end) { toast("Enter both start and end times", "err"); return; }
-      const coverId = $("customStoreSelect").value, coverStore = coverId ? stores.find((s) => s.id === coverId) : null;
-      setCellValue(pendingCustomCell.store, pendingCustomCell.userId, pendingCustomCell.dateStr, {
+      if (!start || !end) { toast("Enter both times", "err"); return; }
+      const cid = $("customStoreSelect").value, cst = cid ? stores.find((s) => s.id === cid) : null;
+      setCellValue(pendingCustomCell.store, pendingCustomCell.uid, pendingCustomCell.ds, {
         type: "custom", start, end,
-        coverStoreId: coverStore && coverStore.id !== pendingCustomCell.store.id ? coverStore.id : "",
-        coverStoreName: coverStore && coverStore.id !== pendingCustomCell.store.id ? coverStore.name : ""
+        coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "",
+        coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : ""
       });
       $("customShiftModal").classList.add("hidden"); pendingCustomCell = null;
     });
     $("cancelCustomBtn").addEventListener("click", () => { $("customShiftModal").classList.add("hidden"); pendingCustomCell = null; });
     $("customShiftModal").addEventListener("click", (e) => { if (e.target === $("customShiftModal")) { $("customShiftModal").classList.add("hidden"); pendingCustomCell = null; } });
 
-    // PDF Export & Share
+    // PDF
     async function generatePDFBlob() {
-      const dates = getWeekDates(currentWeekStart);
-      const labels = dates.map((d, idx) => `${DAY_NAMES[idx].slice(0, 3)}, ${shortDate(d)}`);
+      const dates = getWeekDates(currentWeekStart), labels = dates.map((d, i) => `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}`);
       let html = `<div class="pdf-timetable"><h2>UL PERFUMERIE — Staff Timetable (Week Starting ${esc(shortDate(dates[0]))}, ${dates[0].getFullYear()})</h2>`;
-      for (const store of stores.filter((s) => s.is_active)) {
-        const t = storeTimes(store);
-        const roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean);
-        html += `<div class="pdf-outlet"><div class="pdf-outlet-title">${esc(store.name)} (${esc(t.full)})</div><table><thead><tr><th>Staff / Day</th>`;
-        for (const l of labels) html += `<th>${esc(l)}</th>`;
-        html += `</tr></thead><tbody>`;
-        for (const u of roster) {
-          html += `<tr><td class="pdf-name">${esc(u.full_name)}</td>`;
-          for (const d of dates) html += `<td>${esc(cellDisplayText(getCell(store.id, u.id, toDateStr(d)), store))}</td>`;
-          html += `</tr>`;
-        }
+      for (const st of stores.filter((s) => s.is_active)) {
+        const t = storeTimes(st), roster = (st.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean);
+        html += `<div class="pdf-outlet"><div class="pdf-outlet-title">${esc(st.name)} (${esc(t.full)})</div><table><thead><tr><th>Staff / Day</th>${labels.map((l) => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>`;
+        for (const u of roster) html += `<tr><td class="pdf-name">${esc(u.full_name)}</td>${dates.map((d) => `<td>${esc(cellText(getCell(st.id, u.id, toDateStr(d)), st))}</td>`).join("")}</tr>`;
         html += `</tbody></table></div>`;
       }
       html += `</div>`;
-
-      const temp = document.createElement("div");
-      temp.style.position = "absolute"; temp.style.left = "-9999px"; temp.style.top = "-9999px"; temp.style.width = "1020px"; temp.style.background = "#fff";
-      temp.innerHTML = html; document.body.appendChild(temp);
+      const temp = document.createElement("div"); temp.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:1020px;background:#fff;"; temp.innerHTML = html; document.body.appendChild(temp);
       try {
         const canvas = await html2canvas(temp, { scale: 2, backgroundColor: "#fff", logging: false, useCORS: true, windowWidth: 1020 });
-        const img = canvas.toDataURL("image/jpeg", 0.98);
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+        const img = canvas.toDataURL("image/jpeg", 0.98), { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
         const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
-        let fw = pw - 20, fh = (canvas.height / canvas.width) * fw;
-        if (fh > ph - 20) { fh = ph - 20; fw = (canvas.width / canvas.height) * fh; }
-        pdf.addImage(img, "JPEG", (pw - fw) / 2, 10, fw, fh);
-        return pdf.output("blob");
+        let fw = pw - 20, fh = (canvas.height / canvas.width) * fw; if (fh > ph - 20) { fh = ph - 20; fw = (canvas.width / canvas.height) * fh; }
+        pdf.addImage(img, "JPEG", (pw - fw) / 2, 10, fw, fh); return pdf.output("blob");
       } finally { document.body.removeChild(temp); }
     }
-
     $("pdfBtn").addEventListener("click", async () => {
       $("pdfBtn").disabled = true; $("pdfBtn").textContent = "⏳ Generating...";
-      try {
-        const blob = await generatePDFBlob();
-        const url = URL.createObjectURL(blob), a = document.createElement("a");
-        a.href = url; a.download = `UL_Perfumerie_Timetable_${currentWeekStart}.pdf`; a.click(); URL.revokeObjectURL(url);
-        toast("PDF downloaded!", "ok");
-      } catch (err) { showBox("adminBanner", "PDF failed: " + err.message); }
-      finally { $("pdfBtn").disabled = false; $("pdfBtn").textContent = "📄 Download PDF"; }
+      try { const b = await generatePDFBlob(), u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = `UL_Perfumerie_Timetable_${currentWeekStart}.pdf`; a.click(); URL.revokeObjectURL(u); toast("PDF downloaded!", "ok"); }
+      catch (e) { showBox("adminBanner", "PDF failed: " + e.message); } finally { $("pdfBtn").disabled = false; $("pdfBtn").textContent = "📄 Download PDF"; }
     });
-
     $("sharePdfBtn").addEventListener("click", async () => {
       if (!navigator.share) { toast("Use Download PDF on this browser", "err"); return; }
       $("sharePdfBtn").disabled = true; $("sharePdfBtn").textContent = "⏳ Preparing...";
-      try {
-        const blob = await generatePDFBlob();
-        const file = new File([blob], `UL_Perfumerie_Timetable_${currentWeekStart}.pdf`, { type: "application/pdf" });
-        await navigator.share({ title: "UL Perfumerie Timetable", text: `Timetable for week starting ${currentWeekStart}`, files: [file] });
-      } catch (err) { if (err.name !== "AbortError") showBox("adminBanner", "Share failed: " + err.message); }
-      finally { $("sharePdfBtn").disabled = false; $("sharePdfBtn").textContent = "📧 Share PDF"; }
+      try { const b = await generatePDFBlob(); await navigator.share({ title: "UL Perfumerie Timetable", files: [new File([b], `UL_Perfumerie_Timetable_${currentWeekStart}.pdf`, { type: "application/pdf" })] }); }
+      catch (e) { if (e.name !== "AbortError") showBox("adminBanner", "Share failed: " + e.message); } finally { $("sharePdfBtn").disabled = false; $("sharePdfBtn").textContent = "📧 Share PDF"; }
     });
 
     // =========================================================================
-    // ADMIN: LOCATIONS
+    // ADMIN: STORES & TEAM
     // =========================================================================
     function initPickerMap() {
       if (pickerMap) return;
       pickerMap = L.map("storePickerMap").setView([DEFAULT_LAT, DEFAULT_LNG], 12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(pickerMap);
-      pickerMap.on("click", (e) => {
-        $("storeLat").value = e.latlng.lat.toFixed(6); $("storeLng").value = e.latlng.lng.toFixed(6);
-        showBox("pickedBadge", "Store pin placed ✓", true); updatePickerPin(false);
-      });
+      pickerMap.on("click", (e) => { $("storeLat").value = e.latlng.lat.toFixed(6); $("storeLng").value = e.latlng.lng.toFixed(6); showBox("pickedBadge", "Store pin placed ✓", true); updatePickerPin(false); });
       updatePickerPin(true);
     }
-
     function updatePickerPin(pan = true) {
       if (!pickerMap) return;
-      const lat = parseFloat($("storeLat").value), lng = parseFloat($("storeLng").value);
-      const r = Math.max(10, parseInt($("storeRadius").value, 10) || 150);
+      const lat = parseFloat($("storeLat").value), lng = parseFloat($("storeLng").value), r = Math.max(10, parseInt($("storeRadius").value, 10) || 150);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
       if (!pickerPin) pickerPin = L.marker([lat, lng]).addTo(pickerMap); else pickerPin.setLatLng([lat, lng]);
-      if (!pickerCircle) pickerCircle = L.circle([lat, lng], { radius: r, color: "#a8823c", fillColor: "#a8823c", fillOpacity: 0.18, weight: 2 }).addTo(pickerMap);
+      if (!pickerCircle) pickerCircle = L.circle([lat, lng], { radius: r, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .18, weight: 2 }).addTo(pickerMap);
       else { pickerCircle.setLatLng([lat, lng]); pickerCircle.setRadius(r); }
       if (pan) pickerMap.setView([lat, lng], 16);
     }
-
-    function syncRadiusPresets() {
-      const val = parseInt($("storeRadius").value, 10);
-      document.querySelectorAll(".rpreset").forEach((b) => b.classList.toggle("active", parseInt(b.dataset.r, 10) === val));
-    }
-    document.querySelectorAll(".rpreset").forEach((btn) => btn.addEventListener("click", () => { $("storeRadius").value = btn.dataset.r; syncRadiusPresets(); updatePickerPin(false); }));
+    function syncRadiusPresets() { const v = parseInt($("storeRadius").value, 10); document.querySelectorAll(".rpreset").forEach((b) => b.classList.toggle("active", parseInt(b.dataset.r, 10) === v)); }
+    document.querySelectorAll(".rpreset").forEach((b) => b.addEventListener("click", () => { $("storeRadius").value = b.dataset.r; syncRadiusPresets(); updatePickerPin(false); }));
     $("storeRadius").addEventListener("input", () => { syncRadiusPresets(); updatePickerPin(false); });
-    $("storeLat").addEventListener("input", () => updatePickerPin(true));
-    $("storeLng").addEventListener("input", () => updatePickerPin(true));
+    $("storeLat").addEventListener("input", () => updatePickerPin(true)); $("storeLng").addEventListener("input", () => updatePickerPin(true));
 
     $("useGpsBtn").addEventListener("click", async () => {
       hideBox("adminBanner"); $("useGpsBtn").disabled = true; $("useGpsBtn").textContent = "Finding your spot...";
-      try {
-        const loc = await getGPS(true);
-        $("storeLat").value = loc.lat.toFixed(6); $("storeLng").value = loc.lng.toFixed(6); pickedAddress = loc.address || null;
-        showBox("pickedBadge", "Got your current store location ✓", true); initPickerMap(); updatePickerPin(true);
-      } catch (e) { showBox("adminBanner", e.message); }
-      finally { $("useGpsBtn").disabled = false; $("useGpsBtn").textContent = "📍 Use Where I Am Now"; }
+      try { const loc = await getGPS(true); $("storeLat").value = loc.lat.toFixed(6); $("storeLng").value = loc.lng.toFixed(6); pickedAddress = loc.address || null; showBox("pickedBadge", "Got your current store location ✓", true); initPickerMap(); updatePickerPin(true); }
+      catch (e) { showBox("adminBanner", e.message); } finally { $("useGpsBtn").disabled = false; $("useGpsBtn").textContent = "📍 Use Where I Am Now"; }
     });
 
     function clearStoreForm() {
       $("editStoreId").value = ""; $("storeFormTitle").textContent = "Add Store Location";
       $("storeName").value = ""; $("storeOpenTime").value = "10:00"; $("storeMidTime").value = "16:00"; $("storeCloseTime").value = "22:00";
-      $("storeLat").value = ""; $("storeLng").value = ""; $("storeRadius").value = "150";
-      $("storeClockOutReq").checked = false; pickedAddress = null; hideBox("pickedBadge"); syncRadiusPresets();
-      $("saveStoreBtn").textContent = "Save Store"; $("cancelEditBtn").classList.add("hidden");
+      $("storeLat").value = ""; $("storeLng").value = ""; $("storeRadius").value = "150"; $("storeClockOutReq").checked = false;
+      pickedAddress = null; hideBox("pickedBadge"); syncRadiusPresets(); $("saveStoreBtn").textContent = "Save Store"; $("cancelEditBtn").classList.add("hidden");
     }
     $("cancelEditBtn").addEventListener("click", clearStoreForm);
 
     $("storeForm").addEventListener("submit", async (e) => {
       e.preventDefault(); hideBox("adminBanner");
       const name = $("storeName").value.trim(), lat = parseFloat($("storeLat").value), lng = parseFloat($("storeLng").value);
-      const radius_m = parseInt($("storeRadius").value, 10) || 150;
       if (!name) { showBox("adminBanner", "Please enter a store name."); return; }
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) { showBox("adminBanner", "Please tap 'Use Where I Am Now' or click your store on the map first."); return; }
-
-      const payload = {
-        name, address: pickedAddress || null, lat, lng, radius_m,
-        open_time: $("storeOpenTime").value || "10:00",
-        mid_time: $("storeMidTime").value || "16:00",
-        close_time: $("storeCloseTime").value || "22:00",
-        require_clock_out_radius: $("storeClockOutReq").checked,
-        is_active: true
-      };
-
-      const editId = $("editStoreId").value;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) { showBox("adminBanner", "Tap 'Use Where I Am Now' or click the map first."); return; }
       $("saveStoreBtn").disabled = true;
-      const { error } = editId ? await sb.from("stores").update(payload).eq("id", editId) : await sb.from("stores").insert({ ...payload, created_by: currentUser.id });
-      $("saveStoreBtn").disabled = false;
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      toast(editId ? "Store updated!" : "Store saved!", "ok");
-      clearStoreForm(); await loadStores(); renderTimetableGrid(); renderOverview();
+      try {
+        await rpc("db_save_store", {
+          p_token: sessionToken, p_store_id: $("editStoreId").value || null,
+          p: { name, address: pickedAddress || "", lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked }
+        });
+        toast($("editStoreId").value ? "Store updated!" : "Store saved!", "ok");
+        clearStoreForm(); await reloadAll(true);
+      } catch (err) { showBox("adminBanner", friendlyError(err)); }
+      finally { $("saveStoreBtn").disabled = false; }
     });
 
     function renderStores() {
@@ -2200,25 +1549,11 @@
       $("storesEmpty").classList.add("hidden");
       $("storesList").innerHTML = stores.map((s) => {
         const t = storeTimes(s);
-        return `
-          <div class="shift-row">
-            <div class="shift-left">
-              <div class="shift-title"><span>${esc(s.name)}</span><span class="pill ${s.is_active ? "active" : "off"}">${s.is_active ? "Active" : "Paused"}</span></div>
-              <div class="shift-sub">Hours: <strong>${esc(t.full)}</strong> (split ${esc(t.mid)}) · Range: <strong>${s.radius_m} m</strong>${s.require_clock_out_radius ? " · Out checked" : ""} · <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">Open map</a></div>
-            </div>
-            <div class="shift-right">
-              <button type="button" class="btn btn-sm" onclick="editStore('${esc(s.id)}')">Edit</button>
-              <button type="button" class="btn btn-sm" onclick="toggleStore('${esc(s.id)}', ${!s.is_active})">${s.is_active ? "Pause" : "Turn On"}</button>
-              <button type="button" class="btn btn-red btn-sm" onclick="removeStore('${esc(s.id)}')">Delete</button>
-            </div>
-          </div>
-        `;
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(s.name)}</span><span class="pill ${s.is_active ? "active" : "off"}">${s.is_active ? "Active" : "Paused"}</span></div><div class="shift-sub">Hours: <strong>${esc(t.full)}</strong> (split ${esc(t.mid)}) · Range: <strong>${s.radius_m} m</strong>${s.require_clock_out_radius ? " · Out checked" : ""} · <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">Open map</a></div></div><div class="shift-right"><button type="button" class="btn btn-sm" onclick="editStore('${esc(s.id)}')">Edit</button><button type="button" class="btn btn-sm" onclick="toggleStore('${esc(s.id)}', ${!s.is_active})">${s.is_active ? "Pause" : "Turn On"}</button><button type="button" class="btn btn-red btn-sm" onclick="removeStore('${esc(s.id)}')">Delete</button></div></div>`;
       }).join("");
     }
-
     window.editStore = (id) => {
-      const s = stores.find((x) => x.id === id); if (!s) return;
-      const t = storeTimes(s);
+      const s = stores.find((x) => x.id === id); if (!s) return; const t = storeTimes(s);
       $("editStoreId").value = s.id; $("storeFormTitle").textContent = `Edit ${s.name}`;
       $("storeName").value = s.name; $("storeOpenTime").value = t.open; $("storeMidTime").value = t.mid; $("storeCloseTime").value = t.close;
       $("storeLat").value = s.lat; $("storeLng").value = s.lng; $("storeRadius").value = s.radius_m;
@@ -2227,88 +1562,40 @@
       $("saveStoreBtn").textContent = "Update Store"; $("cancelEditBtn").classList.remove("hidden");
       initPickerMap(); updatePickerPin(true); $("storeForm").scrollIntoView({ behavior: "smooth" });
     };
-
     window.toggleStore = async (id, next) => {
-      const { error } = await sb.from("stores").update({ is_active: next }).eq("id", id);
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      toast(next ? "Store active" : "Store paused", "ok");
-      await loadStores(); renderTimetableGrid(); renderOverview();
+      try { await rpc("db_toggle_store", { p_token: sessionToken, p_store_id: id, p_is_active: next }); toast(next ? "Store active" : "Store paused", "ok"); await reloadAll(true); }
+      catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
-
     window.removeStore = async (id) => {
-      const s = stores.find((x) => x.id === id);
-      if (!s || !confirm(`Delete "${s.name}"? Past shifts stay saved.`)) return;
-      const { error } = await sb.from("stores").delete().eq("id", id);
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      if ($("editStoreId").value === id) clearStoreForm();
-      toast("Store deleted", "ok"); await loadStores(); renderTimetableGrid(); renderOverview();
+      const s = stores.find((x) => x.id === id); if (!s || !confirm(`Delete "${s.name}"?`)) return;
+      try { await rpc("db_delete_store", { p_token: sessionToken, p_store_id: id }); if ($("editStoreId").value === id) clearStoreForm(); toast("Store deleted", "ok"); await reloadAll(true); }
+      catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
 
-    // =========================================================================
-    // ADMIN: TEAM
-    // =========================================================================
-    $("teamRefreshBtn").addEventListener("click", async () => { await loadAdminData(); toast("Team refreshed"); });
-
+    $("teamRefreshBtn").addEventListener("click", async () => { await reloadAll(true); toast("Team refreshed"); });
     function renderTeam() {
       if (!team.length) { $("teamList").innerHTML = ""; $("teamEmpty").classList.remove("hidden"); return; }
       $("teamEmpty").classList.add("hidden");
-      const counts = {};
-      for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
-
+      const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
       $("teamList").innerHTML = team.map((u) => {
-        const self = u.id === currentUser.id;
-        const nextRole = u.role === "admin" ? "employee" : "admin";
-        const ttOn = !!u.can_manage_timetable;
-        return `
-          <div class="shift-row">
-            <div class="shift-left">
-              <div class="shift-title">
-                <span>${esc(u.full_name)}${self ? " (You)" : ""}</span>
-                <span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>
-                ${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}
-              </div>
-              <div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts</div>
-            </div>
-            <div class="shift-right">
-              ${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}
-              <button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button>
-              <button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button>
-            </div>
-          </div>
-        `;
+        const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts</div></div><div class="shift-right">${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
     }
-
     window.toggleTimetableAccess = async (id, allow) => {
-      const u = team.find((x) => x.id === id); if (!u) return;
-      if (!confirm(allow ? `Unlock Timetable for ${u.full_name}?` : `Lock Timetable for ${u.full_name}?`)) return;
-      const { error } = await sb.rpc("admin_set_timetable_access", { target_user_id: id, allowed: allow });
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      toast(allow ? `Timetable unlocked for ${u.full_name}!` : `Timetable locked for ${u.full_name}`, "ok");
-      await loadAdminData();
+      const u = team.find((x) => x.id === id); if (!u || !confirm(allow ? `Unlock Timetable for ${u.full_name}?` : `Lock Timetable for ${u.full_name}?`)) return;
+      try { await rpc("db_set_timetable_access", { p_token: sessionToken, p_target_id: id, p_allowed: allow }); toast("Updated!", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
-
     window.changeRole = async (id, role) => {
-      const u = team.find((x) => x.id === id); if (!u) return;
-      if (!confirm(`Change ${u.full_name} to ${role === "admin" ? "Admin" : "Staff"}?`)) return;
-      const { error } = await sb.rpc("admin_set_user_role", { target_user_id: id, new_role: role });
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      toast(`${u.full_name} is now ${role === "admin" ? "Admin" : "Staff"}`, "ok");
-      await loadAdminData();
+      const u = team.find((x) => x.id === id); if (!u || !confirm(`Change ${u.full_name} to ${role === "admin" ? "Admin" : "Staff"}?`)) return;
+      try { await rpc("db_set_role", { p_token: sessionToken, p_target_id: id, p_role: role }); toast("Role updated!", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
-
     window.removeUser = async (id) => {
-      const u = team.find((x) => x.id === id); if (!u) return;
-      if (!confirm(`Remove ${u.full_name} (${u.email}) and delete all their shifts?`)) return;
-      const { error } = await sb.rpc("admin_delete_user", { target_user_id: id });
-      if (error) { showBox("adminBanner", friendlyError(error)); return; }
-      toast(`Removed ${u.full_name}`, "ok");
-      await loadAdminData();
+      const u = team.find((x) => x.id === id); if (!u || !confirm(`Remove ${u.full_name} (${u.email}) and delete all their shifts?`)) return;
+      try { await rpc("db_delete_user", { p_token: sessionToken, p_target_id: id }); toast("User removed", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
 
-    // =========================================================================
-    // DOWNLOAD EXCEL (CSV)
-    // =========================================================================
+    // CSV EXPORT
     function q(v) { return `"${String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`; }
     function downloadCSV(rows, file) {
       if (!rows.length) { toast("No shifts to download", "err"); return; }
@@ -2317,21 +1604,12 @@
         const hrs = r.clock_out ? (Math.max(0, new Date(r.clock_out) - new Date(r.clock_in)) / 3600000).toFixed(2) : "Working";
         const status = r.scheduled_start ? (r.is_late ? "Late" : "On Time") : "Unscheduled";
         const link = r.clock_in_lat != null ? `https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}` : "";
-        return [
-          r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "",
-          r.scheduled_start ? fmtTime(r.scheduled_start) : "", r.scheduled_end ? fmtTime(r.scheduled_end) : "",
-          fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No",
-          status, r.late_minutes || 0,
-          r.clock_out ? fmtTime(r.clock_out) : "", r.raw_clock_out ? fmtTime(r.raw_clock_out) : (r.clock_out ? fmtTime(r.clock_out) : ""), r.clock_out_adjusted ? "Yes" : "No",
-          hrs, r.note || "", link
-        ].map(q).join(",");
+        return [r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", r.scheduled_end ? fmtTime(r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, r.clock_out ? fmtTime(r.clock_out) : "", r.raw_clock_out ? fmtTime(r.raw_clock_out) : (r.clock_out ? fmtTime(r.clock_out) : ""), r.clock_out_adjusted ? "Yes" : "No", hrs, r.note || "", link].map(q).join(",");
       });
       const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
       toast("Excel file downloaded!", "ok");
     }
-
     $("myCsvBtn").addEventListener("click", () => downloadCSV(myRecords, "ul_perfumerie_my_shifts.csv"));
     $("adminCsvBtn").addEventListener("click", () => downloadCSV(filteredAdmin(), "ul_perfumerie_attendance.csv"));
   </script>
