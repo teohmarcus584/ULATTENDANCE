@@ -1,0 +1,2868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UL PERFUMERIE — Smart Attendance</title>
+  <!-- Editorial Luxury & Clean UI Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Leaflet Map (OpenStreetMap — free, no API key) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --surface-subtle: #faf9f7;
+      --text: #18181b;
+      --text-secondary: #3f3f46;
+      --muted: #71717a;
+      --border: #e7e2d8;
+      --obsidian: #18181b;
+      --obsidian-soft: #27272a;
+      --gold: #a8823c;
+      --gold-dark: #8c6b2d;
+      --gold-soft: #faf4e8;
+      --gold-border: #e8d5b0;
+      --success: #059669;
+      --success-dark: #047857;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #92400e;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 14px rgba(24, 24, 27, 0.04);
+      --shadow-md: 0 12px 32px rgba(24, 24, 27, 0.08);
+      --shadow-lg: 0 24px 60px rgba(24, 24, 27, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .serif-brand {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    /* ==================== LOGIN VIEW ==================== */
+    .login-stage {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(168, 130, 60, 0.14), transparent 38%),
+        radial-gradient(circle at 85% 88%, rgba(24, 24, 27, 0.08), transparent 40%),
+        var(--bg);
+    }
+
+    .login-shell {
+      width: 100%;
+      max-width: 920px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+    }
+
+    @media (max-width: 780px) {
+      .login-shell { grid-template-columns: 1fr; max-width: 440px; }
+      .login-aside { display: none; }
+    }
+
+    .login-aside {
+      position: relative;
+      padding: 44px 40px;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(168, 130, 60, 0.34), transparent 46%),
+        radial-gradient(circle at 15% 90%, rgba(168, 130, 60, 0.16), transparent 45%),
+        linear-gradient(155deg, #121214 0%, #201f1d 100%);
+      color: #fafaf9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .aside-monogram {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid rgba(232, 213, 176, 0.45);
+      background: rgba(168, 130, 60, 0.16);
+      color: #e8d5b0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .aside-title {
+      font-size: 2.35rem;
+      line-height: 1.05;
+      margin: 28px 0 10px;
+      color: #ffffff;
+    }
+
+    .aside-sub {
+      color: #e8d5b0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .aside-copy {
+      color: #d6d3d1;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      margin: 0;
+      max-width: 310px;
+    }
+
+    .aside-features {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 22px;
+      font-size: 0.84rem;
+      color: #e7e5e4;
+    }
+
+    .aside-feature {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .aside-feature svg { color: #e8d5b0; flex-shrink: 0; }
+
+    .login-form-pane {
+      padding: 40px 36px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    @media (max-width: 480px) {
+      .login-form-pane { padding: 30px 22px 26px; }
+    }
+
+    .mobile-brand-header {
+      display: none;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 780px) {
+      .mobile-brand-header { display: block; }
+    }
+
+    .mobile-brand-header .aside-monogram {
+      background: var(--obsidian);
+      border-color: var(--gold);
+      color: #e8d5b0;
+      margin: 0 auto 12px;
+    }
+
+    .mobile-brand-header h1 {
+      margin: 0;
+      font-size: 1.7rem;
+      color: var(--text);
+    }
+
+    .mobile-brand-header .brand-kicker {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .auth-heading {
+      margin: 0 0 6px;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.89rem;
+      line-height: 1.5;
+    }
+
+    .auth-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f3f1ec;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-toggle-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .auth-toggle-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
+    }
+
+    /* ==================== TOPBAR ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--obsidian);
+      border: 1px solid var(--gold);
+      color: #e8d5b0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      color: var(--text);
+      display: block;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 3px;
+    }
+
+    .segmented-nav {
+      display: inline-flex;
+      background: #f2f0ea;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover { color: var(--text); }
+
+    .nav-btn.active {
+      background: var(--obsidian);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.18);
+    }
+
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-meta { text-align: right; line-height: 1.25; }
+
+    @media (max-width: 820px) {
+      .user-meta { display: none; }
+      .topbar-inner { padding: 10px 14px; gap: 10px; }
+      .segmented-nav { order: 3; width: 100%; justify-content: center; }
+      .nav-btn { flex: 1; justify-content: center; }
+    }
+
+    .user-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .user-name { font-weight: 700; font-size: 0.86rem; }
+    .user-email { color: var(--muted); font-size: 0.73rem; }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      border: 1.5px solid var(--gold-border);
+      color: var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.92rem;
+      flex-shrink: 0;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f0ec;
+      color: #52525b;
+      border: 1px solid var(--border);
+    }
+
+    .role-badge.admin {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border-color: var(--gold-border);
+    }
+
+    /* ==================== LAYOUT & CARDS ==================== */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 16px 12px 48px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .card { padding: 16px; border-radius: 16px; }
+    }
+
+    /* Hero Clock Grid */
+    .hero-clock-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .hero-clock-grid { grid-template-columns: 1fr; gap: 16px; }
+    }
+
+    .hero-time-panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 28px;
+      color: #fafaf9;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(168, 130, 60, 0.34), transparent 46%),
+        radial-gradient(circle at 12% 94%, rgba(5, 150, 105, 0.2), transparent 42%),
+        linear-gradient(150deg, #121214 0%, #232220 100%);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 255px;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d6d3d1;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .status-badge.active {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a1a1aa;
+    }
+
+    .status-badge.active .dot {
+      background: #34d399;
+      animation: pulse 1.7s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .hero-store-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #e8d5b0;
+      background: rgba(168, 130, 60, 0.18);
+      border: 1px solid rgba(232, 213, 176, 0.3);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .live-time {
+      font-size: clamp(2.5rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      color: #ffffff;
+    }
+
+    .live-date {
+      color: #a8a29e;
+      font-size: 0.94rem;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .elapsed-box {
+      margin-top: 20px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #e7e5e4;
+    }
+
+    .elapsed-timer {
+      font-size: 1.32rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #6ee7b7;
+      letter-spacing: 0.02em;
+    }
+
+    .action-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* GPS Geofence Box */
+    .store-detect-box {
+      padding: 14px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      transition: all 0.2s ease;
+    }
+
+    .store-detect-box.inside {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .store-detect-box.outside {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .store-detect-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .store-detect-header strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .store-detect-box a {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    /* Forms */
+    .form-group { text-align: left; margin-bottom: 13px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.77rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 44px; }
+
+    .pw-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .pw-toggle:hover { color: var(--text); background: #f4f4f5; }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-size: 0.91rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(168, 130, 60, 0.14);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold-dark);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    button:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--obsidian);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(24, 24, 27, 0.18);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--obsidian-soft);
+      box-shadow: 0 6px 18px rgba(24, 24, 27, 0.24);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(168, 130, 60, 0.28);
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .btn-full { width: 100%; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #efede8; color: var(--text); }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger-dark);
+      border: 1px solid var(--danger-border);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+    }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+
+    .btn-success-outline {
+      background: #fff;
+      color: var(--success-dark);
+      border: 1px solid var(--success-border);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+    }
+    .btn-success-outline:hover:not(:disabled) { background: var(--success-soft); }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+    .btn-clock {
+      width: 100%;
+      padding: 16px 22px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      border-radius: 14px;
+      color: #fff;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-clock-in {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+    }
+    .btn-clock-in:hover:not(:disabled) { filter: brightness(1.05); }
+
+    .btn-clock-out {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+    }
+    .btn-clock-out:hover:not(:disabled) { filter: brightness(1.05); }
+
+    /* Notices & Messages */
+    .notice {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      font-size: 0.8rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .msg-box {
+      font-size: 0.83rem;
+      font-weight: 500;
+      padding: 10px 13px;
+      border-radius: 10px;
+      display: none;
+      text-align: left;
+      line-height: 1.45;
+    }
+
+    .msg-error {
+      color: var(--danger-text);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+    }
+
+    .msg-success {
+      color: var(--success-text);
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+    }
+
+    /* Admin Sub-Tabs */
+    .sub-tabs {
+      display: inline-flex;
+      background: #efede8;
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 13px;
+      gap: 4px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .sub-tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .sub-tab-btn:hover { color: var(--text); }
+    .sub-tab-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
+    }
+
+    /* KPI Stat Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.gold { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold-border); }
+    .stat-icon.dark { background: #f4f4f5; color: var(--obsidian); border: 1px solid #e4e4e7; }
+    .stat-icon.green { background: var(--success-soft); color: var(--success-dark); border: 1px solid var(--success-border); }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-value {
+      font-size: 1.48rem;
+      font-weight: 800;
+      margin-top: 2px;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    /* Section Headers & Filters */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .section-header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .action-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    /* Maps */
+    .map-container {
+      width: 100%;
+      height: 410px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .map-picker {
+      width: 100%;
+      height: 330px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .map-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    .store-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .store-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { background: var(--surface-subtle); }
+
+    th {
+      text-align: left;
+      padding: 11px 13px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      text-align: left;
+      padding: 13px;
+      border-bottom: 1px solid #f2f0ea;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fcfbf9; }
+
+    td a {
+      color: var(--gold-dark);
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    td a:hover { text-decoration: underline; }
+
+    .loc-text {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 3px;
+      max-width: 220px;
+      line-height: 1.4;
+    }
+
+    .store-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border: 1px solid var(--gold-border);
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success-text);
+      white-space: nowrap;
+    }
+
+    .pill.done { background: #f4f4f5; color: #3f3f46; }
+    .pill.inactive { background: #f4f4f5; color: #71717a; }
+
+    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .empty-state {
+      text-align: center;
+      padding: 38px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .empty-state .empty-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 340px;
+    }
+
+    @media (max-width: 520px) {
+      .toast-container { left: 16px; right: 16px; max-width: none; }
+    }
+
+    .toast {
+      background: var(--obsidian);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      animation: slideUp 0.25s ease;
+    }
+
+    .toast.success { background: #065f46; }
+    .toast.error { background: #991b1b; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ==================== LOGIN VIEW ==================== -->
+  <div id="loginView" class="login-stage">
+    <div class="login-shell">
+      <!-- Luxury Left Showcase Panel (Desktop) -->
+      <aside class="login-aside">
+        <div>
+          <div class="aside-monogram">UL</div>
+          <div class="aside-title serif-brand">UL PERFUMERIE</div>
+          <div class="aside-sub">Smart Attendance</div>
+          <p class="aside-copy">
+            Precision daily attendance tracking with automatic GPS branch detection, geofenced clock-ins, and real-time oversight across every boutique.
+          </p>
+        </div>
+
+        <div class="aside-features">
+          <div class="aside-feature">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            Multi-Store GPS &amp; Geofence Verification
+          </div>
+          <div class="aside-feature">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+            Live Shift Timer &amp; Work-Hour Totals
+          </div>
+          <div class="aside-feature">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            Admin Dashboard, Live Map &amp; CSV Export
+          </div>
+        </div>
+      </aside>
+
+      <!-- Clean Email Sign-In Form -->
+      <div class="login-form-pane">
+        <div class="mobile-brand-header">
+          <div class="aside-monogram">UL</div>
+          <h1 class="serif-brand">UL PERFUMERIE</h1>
+          <div class="brand-kicker">Smart Attendance</div>
+        </div>
+
+        <h2 id="authHeading" class="auth-heading">Welcome back</h2>
+        <p id="authSubtitle" class="auth-subtitle">Sign in with your work email and password to record your shift.</p>
+
+        <div id="fileProtocolNotice" class="notice hidden">
+          <strong>Serve over HTTP/HTTPS:</strong> Open this app via GitHub Pages (HTTPS) or a local server so GPS location works properly.
+        </div>
+
+        <div class="auth-toggle">
+          <button type="button" id="authModeSignIn" class="auth-toggle-btn active">Sign In</button>
+          <button type="button" id="authModeSignUp" class="auth-toggle-btn">Create Account</button>
+        </div>
+
+        <form id="authForm">
+          <div id="authNameGroup" class="form-group hidden">
+            <label for="authName">Full Name</label>
+            <input type="text" id="authName" placeholder="e.g., Aina Rahman" autocomplete="name" />
+          </div>
+
+          <div class="form-group">
+            <label for="authEmail">Work Email</label>
+            <input type="email" id="authEmail" placeholder="name@ulperfumerie.com" autocomplete="email" required />
+          </div>
+
+          <div class="form-group">
+            <label for="authPassword">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="authPassword" placeholder="Enter password (min. 6 chars)" minlength="6" autocomplete="current-password" required />
+              <button type="button" id="togglePasswordBtn" class="pw-toggle" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="btn-primary btn-full" style="margin-top:8px;padding:13px 18px;font-size:0.95rem;">
+            Sign In
+          </button>
+        </form>
+
+        <div id="authMsgBox" class="msg-box msg-error" style="margin-top:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP VIEW ==================== -->
+  <div id="appView" class="hidden">
+    <!-- Sticky Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-lockup">
+          <div class="brand-badge">UL</div>
+          <div>
+            <span class="brand-title serif-brand">UL PERFUMERIE</span>
+            <span class="brand-sub">Smart Attendance</span>
+          </div>
+        </div>
+
+        <nav class="segmented-nav">
+          <button type="button" id="tabClockBtn" class="nav-btn active">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+            My Time Clock
+          </button>
+          <button type="button" id="tabAdminBtn" class="nav-btn hidden">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            Admin Panel
+          </button>
+        </nav>
+
+        <div class="topbar-user">
+          <div class="user-meta">
+            <div class="user-name-row">
+              <span id="userName" class="user-name">Employee</span>
+              <span id="userRoleBadge" class="role-badge">Employee</span>
+            </div>
+            <div id="userEmail" class="user-email">email@company.com</div>
+          </div>
+          <div id="userAvatar" class="avatar">U</div>
+          <button id="signOutBtn" class="btn-secondary btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ==================== EMPLOYEE CLOCK SECTION ==================== -->
+      <div id="clockSection">
+        <div class="hero-clock-grid">
+          <!-- Dark Obsidian Hero Clock Panel -->
+          <section class="hero-time-panel">
+            <div>
+              <div class="hero-top-row">
+                <span id="statusBadge" class="status-badge">
+                  <span class="dot"></span>
+                  <span id="statusText">Off Shift</span>
+                </span>
+                <span id="heroStoreBadge" class="hero-store-pill hidden"></span>
+              </div>
+              <div id="liveTime" class="live-time">--:--:--</div>
+              <div id="liveDate" class="live-date">Loading date...</div>
+            </div>
+
+            <div id="elapsedBox" class="elapsed-box hidden">
+              <span>Current Shift Elapsed</span>
+              <span id="elapsedTimer" class="elapsed-timer">00:00:00</span>
+            </div>
+          </section>
+
+          <!-- Action & GPS Geofence Panel -->
+          <section class="action-panel">
+            <div id="storeDetectBox" class="store-detect-box">
+              <div class="store-detect-header">
+                <strong>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  Store GPS Detection
+                </strong>
+                <button type="button" id="checkGpsBtn" class="btn-secondary btn-sm">Detect GPS</button>
+              </div>
+              <div id="storeDetectContent">Tap <strong>Detect GPS</strong> to check your nearest boutique and clock-in radius.</div>
+            </div>
+
+            <div>
+              <div class="form-group">
+                <label for="shiftNote">Shift Note (Optional)</label>
+                <input type="text" id="shiftNote" placeholder="e.g., Opening shift, Stock count, Tester refill" />
+              </div>
+
+              <button id="clockBtn" class="btn-clock btn-clock-in" disabled>
+                <span>Loading...</span>
+              </button>
+
+              <div id="clockMsgBox" class="msg-box msg-error" style="margin-top:12px;"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Personal KPI Stats -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon gold">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+            </div>
+            <div>
+              <div class="stat-label">Today's Hours</div>
+              <div id="statToday" class="stat-value">0h 00m</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon dark">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+            <div>
+              <div class="stat-label">Last 7 Days</div>
+              <div id="statWeek" class="stat-value">0h 00m</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <div>
+              <div class="stat-label">My Total Shifts</div>
+              <div id="statShifts" class="stat-value">0</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Personal History Table -->
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>My Attendance History</h2>
+              <p>Timestamps, matched store location, and GPS coordinates.</p>
+            </div>
+            <div class="action-group">
+              <button id="refreshBtn" class="btn-secondary">↻ Refresh</button>
+              <button id="exportCsvBtn" class="btn-secondary">⬇ Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Store</th>
+                  <th>Clock In &amp; GPS</th>
+                  <th>Clock Out &amp; GPS</th>
+                  <th>Duration</th>
+                  <th>Note</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+            <div id="emptyState" class="empty-state">
+              <div class="empty-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+              </div>
+              No attendance records yet. Tap <strong>Clock In</strong> above to log your first shift.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== ADMIN PANEL SECTION ==================== -->
+      <div id="adminSection" class="hidden">
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab-btn active" data-admin-tab="overview">Attendance &amp; Map</button>
+          <button type="button" class="sub-tab-btn" data-admin-tab="stores">Stores &amp; Geofence</button>
+          <button type="button" class="sub-tab-btn" data-admin-tab="users">Users &amp; Roles</button>
+        </div>
+
+        <div id="adminMsgBox" class="msg-box msg-error" style="margin-bottom:16px;"></div>
+
+        <!-- ADMIN SUB-TAB 1: OVERVIEW & MAP -->
+        <div id="adminOverviewTab">
+          <section class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <div>
+                <div class="stat-label">Active Now</div>
+                <div id="adminStatActive" class="stat-value" style="color:var(--success-dark);">0</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon dark">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              </div>
+              <div>
+                <div class="stat-label">Shifts Shown</div>
+                <div id="adminStatShifts" class="stat-value">0</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon gold">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+              </div>
+              <div>
+                <div class="stat-label">Hours Shown</div>
+                <div id="adminStatHours" class="stat-value">0h 00m</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon gold">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              </div>
+              <div>
+                <div class="stat-label">Active Stores</div>
+                <div id="adminStatStores" class="stat-value">0</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-header">
+              <div>
+                <h2>Filter Attendance</h2>
+                <p>Filter by date range, boutique store, or employee.</p>
+              </div>
+              <div class="action-group">
+                <button type="button" id="adminResetFiltersBtn" class="btn-secondary">All Dates</button>
+                <button type="button" id="adminRefreshBtn" class="btn-secondary">↻ Refresh All</button>
+                <button type="button" id="adminExportCsvBtn" class="btn-gold btn-sm">⬇ Export CSV</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="filterFromDate">From Date</label>
+                <input type="date" id="filterFromDate" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="filterToDate">To Date</label>
+                <input type="date" id="filterToDate" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="filterStore">Store</label>
+                <select id="filterStore">
+                  <option value="">All Stores</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="filterEmployee">Employee</label>
+                <select id="filterEmployee">
+                  <option value="">All Employees</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-header">
+              <div>
+                <h2>Live Store &amp; Attendance Map</h2>
+                <p>Click any store circle or clock-in/out pin for details.</p>
+              </div>
+              <button type="button" id="adminFitMapBtn" class="btn-secondary btn-sm">Fit All Markers</button>
+            </div>
+            <div id="adminMap" class="map-container"></div>
+            <div class="map-legend">
+              <span class="legend-chip"><span class="legend-dot" style="background:#a8823c;"></span>Store &amp; Geofence Radius</span>
+              <span class="legend-chip"><span class="legend-dot" style="background:#059669;"></span>Clock In Pin</span>
+              <span class="legend-chip"><span class="legend-dot" style="background:#dc2626;"></span>Clock Out Pin</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-header">
+              <div>
+                <h2>All Employees Attendance</h2>
+                <p>Complete attendance log matching your active filters.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Date</th>
+                    <th>Store</th>
+                    <th>Clock In &amp; GPS</th>
+                    <th>Clock Out &amp; GPS</th>
+                    <th>Duration</th>
+                    <th>Note</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="adminHistoryBody"></tbody>
+              </table>
+              <div id="adminEmptyState" class="empty-state hidden">
+                No attendance records match the current filter.
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ADMIN SUB-TAB 2: STORES & GEOFENCE -->
+        <div id="adminStoresTab" class="hidden">
+          <div class="store-layout">
+            <section class="card" style="margin-bottom:0;">
+              <div class="section-header" style="margin-bottom:14px;">
+                <h2 id="storeFormTitle">Add New Store Location</h2>
+              </div>
+              <form id="storeForm">
+                <input type="hidden" id="editStoreId" />
+                <div class="form-group">
+                  <label for="storeNameInput">Store / Branch Name *</label>
+                  <input type="text" id="storeNameInput" placeholder="e.g., UL Perfumerie Pavilion KL" required />
+                </div>
+                <div class="form-group">
+                  <label for="storeAddressInput">Address / Landmark</label>
+                  <input type="text" id="storeAddressInput" placeholder="e.g., Level 3, Bukit Bintang, KL" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="storeLatInput">Latitude *</label>
+                    <input type="number" step="any" id="storeLatInput" placeholder="3.1390" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="storeLngInput">Longitude *</label>
+                    <input type="number" step="any" id="storeLngInput" placeholder="101.6869" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <button type="button" id="useMyGpsForStoreBtn" class="btn-secondary btn-full">📍 Use My Current GPS Location</button>
+                </div>
+                <div class="form-group">
+                  <label for="storeRadiusInput">Allowed Clock-In Radius (meters) *</label>
+                  <input type="number" id="storeRadiusInput" min="10" max="50000" value="150" required />
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="storeClockOutCheck" />
+                  Also require being inside radius on Clock Out
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="storeActiveCheck" checked />
+                  Store is Active (used for GPS detection)
+                </label>
+                <div class="btn-row" style="margin-top:14px;">
+                  <button type="submit" id="saveStoreBtn" class="btn-primary">Save Store</button>
+                  <button type="button" id="cancelEditStoreBtn" class="btn-secondary hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card" style="margin-bottom:0;">
+              <div class="section-header" style="margin-bottom:10px;">
+                <div>
+                  <h2>Pick Store Pin &amp; Preview Radius</h2>
+                  <p>Click anywhere on the map to set coordinates. Shaded circle = geofence radius.</p>
+                </div>
+              </div>
+              <div id="storePickerMap" class="map-picker"></div>
+            </section>
+          </div>
+
+          <section class="card" style="margin-top:20px;">
+            <div class="section-header">
+              <div>
+                <h2>Saved Store Locations</h2>
+                <p>Manage every boutique's geofence radius and status.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Store Name</th>
+                    <th>Coordinates</th>
+                    <th>Radius</th>
+                    <th>Clock-Out Rule</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="storesTableBody"></tbody>
+              </table>
+              <div id="storesEmptyState" class="empty-state hidden">
+                No stores added yet. Add your first store above to enable geofence clock-in!
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ADMIN SUB-TAB 3: USERS & ROLES -->
+        <div id="adminUsersTab" class="hidden">
+          <section class="card">
+            <div class="section-header">
+              <div>
+                <h2>Manage Employees &amp; Admins</h2>
+                <p>Promote trusted staff to Admin or remove accounts (removes login &amp; attendance history).</p>
+              </div>
+              <button type="button" id="refreshUsersBtn" class="btn-secondary">↻ Refresh Users</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>Total Shifts</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+              <div id="usersEmptyState" class="empty-state hidden">No user profiles found.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION (Connected to your project)
+    // =========================================================================
+    const SUPABASE_URL = "https://zhtfjvqmxbzeuukcinky.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable__pnqMq2EqdelKoPdT4ELqw_Ds2u8HkI";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Default map center (Kuala Lumpur, Malaysia)
+    const DEFAULT_LAT = 3.139;
+    const DEFAULT_LNG = 101.6869;
+
+    // App State
+    let authMode = "signin"; // 'signin' | 'signup'
+    let currentUser = null;
+    let currentProfile = null;
+    let myRecords = [];
+    let storesList = [];
+    let adminRecords = [];
+    let usersList = [];
+    let clockInterval = null;
+    let lastKnownLoc = null;
+    let activeAdminSubTab = "overview";
+
+    // Leaflet Maps
+    let adminMap = null;
+    let adminLayerGroup = null;
+    let storePickerMap = null;
+    let storePickerMarker = null;
+    let storePickerCircle = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    if (window.location.protocol === "file:") {
+      $("fileProtocolNotice").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // HELPERS & TOASTS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function showToast(msg, type = "info") {
+      const container = $("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast " + (type === "success" ? "success" : type === "error" ? "error" : "");
+      toast.textContent = (type === "success" ? "✓ " : type === "error" ? "⚠ " : "") + msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function showMsg(boxId, msg, isSuccess = false) {
+      const el = $(boxId);
+      el.textContent = msg;
+      el.className = "msg-box " + (isSuccess ? "msg-success" : "msg-error");
+      el.style.display = "block";
+    }
+
+    function hideMsg(boxId) {
+      const el = $(boxId);
+      el.style.display = "none";
+      el.textContent = "";
+    }
+
+    function formatDbError(error) {
+      if (!error) return "Unknown error.";
+      if (error.code === "42P01" || error.code === "PGRST205" || error.code === "42703") {
+        return "Database table or column missing. Please run the SQL setup script in Supabase SQL Editor.";
+      }
+      return error.message || "Request failed.";
+    }
+
+    function getDisplayName() {
+      return (
+        currentProfile?.full_name ||
+        currentUser?.user_metadata?.full_name ||
+        currentUser?.user_metadata?.name ||
+        currentUser?.email?.split("@")[0] ||
+        "Employee"
+      );
+    }
+
+    function isAdmin() {
+      return currentProfile?.role === "admin";
+    }
+
+    // Haversine distance in meters
+    function getDistanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatDistance(meters) {
+      if (meters == null || !Number.isFinite(meters)) return "—";
+      return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${meters} m`;
+    }
+
+    function formatTime(iso) {
+      return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function formatDate(iso) {
+      return new Date(iso).toLocaleDateString([], { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function toLocalDateInput(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatDurationMs(ms) {
+      const totalMins = Math.floor(Math.max(0, ms) / 60000);
+      return `${Math.floor(totalMins / 60)}h ${String(totalMins % 60).padStart(2, "0")}m`;
+    }
+
+    function formatTimerMs(ms) {
+      const totalSecs = Math.floor(Math.max(0, ms) / 1000);
+      const h = Math.floor(totalSecs / 3600);
+      const m = Math.floor((totalSecs % 3600) / 60);
+      const s = totalSecs % 60;
+      return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
+    }
+
+    function isSameLocalDay(isoA, dateB) {
+      const a = new Date(isoA);
+      return a.getFullYear() === dateB.getFullYear() &&
+             a.getMonth() === dateB.getMonth() &&
+             a.getDate() === dateB.getDate();
+    }
+
+    function evaluateStoreProximity(lat, lng) {
+      const activeStores = storesList.filter((s) => s.is_active);
+      if (activeStores.length === 0) {
+        return { hasActiveStores: false, insideStore: null, nearestStore: null, all: [] };
+      }
+
+      const withDist = activeStores
+        .map((store) => ({
+          ...store,
+          distance: getDistanceMeters(lat, lng, Number(store.lat), Number(store.lng))
+        }))
+        .sort((a, b) => a.distance - b.distance);
+
+      const insideStore = withDist.find((s) => s.distance <= Number(s.radius_m)) || null;
+      return { hasActiveStores: true, insideStore, nearestStore: withDist[0], all: withDist };
+    }
+
+    // =========================================================================
+    // AUTHENTICATION (Email & Password only via Supabase Auth)
+    // =========================================================================
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignUp = mode === "signup";
+      hideMsg("authMsgBox");
+      $("authModeSignIn").classList.toggle("active", !isSignUp);
+      $("authModeSignUp").classList.toggle("active", isSignUp);
+      $("authNameGroup").classList.toggle("hidden", !isSignUp);
+      $("authName").required = isSignUp;
+      $("authHeading").textContent = isSignUp ? "Create staff account" : "Welcome back";
+      $("authSubtitle").textContent = isSignUp
+        ? "Register with your work email to start tracking attendance."
+        : "Sign in with your work email and password to record your shift.";
+      $("authSubmitBtn").textContent = isSignUp ? "Create Account" : "Sign In";
+      $("authPassword").autocomplete = isSignUp ? "new-password" : "current-password";
+    }
+
+    $("authModeSignIn").addEventListener("click", () => setAuthMode("signin"));
+    $("authModeSignUp").addEventListener("click", () => setAuthMode("signup"));
+
+    $("togglePasswordBtn").addEventListener("click", () => {
+      const pw = $("authPassword");
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      $("togglePasswordBtn").setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+
+    $("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideMsg("authMsgBox");
+
+      const name = $("authName").value.trim();
+      const email = $("authEmail").value.trim();
+      const password = $("authPassword").value;
+      if (!email || password.length < 6) {
+        showMsg("authMsgBox", "Enter a valid email and a password of at least 6 characters.");
+        return;
+      }
+
+      $("authSubmitBtn").disabled = true;
+      $("authSubmitBtn").textContent = authMode === "signup" ? "Creating account..." : "Signing in...";
+
+      try {
+        if (authMode === "signin") {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) showMsg("authMsgBox", error.message);
+        } else {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: name || email.split("@")[0] } }
+          });
+          if (error) {
+            showMsg("authMsgBox", error.message);
+          } else if (!data.session) {
+            showMsg("authMsgBox", "Account created! Please check your email inbox to confirm your account before signing in.", true);
+            setAuthMode("signin");
+            showMsg("authMsgBox", "Account created! Check your email inbox to confirm your account before signing in.", true);
+          }
+        }
+      } finally {
+        $("authSubmitBtn").disabled = false;
+        $("authSubmitBtn").textContent = authMode === "signup" ? "Create Account" : "Sign In";
+      }
+    });
+
+    $("signOutBtn").addEventListener("click", async () => {
+      $("signOutBtn").disabled = true;
+      await sb.auth.signOut();
+      $("signOutBtn").disabled = false;
+    });
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+
+      if (!nextUser) {
+        currentUser = null;
+        currentProfile = null;
+        myRecords = [];
+        storesList = [];
+        adminRecords = [];
+        usersList = [];
+        lastKnownLoc = null;
+        if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+        $("appView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        return;
+      }
+
+      const isNewUser = !currentUser || currentUser.id !== nextUser.id;
+      currentUser = nextUser;
+      $("loginView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+
+      if (isNewUser) {
+        setTimeout(() => initializeUserSession(), 0);
+      }
+    });
+
+    async function initializeUserSession() {
+      const { data: profile, error: profErr } = await sb
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (profErr) showMsg("clockMsgBox", formatDbError(profErr));
+
+      currentProfile = profile || {
+        id: currentUser.id,
+        email: currentUser.email,
+        full_name: getDisplayName(),
+        role: "employee"
+      };
+
+      applyUserHeaderUI();
+
+      const todayStr = toLocalDateInput();
+      if (!$("filterFromDate").value) $("filterFromDate").value = todayStr;
+      if (!$("filterToDate").value) $("filterToDate").value = todayStr;
+
+      updateClockAndElapsed();
+      if (!clockInterval) clockInterval = setInterval(updateClockAndElapsed, 1000);
+
+      await Promise.all([fetchStores(), fetchMyRecords()]);
+      if (isAdmin()) await fetchAdminData();
+    }
+
+    function applyUserHeaderUI() {
+      const name = getDisplayName();
+      $("userName").textContent = name;
+      $("userEmail").textContent = currentUser.email;
+      $("userAvatar").textContent = name.charAt(0).toUpperCase();
+
+      const badge = $("userRoleBadge");
+      badge.textContent = isAdmin() ? "Admin" : "Employee";
+      badge.className = "role-badge" + (isAdmin() ? " admin" : "");
+
+      if (isAdmin()) {
+        $("tabAdminBtn").classList.remove("hidden");
+      } else {
+        $("tabAdminBtn").classList.add("hidden");
+        switchMainTab("clock");
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    function switchMainTab(tab) {
+      const showAdmin = tab === "admin" && isAdmin();
+      $("tabClockBtn").classList.toggle("active", !showAdmin);
+      $("tabAdminBtn").classList.toggle("active", showAdmin);
+      $("clockSection").classList.toggle("hidden", showAdmin);
+      $("adminSection").classList.toggle("hidden", !showAdmin);
+
+      if (showAdmin) switchAdminSubTab(activeAdminSubTab);
+    }
+
+    function switchAdminSubTab(subTab) {
+      activeAdminSubTab = subTab;
+      document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.adminTab === subTab);
+      });
+
+      $("adminOverviewTab").classList.toggle("hidden", subTab !== "overview");
+      $("adminStoresTab").classList.toggle("hidden", subTab !== "stores");
+      $("adminUsersTab").classList.toggle("hidden", subTab !== "users");
+
+      if (subTab === "overview") {
+        setTimeout(() => {
+          initAdminMap();
+          renderAdminOverview();
+          adminMap.invalidateSize();
+        }, 120);
+      } else if (subTab === "stores") {
+        setTimeout(() => {
+          initStorePickerMap();
+          storePickerMap.invalidateSize();
+        }, 120);
+      } else if (subTab === "users") {
+        renderUsersTable();
+      }
+    }
+
+    $("tabClockBtn").addEventListener("click", () => switchMainTab("clock"));
+    $("tabAdminBtn").addEventListener("click", () => switchMainTab("admin"));
+    document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchAdminSubTab(btn.dataset.adminTab));
+    });
+
+    // =========================================================================
+    // GEOLOCATION & STORE DETECTION
+    // =========================================================================
+    function getCurrentLocation() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Geolocation is not supported by your browser."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const accuracy = Math.round(pos.coords.accuracy);
+            let address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+            try {
+              const controller = new AbortController();
+              const t = setTimeout(() => controller.abort(), 3500);
+              const res = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+                { signal: controller.signal }
+              );
+              clearTimeout(t);
+              if (res.ok) {
+                const data = await res.json();
+                if (data.display_name) address = data.display_name;
+              }
+            } catch {}
+
+            const loc = { lat, lng, accuracy, address };
+            lastKnownLoc = loc;
+            resolve(loc);
+          },
+          (err) => {
+            const msgs = {
+              1: "Location permission denied. Please enable location access in browser settings.",
+              2: "Location unavailable. Turn on GPS/location services and try again.",
+              3: "Location request timed out. Please try again with clearer GPS signal."
+            };
+            reject(new Error(msgs[err.code] || "Could not retrieve your location."));
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      });
+    }
+
+    function updateStoreDetectUI(loc) {
+      const box = $("storeDetectBox");
+      const content = $("storeDetectContent");
+
+      if (!loc) {
+        box.className = "store-detect-box";
+        content.innerHTML = storesList.filter((s) => s.is_active).length === 0
+          ? "No active stores configured yet. Clock-in works without geofence until an admin adds a store."
+          : "Tap <strong>Detect GPS</strong> to check your nearest boutique and clock-in radius.";
+        return;
+      }
+
+      const check = evaluateStoreProximity(loc.lat, loc.lng);
+      const mapUrl = `https://www.google.com/maps?q=${loc.lat},${loc.lng}`;
+
+      if (!check.hasActiveStores) {
+        box.className = "store-detect-box";
+        content.innerHTML = `
+          No active stores configured yet.<br/>
+          <span style="color:var(--muted);">GPS: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)} (±${loc.accuracy}m) · <a href="${mapUrl}" target="_blank" rel="noopener noreferrer">Map</a></span>
+        `;
+        return;
+      }
+
+      if (check.insideStore) {
+        const s = check.insideStore;
+        box.className = "store-detect-box inside";
+        content.innerHTML = `
+          <strong>Inside Range: ${escapeHtml(s.name)}</strong><br/>
+          Distance: <strong>${formatDistance(s.distance)}</strong> (allowed radius: ${s.radius_m} m)<br/>
+          <span style="opacity:.85;">GPS accuracy: ±${loc.accuracy}m · <a href="${mapUrl}" target="_blank" rel="noopener noreferrer">View Map</a></span>
+        `;
+      } else {
+        const s = check.nearestStore;
+        box.className = "store-detect-box outside";
+        content.innerHTML = `
+          <strong>Outside Store Range</strong><br/>
+          Nearest store: <strong>${escapeHtml(s.name)}</strong> — <strong>${formatDistance(s.distance)}</strong> away (allowed: ${s.radius_m} m)<br/>
+          <span style="opacity:.85;">GPS accuracy: ±${loc.accuracy}m · <a href="${mapUrl}" target="_blank" rel="noopener noreferrer">View Map</a></span>
+        `;
+      }
+    }
+
+    $("checkGpsBtn").addEventListener("click", async () => {
+      hideMsg("clockMsgBox");
+      $("checkGpsBtn").disabled = true;
+      $("checkGpsBtn").textContent = "Locating...";
+      try {
+        const loc = await getCurrentLocation();
+        updateStoreDetectUI(loc);
+        showToast("GPS location updated!", "success");
+      } catch (err) {
+        showMsg("clockMsgBox", err.message);
+      } finally {
+        $("checkGpsBtn").disabled = false;
+        $("checkGpsBtn").textContent = "Detect GPS";
+      }
+    });
+
+    // =========================================================================
+    // DATA FETCHERS
+    // =========================================================================
+    async function fetchStores() {
+      const { data, error } = await sb
+        .from("stores")
+        .select("*")
+        .order("name", { ascending: true });
+
+      if (error) {
+        showMsg("clockMsgBox", formatDbError(error));
+        return;
+      }
+      storesList = data || [];
+      updateStoreDetectUI(lastKnownLoc);
+      populateStoreFilter();
+      renderStoresTable();
+    }
+
+    async function fetchMyRecords() {
+      if (!currentUser) return;
+      $("refreshBtn").disabled = true;
+      const { data, error } = await sb
+        .from("attendance")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("clock_in", { ascending: false });
+      $("refreshBtn").disabled = false;
+
+      if (error) {
+        showMsg("clockMsgBox", formatDbError(error));
+        myRecords = [];
+      } else {
+        myRecords = data || [];
+      }
+      renderMyDashboard();
+    }
+
+    async function fetchAdminData() {
+      if (!isAdmin()) return;
+      hideMsg("adminMsgBox");
+
+      const [attRes, usersRes] = await Promise.all([
+        sb.from("attendance").select("*").order("clock_in", { ascending: false }).limit(2000),
+        sb.from("profiles").select("*").order("created_at", { ascending: true })
+      ]);
+
+      if (attRes.error) showMsg("adminMsgBox", formatDbError(attRes.error));
+      if (usersRes.error) showMsg("adminMsgBox", formatDbError(usersRes.error));
+
+      adminRecords = attRes.data || [];
+      usersList = usersRes.data || [];
+
+      populateEmployeeFilter();
+      renderAdminOverview();
+      renderUsersTable();
+    }
+
+    $("refreshBtn").addEventListener("click", async () => {
+      await Promise.all([fetchStores(), fetchMyRecords()]);
+      showToast("Attendance refreshed");
+    });
+
+    // =========================================================================
+    // EMPLOYEE CLOCK IN / OUT
+    // =========================================================================
+    function getMyActiveShift() {
+      return myRecords.find((r) => !r.clock_out) || null;
+    }
+
+    $("clockBtn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      hideMsg("clockMsgBox");
+      const active = getMyActiveShift();
+
+      $("clockBtn").disabled = true;
+      $("clockBtn").textContent = "Checking GPS & store range...";
+
+      try {
+        await fetchStores();
+        const loc = await getCurrentLocation();
+        updateStoreDetectUI(loc);
+
+        const check = evaluateStoreProximity(loc.lat, loc.lng);
+
+        if (!active) {
+          if (check.hasActiveStores && !check.insideStore) {
+            const s = check.nearestStore;
+            throw new Error(
+              `Cannot clock in: you are outside the allowed radius. Nearest store is "${s.name}" (${formatDistance(s.distance)} away; allowed radius is ${s.radius_m} m).`
+            );
+          }
+
+          $("clockBtn").textContent = "Saving clock in...";
+          const matched = check.insideStore;
+          const { error } = await sb.from("attendance").insert({
+            user_id: currentUser.id,
+            employee_name: getDisplayName(),
+            employee_email: currentUser.email,
+            clock_in: new Date().toISOString(),
+            clock_in_lat: loc.lat,
+            clock_in_lng: loc.lng,
+            clock_in_accuracy: loc.accuracy,
+            clock_in_address: loc.address,
+            store_id: matched?.id || null,
+            store_name: matched?.name || null,
+            clock_in_distance_m: matched?.distance ?? null,
+            note: $("shiftNote").value.trim() || null
+          });
+          if (error) throw new Error(formatDbError(error));
+          showToast(matched ? `Clocked in at ${matched.name}` : "Clocked in successfully!", "success");
+        } else {
+          const originStore = storesList.find((s) => s.id === active.store_id);
+          if (originStore?.require_clock_out_radius && check.hasActiveStores && !check.insideStore) {
+            const s = check.nearestStore;
+            throw new Error(
+              `Cannot clock out: "${originStore.name}" requires being inside store radius. Nearest store is "${s.name}" (${formatDistance(s.distance)} away; allowed: ${s.radius_m} m).`
+            );
+          }
+
+          $("clockBtn").textContent = "Saving clock out...";
+          const outNote = $("shiftNote").value.trim();
+          const updatedNote = outNote
+            ? (active.note ? `${active.note} | Out: ${outNote}` : outNote)
+            : active.note;
+
+          const matchedOut = check.insideStore || check.nearestStore;
+          const { error } = await sb
+            .from("attendance")
+            .update({
+              clock_out: new Date().toISOString(),
+              clock_out_lat: loc.lat,
+              clock_out_lng: loc.lng,
+              clock_out_accuracy: loc.accuracy,
+              clock_out_address: loc.address,
+              clock_out_store_name: matchedOut?.name || null,
+              clock_out_distance_m: matchedOut?.distance ?? null,
+              note: updatedNote || null
+            })
+            .eq("id", active.id)
+            .eq("user_id", currentUser.id);
+          if (error) throw new Error(formatDbError(error));
+          showToast("Clocked out successfully!", "success");
+        }
+
+        $("shiftNote").value = "";
+        await fetchMyRecords();
+        if (isAdmin()) await fetchAdminData();
+      } catch (err) {
+        showMsg("clockMsgBox", err.message);
+        showToast("Action blocked — check message", "error");
+      } finally {
+        $("clockBtn").disabled = false;
+        updateClockButtonUI(getMyActiveShift());
+      }
+    });
+
+    function updateClockButtonUI(active) {
+      $("clockBtn").disabled = false;
+      const storePill = $("heroStoreBadge");
+      if (active) {
+        $("clockBtn").className = "btn-clock btn-clock-out";
+        $("clockBtn").innerHTML = "<span>■ Clock Out</span>";
+        $("statusBadge").className = "status-badge active";
+        $("statusText").textContent = `On Shift · ${formatTime(active.clock_in)}`;
+        $("elapsedBox").classList.remove("hidden");
+        if (active.store_name) {
+          storePill.textContent = active.store_name;
+          storePill.classList.remove("hidden");
+        } else {
+          storePill.classList.add("hidden");
+        }
+      } else {
+        $("clockBtn").className = "btn-clock btn-clock-in";
+        $("clockBtn").innerHTML = "<span>▶ Clock In</span>";
+        $("statusBadge").className = "status-badge";
+        $("statusText").textContent = "Off Shift";
+        $("elapsedBox").classList.add("hidden");
+        storePill.classList.add("hidden");
+      }
+    }
+
+    function updateClockAndElapsed() {
+      const now = new Date();
+      $("liveTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      $("liveDate").textContent = now.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+      const active = getMyActiveShift();
+      if (active) {
+        $("elapsedTimer").textContent = formatTimerMs(now - new Date(active.clock_in));
+        updateMyStats(now);
+      }
+    }
+
+    function updateMyStats(now = new Date()) {
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      let todayMs = 0, weekMs = 0;
+      for (const r of myRecords) {
+        const start = new Date(r.clock_in);
+        const dur = Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - start);
+        if (isSameLocalDay(r.clock_in, now)) todayMs += dur;
+        if (start >= weekAgo) weekMs += dur;
+      }
+      $("statToday").textContent = formatDurationMs(todayMs);
+      $("statWeek").textContent = formatDurationMs(weekMs);
+      $("statShifts").textContent = String(myRecords.length);
+    }
+
+    function renderLocationCell(lat, lng, accuracy, address, distM) {
+      if (lat == null || lng == null) return "";
+      const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+      const label = address || `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+      const parts = [];
+      if (distM != null) parts.push(`${formatDistance(distM)} from store`);
+      if (accuracy != null) parts.push(`±${accuracy}m`);
+      return `
+        <div class="loc-text">
+          ${escapeHtml(label)}<br/>
+          <span style="opacity:.85;">${escapeHtml(parts.join(" · "))}</span>
+          ${parts.length ? " · " : ""}<a href="${mapUrl}" target="_blank" rel="noopener noreferrer">Map</a>
+        </div>
+      `;
+    }
+
+    function renderMyDashboard() {
+      updateClockButtonUI(getMyActiveShift());
+      updateMyStats();
+
+      if (myRecords.length === 0) {
+        $("historyBody").innerHTML = "";
+        $("emptyState").classList.remove("hidden");
+        return;
+      }
+
+      $("emptyState").classList.add("hidden");
+      const now = new Date();
+      $("historyBody").innerHTML = myRecords.map((r) => {
+        const durMs = Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in));
+        return `
+          <tr>
+            <td style="white-space:nowrap;font-weight:600;">${escapeHtml(formatDate(r.clock_in))}</td>
+            <td>${r.store_name ? `<span class="store-tag">${escapeHtml(r.store_name)}</span>` : "—"}</td>
+            <td>
+              <strong>${escapeHtml(formatTime(r.clock_in))}</strong>
+              ${renderLocationCell(r.clock_in_lat, r.clock_in_lng, r.clock_in_accuracy, r.clock_in_address, r.clock_in_distance_m)}
+            </td>
+            <td>
+              ${r.clock_out ? `<strong>${escapeHtml(formatTime(r.clock_out))}</strong>` : "—"}
+              ${r.clock_out ? renderLocationCell(r.clock_out_lat, r.clock_out_lng, r.clock_out_accuracy, r.clock_out_address, r.clock_out_distance_m) : ""}
+            </td>
+            <td style="white-space:nowrap;font-weight:700;">${escapeHtml(formatDurationMs(durMs))}</td>
+            <td>${r.note ? escapeHtml(r.note) : "—"}</td>
+            <td>${r.clock_out ? '<span class="pill done">Completed</span>' : '<span class="pill">Active</span>'}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ADMIN: OVERVIEW, FILTERS & INTERACTIVE MAP
+    // =========================================================================
+    function populateStoreFilter() {
+      const sel = $("filterStore");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">All Stores</option>` +
+        storesList.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("");
+      sel.value = current;
+    }
+
+    function populateEmployeeFilter() {
+      const sel = $("filterEmployee");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">All Employees</option>` +
+        usersList.map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.full_name)} (${escapeHtml(u.email)})</option>`).join("");
+      sel.value = current;
+    }
+
+    function getFilteredAdminRecords() {
+      const fromVal = $("filterFromDate").value;
+      const toVal = $("filterToDate").value;
+      const storeVal = $("filterStore").value;
+      const empVal = $("filterEmployee").value;
+
+      return adminRecords.filter((r) => {
+        const localDate = toLocalDateInput(new Date(r.clock_in));
+        if (fromVal && localDate < fromVal) return false;
+        if (toVal && localDate > toVal) return false;
+        if (storeVal && r.store_id !== storeVal) return false;
+        if (empVal && r.user_id !== empVal) return false;
+        return true;
+      });
+    }
+
+    ["filterFromDate", "filterToDate", "filterStore", "filterEmployee"].forEach((id) => {
+      $(id).addEventListener("change", renderAdminOverview);
+    });
+
+    $("adminResetFiltersBtn").addEventListener("click", () => {
+      $("filterFromDate").value = "";
+      $("filterToDate").value = "";
+      $("filterStore").value = "";
+      $("filterEmployee").value = "";
+      renderAdminOverview();
+    });
+
+    $("adminRefreshBtn").addEventListener("click", async () => {
+      await Promise.all([fetchStores(), fetchAdminData()]);
+      showToast("Admin data refreshed");
+    });
+
+    function initAdminMap() {
+      if (adminMap) return;
+      adminMap = L.map("adminMap").setView([DEFAULT_LAT, DEFAULT_LNG], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(adminMap);
+      adminLayerGroup = L.layerGroup().addTo(adminMap);
+    }
+
+    function renderAdminMap(filteredRecords) {
+      if (!adminMap || !adminLayerGroup) return;
+      adminLayerGroup.clearLayers();
+      const bounds = [];
+
+      for (const s of storesList) {
+        const lat = Number(s.lat), lng = Number(s.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+        const color = s.is_active ? "#a8823c" : "#a1a1aa";
+        L.circle([lat, lng], {
+          radius: Number(s.radius_m) || 150,
+          color,
+          fillColor: color,
+          fillOpacity: s.is_active ? 0.16 : 0.06,
+          weight: 2
+        }).addTo(adminLayerGroup);
+
+        L.circleMarker([lat, lng], {
+          radius: 8,
+          color: "#fff",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 1
+        })
+          .bindPopup(`
+            <strong>${escapeHtml(s.name)}</strong><br/>
+            ${s.address ? escapeHtml(s.address) + "<br/>" : ""}
+            Radius: <strong>${s.radius_m} m</strong><br/>
+            Status: ${s.is_active ? "Active" : "Inactive"}
+          `)
+          .addTo(adminLayerGroup);
+
+        bounds.push([lat, lng]);
+      }
+
+      for (const r of filteredRecords) {
+        if (r.clock_in_lat != null && r.clock_in_lng != null) {
+          const lat = Number(r.clock_in_lat), lng = Number(r.clock_in_lng);
+          L.circleMarker([lat, lng], {
+            radius: 6,
+            color: "#fff",
+            weight: 1.5,
+            fillColor: "#059669",
+            fillOpacity: 0.95
+          })
+            .bindPopup(`
+              <strong>Clock In — ${escapeHtml(r.employee_name)}</strong><br/>
+              ${escapeHtml(formatDate(r.clock_in))} ${escapeHtml(formatTime(r.clock_in))}<br/>
+              ${r.store_name ? `Store: ${escapeHtml(r.store_name)}${r.clock_in_distance_m != null ? ` (${formatDistance(r.clock_in_distance_m)})` : ""}<br/>` : ""}
+              ${r.note ? `Note: ${escapeHtml(r.note)}` : ""}
+            `)
+            .addTo(adminLayerGroup);
+          bounds.push([lat, lng]);
+        }
+
+        if (r.clock_out && r.clock_out_lat != null && r.clock_out_lng != null) {
+          const lat = Number(r.clock_out_lat), lng = Number(r.clock_out_lng);
+          L.circleMarker([lat, lng], {
+            radius: 6,
+            color: "#fff",
+            weight: 1.5,
+            fillColor: "#dc2626",
+            fillOpacity: 0.95
+          })
+            .bindPopup(`
+              <strong>Clock Out — ${escapeHtml(r.employee_name)}</strong><br/>
+              ${escapeHtml(formatDate(r.clock_out))} ${escapeHtml(formatTime(r.clock_out))}<br/>
+              ${r.clock_out_store_name ? `Near: ${escapeHtml(r.clock_out_store_name)}${r.clock_out_distance_m != null ? ` (${formatDistance(r.clock_out_distance_m)})` : ""}` : ""}
+            `)
+            .addTo(adminLayerGroup);
+          bounds.push([lat, lng]);
+        }
+      }
+
+      if (bounds.length > 0) {
+        adminMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+      }
+    }
+
+    $("adminFitMapBtn").addEventListener("click", () => renderAdminMap(getFilteredAdminRecords()));
+
+    function renderAdminOverview() {
+      const filtered = getFilteredAdminRecords();
+      const now = new Date();
+      let totalMs = 0;
+
+      for (const r of filtered) {
+        totalMs += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in));
+      }
+
+      $("adminStatActive").textContent = String(adminRecords.filter((r) => !r.clock_out).length);
+      $("adminStatShifts").textContent = String(filtered.length);
+      $("adminStatHours").textContent = formatDurationMs(totalMs);
+      $("adminStatStores").textContent = String(storesList.filter((s) => s.is_active).length);
+
+      if (filtered.length === 0) {
+        $("adminHistoryBody").innerHTML = "";
+        $("adminEmptyState").classList.remove("hidden");
+      } else {
+        $("adminEmptyState").classList.add("hidden");
+        $("adminHistoryBody").innerHTML = filtered.map((r) => {
+          const durMs = Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in));
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(r.employee_name)}</strong>
+                <div class="loc-text" style="margin-top:1px;">${escapeHtml(r.employee_email)}</div>
+              </td>
+              <td style="white-space:nowrap;">${escapeHtml(formatDate(r.clock_in))}</td>
+              <td>${r.store_name ? `<span class="store-tag">${escapeHtml(r.store_name)}</span>` : "—"}</td>
+              <td>
+                <strong>${escapeHtml(formatTime(r.clock_in))}</strong>
+                ${renderLocationCell(r.clock_in_lat, r.clock_in_lng, r.clock_in_accuracy, r.clock_in_address, r.clock_in_distance_m)}
+              </td>
+              <td>
+                ${r.clock_out ? `<strong>${escapeHtml(formatTime(r.clock_out))}</strong>` : "—"}
+                ${r.clock_out ? renderLocationCell(r.clock_out_lat, r.clock_out_lng, r.clock_out_accuracy, r.clock_out_address, r.clock_out_distance_m) : ""}
+              </td>
+              <td style="white-space:nowrap;font-weight:700;">${escapeHtml(formatDurationMs(durMs))}</td>
+              <td>${r.note ? escapeHtml(r.note) : "—"}</td>
+              <td>${r.clock_out ? '<span class="pill done">Completed</span>' : '<span class="pill">Active</span>'}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (activeAdminSubTab === "overview") renderAdminMap(filtered);
+    }
+
+    // =========================================================================
+    // ADMIN: STORE MANAGEMENT & MAP PICKER
+    // =========================================================================
+    function initStorePickerMap() {
+      if (storePickerMap) return;
+      storePickerMap = L.map("storePickerMap").setView([DEFAULT_LAT, DEFAULT_LNG], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(storePickerMap);
+
+      storePickerMap.on("click", (e) => {
+        $("storeLatInput").value = e.latlng.lat.toFixed(6);
+        $("storeLngInput").value = e.latlng.lng.toFixed(6);
+        updateStorePickerPreview(false);
+      });
+
+      updateStorePickerPreview(true);
+    }
+
+    function updateStorePickerPreview(panMap = true) {
+      if (!storePickerMap) return;
+      const lat = parseFloat($("storeLatInput").value);
+      const lng = parseFloat($("storeLngInput").value);
+      const radius = Math.max(10, parseInt($("storeRadiusInput").value, 10) || 150);
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+      if (!storePickerMarker) {
+        storePickerMarker = L.marker([lat, lng]).addTo(storePickerMap);
+      } else {
+        storePickerMarker.setLatLng([lat, lng]);
+      }
+
+      if (!storePickerCircle) {
+        storePickerCircle = L.circle([lat, lng], {
+          radius,
+          color: "#a8823c",
+          fillColor: "#a8823c",
+          fillOpacity: 0.18,
+          weight: 2
+        }).addTo(storePickerMap);
+      } else {
+        storePickerCircle.setLatLng([lat, lng]);
+        storePickerCircle.setRadius(radius);
+      }
+
+      if (panMap) storePickerMap.setView([lat, lng], radius > 1000 ? 13 : 16);
+    }
+
+    ["storeLatInput", "storeLngInput", "storeRadiusInput"].forEach((id) => {
+      $(id).addEventListener("input", () => updateStorePickerPreview(id !== "storeRadiusInput"));
+    });
+
+    $("useMyGpsForStoreBtn").addEventListener("click", async () => {
+      hideMsg("adminMsgBox");
+      $("useMyGpsForStoreBtn").disabled = true;
+      $("useMyGpsForStoreBtn").textContent = "Getting current GPS...";
+      try {
+        const loc = await getCurrentLocation();
+        $("storeLatInput").value = loc.lat.toFixed(6);
+        $("storeLngInput").value = loc.lng.toFixed(6);
+        if (!$("storeAddressInput").value.trim() && loc.address) {
+          $("storeAddressInput").value = loc.address;
+        }
+        initStorePickerMap();
+        updateStorePickerPreview(true);
+        showToast("Current GPS filled in!", "success");
+      } catch (err) {
+        showMsg("adminMsgBox", err.message);
+      } finally {
+        $("useMyGpsForStoreBtn").disabled = false;
+        $("useMyGpsForStoreBtn").textContent = "📍 Use My Current GPS Location";
+      }
+    });
+
+    function resetStoreForm() {
+      $("editStoreId").value = "";
+      $("storeFormTitle").textContent = "Add New Store Location";
+      $("storeNameInput").value = "";
+      $("storeAddressInput").value = "";
+      $("storeLatInput").value = "";
+      $("storeLngInput").value = "";
+      $("storeRadiusInput").value = "150";
+      $("storeClockOutCheck").checked = false;
+      $("storeActiveCheck").checked = true;
+      $("saveStoreBtn").textContent = "Save Store";
+      $("cancelEditStoreBtn").classList.add("hidden");
+    }
+
+    $("cancelEditStoreBtn").addEventListener("click", resetStoreForm);
+
+    $("storeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideMsg("adminMsgBox");
+
+      const editId = $("editStoreId").value;
+      const payload = {
+        name: $("storeNameInput").value.trim(),
+        address: $("storeAddressInput").value.trim() || null,
+        lat: parseFloat($("storeLatInput").value),
+        lng: parseFloat($("storeLngInput").value),
+        radius_m: parseInt($("storeRadiusInput").value, 10),
+        require_clock_out_radius: $("storeClockOutCheck").checked,
+        is_active: $("storeActiveCheck").checked
+      };
+
+      if (!payload.name || !Number.isFinite(payload.lat) || !Number.isFinite(payload.lng) || !Number.isFinite(payload.radius_m)) {
+        showMsg("adminMsgBox", "Please enter a valid store name, latitude, longitude, and radius.");
+        return;
+      }
+
+      $("saveStoreBtn").disabled = true;
+      const { error } = editId
+        ? await sb.from("stores").update(payload).eq("id", editId)
+        : await sb.from("stores").insert({ ...payload, created_by: currentUser.id });
+      $("saveStoreBtn").disabled = false;
+
+      if (error) {
+        showMsg("adminMsgBox", formatDbError(error));
+        return;
+      }
+
+      showToast(editId ? "Store updated!" : "Store added!", "success");
+      resetStoreForm();
+      await fetchStores();
+      renderAdminOverview();
+    });
+
+    function renderStoresTable() {
+      const tbody = $("storesTableBody");
+      if (storesList.length === 0) {
+        tbody.innerHTML = "";
+        $("storesEmptyState").classList.remove("hidden");
+        return;
+      }
+
+      $("storesEmptyState").classList.add("hidden");
+      tbody.innerHTML = storesList.map((s) => {
+        const mapUrl = `https://www.google.com/maps?q=${s.lat},${s.lng}`;
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(s.name)}</strong>
+              ${s.address ? `<div class="loc-text">${escapeHtml(s.address)}</div>` : ""}
+            </td>
+            <td style="white-space:nowrap;">
+              ${Number(s.lat).toFixed(5)}, ${Number(s.lng).toFixed(5)}<br/>
+              <a href="${mapUrl}" target="_blank" rel="noopener noreferrer">Open Map</a>
+            </td>
+            <td style="font-weight:700;white-space:nowrap;">${escapeHtml(s.radius_m)} m</td>
+            <td>${s.require_clock_out_radius ? "Required" : "Optional"}</td>
+            <td>${s.is_active ? '<span class="pill">Active</span>' : '<span class="pill inactive">Inactive</span>'}</td>
+            <td>
+              <div class="action-btns">
+                <button type="button" class="btn-secondary btn-sm" onclick="editStore('${escapeHtml(s.id)}')">Edit</button>
+                <button type="button" class="${s.is_active ? 'btn-secondary' : 'btn-success-outline'} btn-sm" onclick="toggleStoreActive('${escapeHtml(s.id)}', ${!s.is_active})">
+                  ${s.is_active ? "Disable" : "Enable"}
+                </button>
+                <button type="button" class="btn-danger-outline btn-sm" onclick="deleteStore('${escapeHtml(s.id)}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.editStore = (id) => {
+      const s = storesList.find((x) => x.id === id);
+      if (!s) return;
+      $("editStoreId").value = s.id;
+      $("storeFormTitle").textContent = `Edit Store: ${s.name}`;
+      $("storeNameInput").value = s.name;
+      $("storeAddressInput").value = s.address || "";
+      $("storeLatInput").value = s.lat;
+      $("storeLngInput").value = s.lng;
+      $("storeRadiusInput").value = s.radius_m;
+      $("storeClockOutCheck").checked = !!s.require_clock_out_radius;
+      $("storeActiveCheck").checked = !!s.is_active;
+      $("saveStoreBtn").textContent = "Update Store";
+      $("cancelEditStoreBtn").classList.remove("hidden");
+      initStorePickerMap();
+      updateStorePickerPreview(true);
+      $("storeForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.toggleStoreActive = async (id, nextActive) => {
+      hideMsg("adminMsgBox");
+      const { error } = await sb.from("stores").update({ is_active: nextActive }).eq("id", id);
+      if (error) { showMsg("adminMsgBox", formatDbError(error)); return; }
+      showToast(nextActive ? "Store enabled" : "Store disabled", "success");
+      await fetchStores();
+      renderAdminOverview();
+    };
+
+    window.deleteStore = async (id) => {
+      const s = storesList.find((x) => x.id === id);
+      if (!s || !confirm(`Delete store "${s.name}"? Past attendance logs will keep the store name.`)) return;
+      hideMsg("adminMsgBox");
+      const { error } = await sb.from("stores").delete().eq("id", id);
+      if (error) { showMsg("adminMsgBox", formatDbError(error)); return; }
+      if ($("editStoreId").value === id) resetStoreForm();
+      showToast(`Deleted "${s.name}"`, "success");
+      await fetchStores();
+      renderAdminOverview();
+    };
+
+    // =========================================================================
+    // ADMIN: USERS & ROLES
+    // =========================================================================
+    $("refreshUsersBtn").addEventListener("click", async () => {
+      await fetchAdminData();
+      showToast("Users refreshed");
+    });
+
+    function renderUsersTable() {
+      const tbody = $("usersTableBody");
+      if (usersList.length === 0) {
+        tbody.innerHTML = "";
+        $("usersEmptyState").classList.remove("hidden");
+        return;
+      }
+
+      $("usersEmptyState").classList.add("hidden");
+      const counts = {};
+      for (const r of adminRecords) {
+        counts[r.user_id] = (counts[r.user_id] || 0) + 1;
+      }
+
+      tbody.innerHTML = usersList.map((u) => {
+        const isSelf = u.id === currentUser.id;
+        const nextRole = u.role === "admin" ? "employee" : "admin";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(u.full_name)}</strong>${isSelf ? ' <span style="color:var(--muted);font-size:0.74rem;">(You)</span>' : ""}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><span class="role-badge ${u.role === "admin" ? "admin" : ""}">${escapeHtml(u.role)}</span></td>
+            <td style="white-space:nowrap;">${escapeHtml(formatDate(u.created_at))}</td>
+            <td style="font-weight:700;">${counts[u.id] || 0}</td>
+            <td>
+              <div class="action-btns">
+                <button type="button"
+                  class="${u.role === 'admin' ? 'btn-secondary' : 'btn-success-outline'} btn-sm"
+                  ${isSelf ? "disabled" : ""}
+                  onclick="setUserRole('${escapeHtml(u.id)}', '${nextRole}')">
+                  ${u.role === "admin" ? "Remove Admin" : "Make Admin"}
+                </button>
+                <button type="button"
+                  class="btn-danger-outline btn-sm"
+                  ${isSelf ? "disabled" : ""}
+                  onclick="deleteUserAccount('${escapeHtml(u.id)}')">
+                  Delete User
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.setUserRole = async (userId, newRole) => {
+      const u = usersList.find((x) => x.id === userId);
+      if (!u) return;
+      const msg = newRole === "admin"
+        ? `Promote "${u.full_name}" (${u.email}) to Admin? They will be able to manage stores, attendance, and users.`
+        : `Demote "${u.full_name}" (${u.email}) back to Employee?`;
+      if (!confirm(msg)) return;
+
+      hideMsg("adminMsgBox");
+      const { error } = await sb.rpc("admin_set_user_role", {
+        target_user_id: userId,
+        new_role: newRole
+      });
+      if (error) { showMsg("adminMsgBox", formatDbError(error)); return; }
+      showToast(`${u.full_name} is now ${newRole}!`, "success");
+      await fetchAdminData();
+    };
+
+    window.deleteUserAccount = async (userId) => {
+      const u = usersList.find((x) => x.id === userId);
+      if (!u) return;
+      if (!confirm(`PERMANENTLY delete "${u.full_name}" (${u.email}) and ALL their attendance records? This cannot be undone.`)) return;
+
+      hideMsg("adminMsgBox");
+      const { error } = await sb.rpc("admin_delete_user", { target_user_id: userId });
+      if (error) { showMsg("adminMsgBox", formatDbError(error)); return; }
+      showToast(`Deleted user ${u.email}`, "success");
+      await fetchAdminData();
+    };
+
+    // =========================================================================
+    // CSV EXPORT
+    // =========================================================================
+    function csvEscape(value) {
+      return `"${String(value ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`;
+    }
+
+    function exportRecordsToCsv(records, filename) {
+      if (records.length === 0) {
+        showToast("No records to export", "error");
+        return;
+      }
+
+      const headers = [
+        "Employee Name", "Email", "Date", "Store",
+        "Clock In", "Clock In Distance (m)", "Clock In Address", "Clock In Lat", "Clock In Lng",
+        "Clock Out", "Clock Out Near", "Clock Out Distance (m)", "Clock Out Address", "Clock Out Lat", "Clock Out Lng",
+        "Duration (Hours)", "Note"
+      ];
+
+      const rows = records.map((r) => {
+        const hrs = r.clock_out
+          ? ((new Date(r.clock_out) - new Date(r.clock_in)) / 3600000).toFixed(2)
+          : "In Progress";
+        return [
+          r.employee_name, r.employee_email, formatDate(r.clock_in), r.store_name || "",
+          new Date(r.clock_in).toLocaleString(), r.clock_in_distance_m ?? "", r.clock_in_address || "", r.clock_in_lat ?? "", r.clock_in_lng ?? "",
+          r.clock_out ? new Date(r.clock_out).toLocaleString() : "", r.clock_out_store_name || "", r.clock_out_distance_m ?? "", r.clock_out_address || "", r.clock_out_lat ?? "", r.clock_out_lng ?? "",
+          hrs, r.note || ""
+        ].map(csvEscape).join(",");
+      });
+
+      const csv = "\uFEFF" + [headers.map(csvEscape).join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV downloaded!", "success");
+    }
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      exportRecordsToCsv(myRecords, `ul_perfumerie_my_attendance_${toLocalDateInput()}.csv`);
+    });
+
+    $("adminExportCsvBtn").addEventListener("click", () => {
+      exportRecordsToCsv(getFilteredAdminRecords(), `ul_perfumerie_all_attendance_${toLocalDateInput()}.csv`);
+    });
+  </script>
+</body>
+</html>
