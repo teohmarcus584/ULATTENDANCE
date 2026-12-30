@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- UL PERFUMERIE Smart Attendance · v2026.12.30-tt-supabase -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UL PERFUMERIE — Smart Attendance</title>
@@ -1391,7 +1392,7 @@
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
       salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
-      timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false;
+      timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false; timetableStoreMode = "unknown";
       approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
@@ -1592,8 +1593,44 @@
       setDirty(false);
     }
 
+    let timetableStoreMode = "unknown"; // "supabase" | "api"
+
+    function normalizeProposalFromDb(p) {
+      if (!p || typeof p !== "object") return null;
+      return {
+        weekStart: p.weekStart || p.week_start,
+        status: p.status || "pending",
+        isAmendment: Boolean(p.isAmendment ?? p.is_amendment),
+        rows: Array.isArray(p.rows) ? p.rows : [],
+        submittedById: p.submittedById || p.submitted_by_id || "",
+        submittedByName: p.submittedByName || p.submitted_by_name || "Staff",
+        submittedByEmail: p.submittedByEmail || p.submitted_by_email || "",
+        submittedAt: p.submittedAt || p.submitted_at || "",
+        reviewedById: p.reviewedById || p.reviewed_by_id || "",
+        reviewedByName: p.reviewedByName || p.reviewed_by_name || "",
+        reviewedAt: p.reviewedAt || p.reviewed_at || "",
+        reviewNote: p.reviewNote || p.review_note || ""
+      };
+    }
+
     async function loadApprovedTimetableForDashboard(weekStr = dashWeekStart) {
-      if (window.location.protocol === "file:" || !sessionToken || !weekStr) return;
+      if (!sessionToken || !weekStr) return;
+      try {
+        const dbRes = await rpc("db_get_approved_timetable_week", { p_token: sessionToken, p_week_start: weekStr });
+        timetableStoreMode = "supabase";
+        if (dbRes && typeof dbRes === "object") {
+          approvedTimetableFallback = {
+            weekStart: weekStr,
+            rows: dbRes.approved && Array.isArray(dbRes.rows) ? dbRes.rows : null,
+            staffNames: dbRes.staffNames && typeof dbRes.staffNames === "object" ? dbRes.staffNames : {}
+          };
+        }
+        return;
+      } catch (err) {
+        if (!isMissingRpcError(err)) return;
+        timetableStoreMode = "api";
+      }
+      if (window.location.protocol === "file:") return;
       try {
         const res = await fetch(`/api/timetable-approved?weekStart=${encodeURIComponent(weekStr)}`, {
           headers: { Authorization: `Bearer ${sessionToken}` }
@@ -1612,7 +1649,25 @@
     }
 
     async function loadTimetableProposals() {
-      if (window.location.protocol === "file:" || !sessionToken || !canManageTimetable()) return;
+      if (!sessionToken || !canManageTimetable()) return;
+      try {
+        const dbRes = await rpc("db_list_timetable_proposals", { p_token: sessionToken });
+        timetableStoreMode = "supabase";
+        const map = {};
+        if (dbRes && typeof dbRes === "object") {
+          const src = Array.isArray(dbRes) ? dbRes : (Array.isArray(dbRes.proposals) ? dbRes.proposals : Object.values(dbRes.proposals || dbRes));
+          for (const raw of src) {
+            const p = normalizeProposalFromDb(raw);
+            if (p?.weekStart) map[p.weekStart] = p;
+          }
+        }
+        timetableProposals = map;
+        return;
+      } catch (err) {
+        if (!isMissingRpcError(err)) return;
+        timetableStoreMode = "api";
+      }
+      if (window.location.protocol === "file:") return;
       try {
         const res = await fetch("/api/timetable-proposals", { headers: { Authorization: `Bearer ${sessionToken}` } });
         if (res.ok) {
@@ -1622,6 +1677,29 @@
           }
         }
       } catch {}
+    }
+
+    async function markTimetableLive(weekStr, rows, onlyIfMissing = false) {
+      if (!sessionToken || !isAdmin() || !weekStr) return;
+      try {
+        await rpc("db_mark_timetable_live", {
+          p_token: sessionToken,
+          p_week_start: weekStr,
+          p_rows: rows,
+          p_only_if_missing: Boolean(onlyIfMissing)
+        });
+        timetableStoreMode = "supabase";
+        return;
+      } catch (err) {
+        if (!isMissingRpcError(err)) return;
+        timetableStoreMode = "api";
+      }
+      if (window.location.protocol === "file:") return;
+      await fetch(`/api/timetable-proposals/${encodeURIComponent(weekStr)}/mark-live`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ rows, onlyIfMissing: Boolean(onlyIfMissing) })
+      }).catch(() => {});
     }
 
     function applyWeekForEditor(liveRows) {
@@ -1688,11 +1766,7 @@
               }
             } catch {}
             if (dashWeekStart && dashWeekRows.length && !timetableProposals[dashWeekStart]) {
-              fetch(`/api/timetable-proposals/${encodeURIComponent(dashWeekStart)}/mark-live`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-                body: JSON.stringify({ rows: dashWeekRows, onlyIfMissing: true })
-              }).catch(() => {});
+              markTimetableLive(dashWeekStart, dashWeekRows, true).catch(() => {});
             }
           }
         }
@@ -2176,14 +2250,18 @@
         if (!emp) throw new Error("PIN does not match any employee in the database.");
         saveLocalEmpLink(currentUser.id, emp, currentUser.email);
         if (window.location.protocol !== "file:") {
-          const res = await fetch("/api/employee-links", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({ pin })
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || "Could not save employee link.");
+          try {
+            const res = await fetch("/api/employee-links", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ pin })
+            });
+            if (!res.ok && res.status !== 404 && res.status !== 405) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || "Could not save employee link.");
+            }
+          } catch (netErr) {
+            if (netErr instanceof Error && /Could not save|Invalid|PIN/i.test(netErr.message)) throw netErr;
           }
         }
         $("linkPinModal").classList.add("hidden");
@@ -2646,15 +2724,42 @@
       if (btn) { btn.disabled = true; btn.textContent = "Publishing..."; }
       if (rejBtn) rejBtn.disabled = true;
       try {
-        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/approve`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ rows, reviewNote })
-        });
-        const rawText = await res.text().catch(() => "");
-        let body = null;
-        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-        if (!res.ok) throw new Error(body?.error || `Failed to approve timetable (HTTP ${res.status}).`);
+        let handledByDb = false;
+        try {
+          if (timetableStoreMode === "supabase") {
+            await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
+          }
+          const dbRes = await rpc("db_approve_timetable_proposal", {
+            p_token: sessionToken,
+            p_week_start: currentWeekStart,
+            p_rows: rows,
+            p_review_note: reviewNote
+          });
+          if (timetableStoreMode !== "supabase") {
+            await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
+          }
+          timetableStoreMode = "supabase";
+          const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+          if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
+          handledByDb = true;
+        } catch (dbErr) {
+          if (!isMissingRpcError(dbErr)) throw dbErr;
+          timetableStoreMode = "api";
+        }
+        if (!handledByDb) {
+          const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/approve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ rows, reviewNote })
+          });
+          const rawText = await res.text().catch(() => "");
+          let body = null;
+          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+          if (res.status === 404 || res.status === 405) {
+            throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
+          }
+          if (!res.ok) throw new Error(body?.error || `Failed to approve timetable (HTTP ${res.status}).`);
+        }
         adminViewingLive = false;
         setDirty(false);
         toast(`Approved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
@@ -2678,15 +2783,35 @@
       if (btn) { btn.disabled = true; btn.textContent = "Rejecting..."; }
       if (appBtn) appBtn.disabled = true;
       try {
-        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/reject`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ reviewNote })
-        });
-        const rawText = await res.text().catch(() => "");
-        let body = null;
-        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-        if (!res.ok) throw new Error(body?.error || `Failed to reject timetable (HTTP ${res.status}).`);
+        let handledByDb = false;
+        try {
+          const dbRes = await rpc("db_reject_timetable_proposal", {
+            p_token: sessionToken,
+            p_week_start: currentWeekStart,
+            p_review_note: reviewNote
+          });
+          timetableStoreMode = "supabase";
+          const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+          if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
+          handledByDb = true;
+        } catch (dbErr) {
+          if (!isMissingRpcError(dbErr)) throw dbErr;
+          timetableStoreMode = "api";
+        }
+        if (!handledByDb) {
+          const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/reject`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ reviewNote })
+          });
+          const rawText = await res.text().catch(() => "");
+          let body = null;
+          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+          if (res.status === 404 || res.status === 405) {
+            throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
+          }
+          if (!res.ok) throw new Error(body?.error || `Failed to reject timetable (HTTP ${res.status}).`);
+        }
         adminViewingLive = false;
         setDirty(false);
         toast("Timetable submission rejected.", "ok");
@@ -2873,35 +2998,51 @@
       try {
         if (isAdmin()) {
           await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
-          if (window.location.protocol !== "file:") {
-            await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/mark-live`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-              body: JSON.stringify({ rows })
-            }).catch(() => {});
-          }
+          await markTimetableLive(currentWeekStart, rows, false);
           adminViewingLive = false;
           setDirty(false);
           toast(`Saved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
           await reloadAll(true);
         } else {
-          if (window.location.protocol === "file:") {
-            throw new Error("Please open the web app URL to submit timetables for Admin approval.");
-          }
           const prevProp = timetableProposals[currentWeekStart];
           const isAmendment = currentWeekLiveRows.length > 0 || prevProp?.status === "approved";
-          const res = await fetch("/api/timetable-proposals", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({ weekStart: currentWeekStart, isAmendment, rows })
-          });
-          const rawText = await res.text().catch(() => "");
-          let body = null;
-          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-          if (!res.ok) {
-            throw new Error(body?.error || `Failed to submit timetable for approval (HTTP ${res.status}).`);
+          let submittedProp = null;
+          let handledByDb = false;
+          try {
+            const dbRes = await rpc("db_submit_timetable_proposal", {
+              p_token: sessionToken,
+              p_week_start: currentWeekStart,
+              p_is_amendment: isAmendment,
+              p_rows: rows
+            });
+            timetableStoreMode = "supabase";
+            submittedProp = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+            handledByDb = true;
+          } catch (dbErr) {
+            if (!isMissingRpcError(dbErr)) throw dbErr;
+            timetableStoreMode = "api";
           }
-          if (body?.proposal) timetableProposals[currentWeekStart] = body.proposal;
+          if (!handledByDb) {
+            if (window.location.protocol === "file:") {
+              throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
+            }
+            const res = await fetch("/api/timetable-proposals", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ weekStart: currentWeekStart, isAmendment, rows })
+            });
+            const rawText = await res.text().catch(() => "");
+            let body = null;
+            try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+            if (res.status === 404 || res.status === 405) {
+              throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first to submit from this link.");
+            }
+            if (!res.ok) {
+              throw new Error(body?.error || `Failed to submit timetable for approval (HTTP ${res.status}).`);
+            }
+            if (body?.proposal) submittedProp = body.proposal;
+          }
+          if (submittedProp) timetableProposals[currentWeekStart] = submittedProp;
           setDirty(false);
           toast(isAmendment ? "Amendment submitted for Admin approval!" : "Timetable submitted for Admin approval!", "ok");
           await reloadAll(true);
