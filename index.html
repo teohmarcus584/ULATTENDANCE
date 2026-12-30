@@ -146,8 +146,14 @@
 
     /* RULE BAR & PIN / SALES */
     .rule-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px; margin-top: 12px; }
-    .rule-check { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
-    .rule-check input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+    .rules-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; margin-top: 12px; }
+    .rule-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: var(--soft); border: 1px solid var(--line); padding: 11px 14px; border-radius: 14px; }
+    .rule-check { display: inline-flex; align-items: flex-start; gap: 9px; margin: 0; font-size: .85rem; font-weight: 700; color: var(--text); cursor: pointer; line-height: 1.35; }
+    .rule-check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
+    .rule-status-text { font-size: .75rem; font-weight: 700; white-space: nowrap; padding-top: 2px; }
+    .rule-status-text.ok { color: var(--green-text); }
+    .rule-status-text.warn { color: var(--amber-text); }
+    .rule-status-text.err { color: var(--red-text); }
     .pin-match { font-size: .78rem; font-weight: 700; margin-top: 6px; padding: 6px 10px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; }
     .pin-match.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
     .pin-match.err { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
@@ -203,49 +209,87 @@
     /* DASHBOARD TIMETABLE */
     .dash-tt-block { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 14px; background: #fff; }
     .dash-tt-block:last-child { margin-bottom: 0; }
-    .dash-tt-head { background: var(--soft); padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .92rem; font-weight: 800; }
-    .dash-tt-table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    .dash-tt-table th { background: #f4f2ec; padding: 8px 6px; font-size: .73rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
-    .dash-tt-table th:first-child { text-align: left; padding-left: 12px; min-width: 120px; }
+    .dash-tt-head { background: var(--soft); padding: 11px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .92rem; font-weight: 800; }
+    .dash-tt-hours { font-size: .78rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .dash-tt-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    .dash-tt-table th { background: #f4f2ec; padding: 9px 6px; font-size: .74rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
+    .dash-tt-table th:first-child { text-align: left; padding-left: 14px; min-width: 130px; }
     .dash-tt-table th.today-col { background: var(--gold-soft); color: var(--gold-dark); border-bottom: 2px solid var(--gold); }
     .today-tag { display: inline-block; font-size: .58rem; font-weight: 800; background: var(--gold); color: #fff; padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; }
-    .dash-tt-table td { padding: 8px 5px; border-bottom: 1px solid #f2f0ea; text-align: center; vertical-align: middle; }
+    .dash-tt-table td { padding: 8px 6px; border-bottom: 1px solid #f2f0ea; text-align: center; vertical-align: middle; }
     .dash-tt-table td.today-col { background: #fffaf0; }
     .dash-tt-table tr:last-child td { border-bottom: none; }
-    .dash-tt-table td.name-col { text-align: left; padding-left: 12px; font-weight: 700; font-size: .82rem; white-space: nowrap; background: #fffdf7; }
+    .dash-tt-table td.name-col { text-align: left; padding-left: 14px; font-weight: 700; font-size: .83rem; white-space: nowrap; background: #fffdf7; }
     .dash-tt-table tr.me-row td { background: #fdf8ec; }
     .dash-tt-table tr.me-row td.name-col { color: var(--gold-dark); font-weight: 800; }
-    .tt-chip { display: inline-block; padding: 4px 7px; border-radius: 8px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+    .tt-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 5px 8px; border-radius: 9px; font-size: .71rem; font-weight: 700; white-space: nowrap; line-height: 1.25; font-variant-numeric: tabular-nums; min-width: 82px; }
+    .tt-chip small { font-size: .64rem; font-weight: 600; opacity: .88; }
     .tt-chip.morning { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
     .tt-chip.afternoon { background: #fbf5e9; color: #8c6b2d; border: 1px solid #e8d5b0; }
     .tt-chip.full { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .tt-chip.custom { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
-    .tt-chip.off { color: #a1a1aa; font-weight: 600; }
+    .tt-chip.off { color: #a1a1aa; font-weight: 600; min-width: auto; }
 
     /* TIMETABLE EDITOR */
     .tt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
-    .week-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 10px 14px; border-radius: 16px; margin-top: 10px; }
+    .week-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 10px 14px; border-radius: 14px; margin-top: 12px; }
+    .week-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .week-bar label { margin: 0; font-size: .82rem; white-space: nowrap; }
-    .week-bar input[type="date"] { width: auto; padding: 7px 12px; border-radius: 999px; font-size: .85rem; }
-    .outlet-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; margin-bottom: 22px; overflow: hidden; box-shadow: var(--shadow); }
-    .outlet-head { background: var(--soft); padding: 15px 18px 10px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .week-bar input[type="date"] { width: auto; padding: 7px 11px; border-radius: 10px; font-size: .84rem; }
+    .tt-paint-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #f7f5ef; border: 1px solid var(--line); }
+    .tt-paint-label { font-size: .78rem; font-weight: 700; color: var(--sub); white-space: nowrap; }
+    .tt-paint-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .paint-btn { padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--sub); font-size: .78rem; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+    .paint-btn:hover { background: var(--soft); border-color: #d4cdc0; }
+    .paint-btn.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .paint-btn.p-morning.active { background: #1e40af; border-color: #1e40af; color: #fff; }
+    .paint-btn.p-afternoon.active { background: #8c6b2d; border-color: #8c6b2d; color: #fff; }
+    .paint-btn.p-full.active { background: #065f46; border-color: #065f46; color: #fff; }
+    .paint-btn.p-off.active { background: #991b1b; border-color: #991b1b; color: #fff; }
+    .outlet-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 18px; overflow: hidden; box-shadow: var(--shadow); }
+    .outlet-head { background: var(--soft); padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .outlet-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .outlet-title-row strong { font-size: 1.08rem; }
-    .hours-badge { font-size: .74rem; font-weight: 700; color: var(--gold-dark); background: var(--gold-soft); border: 1px solid var(--gold-line); padding: 3px 10px; border-radius: 999px; }
-    .shift-meta { font-size: .73rem; color: var(--muted); padding: 7px 18px 10px; background: var(--soft); border-bottom: 1px solid var(--line); }
+    .outlet-title-row strong { font-size: 1.04rem; }
+    .outlet-sub-meta { font-size: .77rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .outlet-sub-meta.warn { color: var(--red-text); font-weight: 700; }
+    .outlet-sub-meta.ok { color: var(--green-text); font-weight: 700; }
     .table-scroll { overflow-x: auto; }
-    .week-table { width: 100%; border-collapse: collapse; min-width: 820px; }
-    .week-table th { background: #f4f2ec; padding: 10px 7px; font-size: .76rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
-    .week-table th:first-child { text-align: left; padding-left: 14px; min-width: 135px; }
-    .week-table td { padding: 9px 6px; border-bottom: 1px solid #f2f0ea; vertical-align: middle; }
-    .week-table td.staff-cell { font-weight: 700; font-size: .84rem; background: #fffdf5; padding-left: 14px; white-space: nowrap; }
-    .week-table select { padding: 7px 8px; border-radius: 999px; font-size: .76rem; font-weight: 600; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-    .week-table select.s-morning { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-    .week-table select.s-afternoon { background: #fbf5e9; border-color: #e8d5b0; color: #8c6b2d; }
-    .week-table select.s-full { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
-    .week-table select.s-custom { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
-    .cov-ok { background: #e6f7e6 !important; color: #065f46; font-weight: 800; text-align: center; font-size: .74rem; padding: 9px 4px !important; }
-    .cov-miss { background: #ffe4e4 !important; color: #991b1b; font-weight: 800; text-align: center; font-size: .74rem; padding: 9px 4px !important; }
+    .week-table { width: 100%; border-collapse: collapse; min-width: 880px; }
+    .week-table th { background: #f4f2ec; padding: 10px 7px; font-size: .75rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
+    .week-table th:first-child { text-align: left; padding-left: 16px; min-width: 140px; }
+    .week-table th.today-col { background: var(--gold-soft); color: var(--gold-dark); border-bottom: 2px solid var(--gold); }
+    .week-table td { padding: 6px 5px; border-bottom: 1px solid #f2f0ea; vertical-align: middle; text-align: center; }
+    .week-table td.today-col { background: #fffcf5; }
+    .week-table td.staff-cell { font-weight: 700; font-size: .84rem; background: #fffdf7; padding: 10px 14px 10px 16px; text-align: left; white-space: nowrap; }
+    .week-table td.hours-total-col { font-size: .76rem; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; background: #faf9f6; padding: 6px 10px; border-left: 1px solid var(--line); }
+    .tt-slot { width: 100%; min-height: 46px; padding: 5px 6px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform .12s, border-color .15s, background .15s; text-align: center; }
+    .tt-slot:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .tt-slot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .tt-slot-name { font-size: .73rem; font-weight: 800; line-height: 1.2; white-space: nowrap; max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+    .tt-slot-time { font-size: .67rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .9; white-space: nowrap; }
+    .tt-slot.s-off { border-style: dashed; border-color: #dedad0; background: #fcfbf9; color: #a1a1aa; }
+    .tt-slot.s-off:hover { background: #f5f2eb; color: var(--sub); border-style: solid; }
+    .tt-slot.s-morning { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .tt-slot.s-afternoon { background: #fbf5e9; border-color: #e8d5b0; color: #8c6b2d; }
+    .tt-slot.s-full { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .tt-slot.s-custom { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+    .tt-slot.tt-conflict { background: #fef2f2 !important; border: 1.5px solid #dc2626 !important; color: #991b1b !important; }
+    .tt-conflict-tag { font-size: .62rem; font-weight: 800; color: #dc2626; margin-top: 1px; }
+    .cov-ok { background: #ecfdf5 !important; color: #065f46; font-weight: 800; text-align: center; font-size: .72rem; padding: 9px 4px !important; }
+    .cov-miss { background: #fff7ed !important; color: #9a3412; font-weight: 800; text-align: center; font-size: .72rem; padding: 9px 4px !important; }
+    .cov-overlap { background: #fef2f2 !important; color: #991b1b; font-weight: 800; text-align: center; font-size: .72rem; padding: 9px 4px !important; }
+    .tt-preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tt-preset-btn { padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--soft); cursor: pointer; font-family: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, background .15s; }
+    .tt-preset-btn strong { font-size: .88rem; color: var(--text); }
+    .tt-preset-btn span { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tt-preset-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .tt-preset-btn.p-morning { background: #eff6ff; border-color: #bfdbfe; }
+    .tt-preset-btn.p-morning strong { color: #1e40af; }
+    .tt-preset-btn.p-afternoon { background: #fbf5e9; border-color: #e8d5b0; }
+    .tt-preset-btn.p-afternoon strong { color: #8c6b2d; }
+    .tt-preset-btn.p-full { background: #ecfdf5; border-color: #a7f3d0; }
+    .tt-preset-btn.p-full strong { color: #065f46; }
+    .tt-preset-btn.p-off { background: #fff; border-color: var(--line); }
 
     /* PDF */
     .pdf-timetable { font-family: system-ui, "Segoe UI", sans-serif; background: #fff; padding: 14px; width: 1020px; }
@@ -555,37 +599,62 @@
         <div id="adminTabTimetable" class="hidden">
           <div class="card">
             <div class="section-head" style="margin-bottom:4px;">
-              <div><h2>Weekly Timetable · Strict Coverage</h2><p id="ttEditorSub">Morning &amp; Afternoon blocks must be 100% covered (any gap shows red).</p></div>
-              <span id="unsavedBadge" class="pill unsaved hidden">● Unsaved changes</span>
+              <div><h2>Weekly Timetable</h2><p id="ttEditorSub">Morning &amp; Afternoon blocks must be 100% covered. Tap any cell to assign or adjust a shift.</p></div>
+              <span id="unsavedBadge" class="rule-status-text warn hidden">● Unsaved changes</span>
             </div>
 
+            <div id="ttBanner" class="msg err hidden"></div>
             <div id="ttPendingQueue" class="hidden" style="margin-top:12px;"></div>
             <div id="ttApprovalBanner" class="hidden" style="margin-top:12px;"></div>
 
-            <div id="unscheduledRuleBar" class="rule-bar hidden">
-              <label class="rule-check" for="allowUnscheduledCheckbox">
-                <input type="checkbox" id="allowUnscheduledCheckbox" checked />
-                <span>Allow Clock In if timetable does not have their shift</span>
-              </label>
-              <span id="allowUnscheduledBadge" class="pill ontime">Allowed (even without shift)</span>
+            <div id="unscheduledRuleBar" class="rules-stack hidden">
+              <div class="rule-item">
+                <label class="rule-check" for="allowUnscheduledCheckbox">
+                  <input type="checkbox" id="allowUnscheduledCheckbox" checked />
+                  <span>Allow Clock In without scheduled shift</span>
+                </label>
+                <span id="allowUnscheduledBadge" class="rule-status-text ok">Allowed</span>
+              </div>
+              <div class="rule-item">
+                <label class="rule-check" for="allowDoubleShiftCheckbox">
+                  <input type="checkbox" id="allowDoubleShiftCheckbox" />
+                  <span>Allow Double Shift (overlapping staff in one shop)</span>
+                </label>
+                <span id="allowDoubleShiftBadge" class="rule-status-text warn">1 staff only</span>
+              </div>
             </div>
 
             <div class="week-bar">
-              <label for="weekStartPicker">📅 Week starting Monday:</label>
-              <input type="date" id="weekStartPicker" />
-              <button type="button" id="comingMondayBtn" class="btn btn-sm">⟳ Coming Monday</button>
-              <button type="button" id="thisMondayBtn" class="btn btn-sm">This Week</button>
-              <span id="weekRangeDisplay" style="font-size:.84rem;font-weight:700;color:var(--sub);"></span>
+              <div class="week-bar-left">
+                <button type="button" id="prevWeekBtn" class="btn btn-sm" title="Previous Week">‹ Prev</button>
+                <input type="date" id="weekStartPicker" aria-label="Week starting Monday" />
+                <button type="button" id="nextWeekBtn" class="btn btn-sm" title="Next Week">Next ›</button>
+                <button type="button" id="thisMondayBtn" class="btn btn-sm">This Week</button>
+                <button type="button" id="comingMondayBtn" class="btn btn-sm">Coming Monday</button>
+              </div>
+              <span id="weekRangeDisplay" style="font-size:.86rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;"></span>
+            </div>
+
+            <div class="tt-paint-bar">
+              <span class="tt-paint-label">Quick Assign Mode:</span>
+              <div class="tt-paint-pills" id="ttPaintPills">
+                <button type="button" class="paint-btn active" data-brush="pick">Tap Cell to Pick</button>
+                <button type="button" class="paint-btn p-morning" data-brush="morning">Morning</button>
+                <button type="button" class="paint-btn p-afternoon" data-brush="afternoon">Afternoon</button>
+                <button type="button" class="paint-btn p-full" data-brush="full">Full Day</button>
+                <button type="button" class="paint-btn p-off" data-brush="off">Set Off</button>
+              </div>
             </div>
 
             <div class="tt-toolbar">
               <div class="head-actions">
-                <button type="button" id="saveWeekBtn" class="btn btn-green">📤 Save Timetable</button>
-                <button type="button" id="pdfBtn" class="btn btn-pdf">📄 Download PDF</button>
-                <button type="button" id="sharePdfBtn" class="btn btn-blue">📧 Share PDF</button>
+                <button type="button" id="saveWeekBtn" class="btn btn-green">Save Timetable</button>
+                <button type="button" id="copyPrevWeekBtn" class="btn btn-sm">Copy Last Week</button>
+                <button type="button" id="pdfBtn" class="btn btn-pdf btn-sm">Download PDF</button>
+                <button type="button" id="sharePdfBtn" class="btn btn-blue btn-sm">Share PDF</button>
               </div>
               <div class="head-actions">
-                <button type="button" id="ttRefreshBtn" class="btn btn-sm">↻ Reload Week</button>
+                <button type="button" id="ttRefreshBtn" class="btn btn-sm">Reload Week</button>
                 <button type="button" id="clearWeekBtn" class="btn btn-red btn-sm">Clear Week</button>
               </div>
             </div>
@@ -692,16 +761,26 @@
 
   <div id="customShiftModal" class="modal hidden">
     <div class="modal-box">
-      <h3>⏰ Custom Shift (24-hour)</h3>
-      <p>Optionally pick another store to pre-fill hours or cover a different branch.</p>
-      <div class="field"><label for="customStoreSelect">Store (optional)</label><select id="customStoreSelect"><option value="">Same store (manual hours)</option></select></div>
-      <div class="two-col">
-        <div class="field"><label for="customStartTime">Start Time</label><input type="time" id="customStartTime" step="60" value="10:00" /></div>
-        <div class="field"><label for="customEndTime">End Time</label><input type="time" id="customEndTime" step="60" value="18:00" /></div>
+      <h3 id="shiftModalTitle">Assign Shift</h3>
+      <p id="shiftModalMeta">Pick a preset shift or enter custom hours / cover another store.</p>
+      <div id="shiftModalConflict" class="msg err hidden" style="margin-top:0;margin-bottom:12px;"></div>
+      <div class="tt-preset-grid">
+        <button type="button" id="presetMorningBtn" class="tt-preset-btn p-morning"><strong>Morning</strong><span id="presetMorningTime">10:00 – 16:00</span></button>
+        <button type="button" id="presetAfternoonBtn" class="tt-preset-btn p-afternoon"><strong>Afternoon</strong><span id="presetAfternoonTime">16:00 – 22:00</span></button>
+        <button type="button" id="presetFullBtn" class="tt-preset-btn p-full"><strong>Full Day</strong><span id="presetFullTime">10:00 – 22:00</span></button>
+        <button type="button" id="presetOffBtn" class="tt-preset-btn p-off"><strong>Off / Clear</strong><span>Remove shift</span></button>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;">
+        <div style="font-size:.78rem;font-weight:800;color:var(--sub);margin-bottom:8px;">Or set custom hours / cover another store</div>
+        <div class="field"><label for="customStoreSelect">Store (optional)</label><select id="customStoreSelect"><option value="">Same store (manual hours)</option></select></div>
+        <div class="two-col">
+          <div class="field"><label for="customStartTime">Start Time</label><input type="time" id="customStartTime" step="60" value="10:00" /></div>
+          <div class="field"><label for="customEndTime">End Time</label><input type="time" id="customEndTime" step="60" value="18:00" /></div>
+        </div>
       </div>
       <div class="modal-btns">
         <button type="button" id="cancelCustomBtn" class="btn">Cancel</button>
-        <button type="button" id="confirmCustomBtn" class="btn btn-dark">Apply</button>
+        <button type="button" id="confirmCustomBtn" class="btn btn-dark">Apply Custom Shift</button>
       </div>
     </div>
   </div>
@@ -747,6 +826,7 @@
     const TOKEN_KEY = "ul_perfumerie_session_token";
     const DEVICE_KEY = "ul_perfumerie_device_id";
     const RULE_CACHE_KEY = "ul_perfumerie_allow_unscheduled";
+    const DOUBLE_SHIFT_CACHE_KEY = "ul_perfumerie_allow_double_shift";
     const EMP_LINKS_CACHE_KEY = "ul_perfumerie_emp_links";
 
     const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
@@ -798,9 +878,12 @@
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
     let currentWeekStart = null, weekGrid = {}, weekDirty = false;
+    let ttBrushMode = "pick";
     let timetableProposals = {}, currentWeekLiveRows = [], adminViewingLive = false;
+    let approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
     let editingRosterStoreId = null, pendingCustomCell = null;
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
+    let allowDoubleShift = localStorage.getItem(DOUBLE_SHIFT_CACHE_KEY) === "true";
     let lastOutOfRange = null;
     let adminMap = null, adminLayer = null, pickerMap = null, pickerPin = null, pickerCircle = null;
     let oorMap = null, oorLayer = null;
@@ -912,14 +995,16 @@
     function stripRuleTag(addr) {
       return String(addr || "")
         .replace(/\s*\[UNSCHED:(ALLOW|BLOCK)\]\s*/gi, " ")
+        .replace(/\s*\[DBLSHIFT:(ALLOW|BLOCK)\]\s*/gi, " ")
         .replace(/\s*\[DEVLOCK:[^\]]*\]\s*/gi, " ")
         .trim();
     }
-    function withRuleTag(addr, allow, preserveSourceAddr = addr) {
+    function withRuleTag(addr, allow, preserveSourceAddr = addr, dblShift = allowDoubleShift) {
       const clean = stripRuleTag(addr);
       const tag = allow ? "[UNSCHED:ALLOW]" : "[UNSCHED:BLOCK]";
+      const dblTag = dblShift ? "[DBLSHIFT:ALLOW]" : "[DBLSHIFT:BLOCK]";
       const devTag = extractDevLockTag(preserveSourceAddr);
-      return [clean, tag, devTag].filter(Boolean).join(" ");
+      return [clean, tag, dblTag, devTag].filter(Boolean).join(" ");
     }
     function isClientDeviceMismatch(msg) {
       if (!msg) return false;
@@ -967,14 +1052,21 @@
     }
     function syncRuleUI() {
       const bar = $("unscheduledRuleBar"), cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
+      const dblCb = $("allowDoubleShiftCheckbox"), dblBadge = $("allowDoubleShiftBadge");
       const adm = isAdmin();
       if (bar) bar.classList.toggle("hidden", !adm);
       if (cb) { cb.checked = allowUnscheduledClockIn; cb.disabled = !adm; }
       if (badge) {
-        badge.className = allowUnscheduledClockIn ? "pill ontime" : "pill late";
-        badge.textContent = allowUnscheduledClockIn ? "Allowed (even without shift)" : "Blocked (shift required)";
+        badge.className = `rule-status-text ${allowUnscheduledClockIn ? "ok" : "err"}`;
+        badge.textContent = allowUnscheduledClockIn ? "Allowed" : "Blocked";
+      }
+      if (dblCb) { dblCb.checked = allowDoubleShift; dblCb.disabled = !adm; }
+      if (dblBadge) {
+        dblBadge.className = `rule-status-text ${allowDoubleShift ? "ok" : "warn"}`;
+        dblBadge.textContent = allowDoubleShift ? "Double shifts allowed" : "1 staff per shop (no overlap)";
       }
       localStorage.setItem(RULE_CACHE_KEY, String(allowUnscheduledClockIn));
+      localStorage.setItem(DOUBLE_SHIFT_CACHE_KEY, String(allowDoubleShift));
       syncClockBtn(myOpenShift());
     }
     function readRuleFromStores(storeList) {
@@ -985,16 +1077,44 @@
       }
       return null;
     }
-    async function fetchServerRule() {
+    function readDoubleShiftRuleFromStores(storeList) {
+      for (const s of (storeList || [])) {
+        const a = String(s.address || "");
+        if (a.includes("[DBLSHIFT:ALLOW]")) return true;
+        if (a.includes("[DBLSHIFT:BLOCK]")) return false;
+      }
+      return null;
+    }
+    async function fetchServerSettings() {
       if (window.location.protocol === "file:") return null;
       try {
         const res = await fetch("/api/settings");
-        if (res.ok) {
-          const data = await res.json();
-          if (typeof data.allowUnscheduledClockIn === "boolean") return data.allowUnscheduledClockIn;
-        }
+        if (res.ok) return await res.json();
       } catch {}
       return null;
+    }
+    async function saveRuleToPrimaryStore(nextUnsched, nextDbl) {
+      const primary = stores.find((s) => getStoreCoords(s) !== null);
+      if (!primary || !isAdmin()) return;
+      const t = storeTimes(primary);
+      const pc = getStoreCoords(primary);
+      const nextAddr = withRuleTag(primary.address, nextUnsched, primary.address, nextDbl);
+      await rpc("db_save_store", {
+        p_token: sessionToken,
+        p_store_id: primary.id,
+        p: {
+          name: primary.name,
+          address: nextAddr,
+          lat: pc.lat,
+          lng: pc.lng,
+          radius_m: Number(primary.radius_m) || 150,
+          open_time: t.open,
+          mid_time: t.mid,
+          close_time: t.close,
+          require_clock_out_radius: !!primary.require_clock_out_radius
+        }
+      });
+      primary.address = nextAddr;
     }
     $("allowUnscheduledCheckbox").addEventListener("change", async (e) => {
       if (!isAdmin()) { e.target.checked = allowUnscheduledClockIn; return; }
@@ -1009,29 +1129,31 @@
             body: JSON.stringify({ allowUnscheduledClockIn: nextVal })
           }).catch(() => {});
         }
-        const primary = stores.find((s) => getStoreCoords(s) !== null);
-        if (primary && isAdmin()) {
-          const t = storeTimes(primary);
-          const pc = getStoreCoords(primary);
-          await rpc("db_save_store", {
-            p_token: sessionToken,
-            p_store_id: primary.id,
-            p: {
-              name: primary.name,
-              address: withRuleTag(primary.address, nextVal),
-              lat: pc.lat,
-              lng: pc.lng,
-              radius_m: Number(primary.radius_m) || 150,
-              open_time: t.open,
-              mid_time: t.mid,
-              close_time: t.close,
-              require_clock_out_radius: !!primary.require_clock_out_radius
-            }
-          });
-          primary.address = withRuleTag(primary.address, nextVal);
-        }
+        await saveRuleToPrimaryStore(nextVal, allowDoubleShift);
         toast(nextVal ? "Staff without a shift can now Clock In." : "Clock In blocked when timetable has no shift.", "ok");
       } catch (err) {
+        showBox("ttBanner", friendlyError(err));
+        showBox("adminBanner", friendlyError(err));
+      }
+    });
+    $("allowDoubleShiftCheckbox").addEventListener("change", async (e) => {
+      if (!isAdmin()) { e.target.checked = allowDoubleShift; return; }
+      const nextVal = e.target.checked;
+      allowDoubleShift = nextVal;
+      syncRuleUI();
+      renderTimetableGrid();
+      try {
+        if (window.location.protocol !== "file:") {
+          await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken || ""}` },
+            body: JSON.stringify({ allowDoubleShift: nextVal })
+          }).catch(() => {});
+        }
+        await saveRuleToPrimaryStore(allowUnscheduledClockIn, nextVal);
+        toast(nextVal ? "Double shifts allowed in the same shop." : "Single-staff rule active: overlapping times are blocked.", "ok");
+      } catch (err) {
+        showBox("ttBanner", friendlyError(err));
         showBox("adminBanner", friendlyError(err));
       }
     });
@@ -1270,6 +1392,7 @@
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
       salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
       timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false;
+      approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
@@ -1469,6 +1592,25 @@
       setDirty(false);
     }
 
+    async function loadApprovedTimetableForDashboard(weekStr = dashWeekStart) {
+      if (window.location.protocol === "file:" || !sessionToken || !weekStr) return;
+      try {
+        const res = await fetch(`/api/timetable-approved?weekStart=${encodeURIComponent(weekStr)}`, {
+          headers: { Authorization: `Bearer ${sessionToken}` }
+        });
+        if (res.ok) {
+          const body = await res.json().catch(() => null);
+          if (body && typeof body === "object") {
+            approvedTimetableFallback = {
+              weekStart: weekStr,
+              rows: body.approved && Array.isArray(body.rows) ? body.rows : null,
+              staffNames: body.staffNames && typeof body.staffNames === "object" ? body.staffNames : {}
+            };
+          }
+        }
+      } catch {}
+    }
+
     async function loadTimetableProposals() {
       if (window.location.protocol === "file:" || !sessionToken || !canManageTimetable()) return;
       try {
@@ -1497,7 +1639,14 @@
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = res.all_records || []; team = res.team || [];
 
-        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks(), loadServerDeviceCaptures(), loadTimetableProposals()]);
+        const [srvSettings] = await Promise.all([
+          fetchServerSettings(),
+          loadEmployeesDirectory(),
+          loadServerEmployeeLinks(),
+          loadServerDeviceCaptures(),
+          loadTimetableProposals(),
+          loadApprovedTimetableForDashboard(dashWeekStart)
+        ]);
         if (currentUser?.role !== "admin") {
           try {
             const lockedInDb = await rpc("db_is_user_device_locked", { p_token: sessionToken });
@@ -1528,7 +1677,7 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
                 body: JSON.stringify({
-                  users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
+                  users: team.map((u) => ({ id: u.id, fullName: u.full_name, email: u.email, role: u.role, deviceInfo: u.device_info }))
                 })
               });
               if (syncRes.ok) {
@@ -1538,6 +1687,13 @@
                 }
               }
             } catch {}
+            if (dashWeekStart && dashWeekRows.length && !timetableProposals[dashWeekStart]) {
+              fetch(`/api/timetable-proposals/${encodeURIComponent(dashWeekStart)}/mark-live`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+                body: JSON.stringify({ rows: dashWeekRows, onlyIfMissing: true })
+              }).catch(() => {});
+            }
           }
         }
         await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
@@ -1545,9 +1701,22 @@
         const storeRule = readRuleFromStores(stores);
         if (storeRule !== null) {
           allowUnscheduledClockIn = storeRule;
-        } else {
-          const srvRule = await fetchServerRule();
-          if (srvRule !== null) allowUnscheduledClockIn = srvRule;
+        } else if (typeof srvSettings?.allowUnscheduledClockIn === "boolean") {
+          allowUnscheduledClockIn = srvSettings.allowUnscheduledClockIn;
+        }
+        const dblStoreRule = readDoubleShiftRuleFromStores(stores);
+        if (dblStoreRule !== null) {
+          allowDoubleShift = dblStoreRule;
+        } else if (typeof srvSettings?.allowDoubleShift === "boolean") {
+          allowDoubleShift = srvSettings.allowDoubleShift;
+        }
+        if (isAdmin() && window.location.protocol !== "file:" && srvSettings &&
+            (srvSettings.allowUnscheduledClockIn !== allowUnscheduledClockIn || srvSettings.allowDoubleShift !== allowDoubleShift)) {
+          fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ allowUnscheduledClockIn, allowDoubleShift })
+          }).catch(() => {});
         }
         syncRuleUI();
 
@@ -1564,7 +1733,14 @@
         dashWhich = btn.dataset.which;
         document.querySelectorAll(".dash-week-btn").forEach((b) => b.classList.toggle("active", b.dataset.which === dashWhich));
         dashWeekStart = dashWhich === "next" ? toDateStr(getNextMonday(new Date())) : toDateStr(getMondayOf(new Date()));
-        try { dashWeekRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }) || []; renderDashboardTimetables(); }
+        try {
+          const [rows] = await Promise.all([
+            rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }),
+            loadApprovedTimetableForDashboard(dashWeekStart)
+          ]);
+          dashWeekRows = rows || [];
+          renderDashboardTimetables();
+        }
         catch (e) { toast(friendlyError(e), "err"); }
       });
     });
@@ -2036,29 +2212,51 @@
       return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
     }
     function shiftBadgeHTML(r) {
-      if (!r) return `<span class="tt-chip off">Off</span>`;
+      if (!r) return `<span class="tt-chip off">—</span>`;
       const type = r.shift_type || "custom";
-      if (type === "full") return `<span class="tt-chip full">Full Day</span>`;
-      if (type === "morning") return `<span class="tt-chip morning">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
-      if (type === "afternoon") return `<span class="tt-chip afternoon">${esc(hhmm(r.start_time))}–${esc(hhmm(r.end_time))}</span>`;
-      const lbl = r.cover_store_name ? `${r.cover_store_name}: ${hhmm(r.start_time)}–${hhmm(r.end_time)}` : `${hhmm(r.start_time)}–${hhmm(r.end_time)}`;
-      return `<span class="tt-chip custom">${esc(lbl)}</span>`;
+      const tm = `${hhmm(r.start_time)}–${hhmm(r.end_time)}`;
+      if (type === "full") return `<span class="tt-chip full"><span>Full Day</span><small>${esc(tm)}</small></span>`;
+      if (type === "morning") return `<span class="tt-chip morning"><span>Morning</span><small>${esc(tm)}</small></span>`;
+      if (type === "afternoon") return `<span class="tt-chip afternoon"><span>Afternoon</span><small>${esc(tm)}</small></span>`;
+      const lbl = r.cover_store_name ? `Cover · ${r.cover_store_name}` : "Custom";
+      return `<span class="tt-chip custom"><span>${esc(lbl)}</span><small>${esc(tm)}</small></span>`;
     }
     function buildReadOnlyTimetableHTML(showCov) {
       if (!dashWeekStart) return "";
       const dates = getWeekDates(dashWeekStart), todayStr = toDateStr(new Date()), activeStores = stores.filter((s) => s.is_active), mgr = canManageTimetable();
       if (!activeStores.length) return `<div class="empty">No store locations set up yet.</div>`;
-      const lookup = {}; for (const r of dashWeekRows) lookup[`${r.store_id}|${r.user_id}|${r.shift_date}`] = r;
+      const lookup = {};
+      const rowsForView = [...dashWeekRows];
+      for (const r of rowsForView) lookup[`${r.store_id}|${r.user_id}|${r.shift_date}`] = r;
+      if (approvedTimetableFallback.weekStart === dashWeekStart && Array.isArray(approvedTimetableFallback.rows)) {
+        for (const r of approvedTimetableFallback.rows) {
+          const k = `${r.store_id}|${r.user_id}|${r.shift_date}`;
+          if (!lookup[k]) {
+            lookup[k] = r;
+            rowsForView.push(r);
+          }
+        }
+      }
+      const hasTeam = team.length > 0;
+      const staffNameFor = (uid) => {
+        if (uid === currentUser.id) return `${currentUser.full_name} (You)`;
+        const u = team.find((x) => x.id === uid);
+        if (u?.full_name) return u.full_name;
+        if (approvedTimetableFallback.staffNames?.[uid]) return approvedTimetableFallback.staffNames[uid];
+        const row = rowsForView.find((r) => r.user_id === uid && (r.employee_name || r.full_name || r.user_name));
+        return row ? (row.employee_name || row.full_name || row.user_name) : "Staff";
+      };
       let html = "";
       for (const store of activeStores) {
-        let userIds = [];
-        if (mgr) {
-          userIds = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-          for (const r of dashWeekRows) if (r.store_id === store.id && !userIds.includes(r.user_id) && team.some((u) => u.id === r.user_id)) userIds.push(r.user_id);
-        } else if (dashWeekRows.some((r) => r.store_id === store.id && r.user_id === currentUser.id) || (store.staff_ids || []).includes(currentUser.id)) userIds = [currentUser.id];
+        const userIds = (store.staff_ids || []).filter((id) => !hasTeam || team.some((u) => u.id === id));
+        for (const r of rowsForView) {
+          if (r.store_id === store.id && !userIds.includes(r.user_id) && (!hasTeam || team.some((u) => u.id === r.user_id) || approvedTimetableFallback.staffNames?.[r.user_id])) {
+            userIds.push(r.user_id);
+          }
+        }
         if (!userIds.length) continue;
         const t = storeTimes(store);
-        html += `<div class="dash-tt-block"><div class="dash-tt-head"><span>🏪 ${esc(store.name)}</span><span class="hours-badge">🕒 ${esc(t.full)}</span></div><div class="table-scroll"><table class="dash-tt-table"><thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead><tbody>${userIds.map((uid) => { const u = team.find((x) => x.id === uid), me = uid === currentUser.id, nm = me ? `${currentUser.full_name} (You)` : (u ? u.full_name : "Staff"); return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`; }).join("")}${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">📊 Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), dashWeekRows, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}</tbody></table></div></div>`;
+        html += `<div class="dash-tt-block"><div class="dash-tt-head"><span>${esc(store.name)}</span><span class="dash-tt-hours">Open ${esc(t.full)}</span></div><div class="table-scroll"><table class="dash-tt-table"><thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead><tbody>${userIds.map((uid) => { const me = uid === currentUser.id, nm = staffNameFor(uid); return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`; }).join("")}${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), rowsForView, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}</tbody></table></div></div>`;
       }
       return html || `<div class="empty">No timetable posted for this week yet.</div>`;
     }
@@ -2211,49 +2409,112 @@
 
     // TIMETABLE EDITOR
     function getCell(sid, uid, ds) { return weekGrid[`${sid}|${uid}|${ds}`] || null; }
-    function setCellValue(store, uid, ds, obj, skipAuto = false) {
+    function setCellValue(store, uid, ds, obj) {
       const k = `${store.id}|${uid}|${ds}`;
       if (!obj) delete weekGrid[k]; else weekGrid[k] = obj;
       setDirty(true);
-      if (!skipAuto && !store.flexible_mode) {
-        const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-        const idx = roster.indexOf(uid);
-        if (roster.length >= 2 && idx !== -1) {
-          const prevId = roster[(idx - 1 + roster.length) % roster.length], nextId = roster[(idx + 1) % roster.length], t = storeTimes(store), vt = obj?.type || "";
-          if (vt === "morning") weekGrid[`${store.id}|${nextId}|${ds}`] = { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" };
-          else if (vt === "afternoon") weekGrid[`${store.id}|${prevId}|${ds}`] = { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" };
-          else if (vt === "full") delete weekGrid[`${store.id}|${nextId}|${ds}`];
-          else if (vt === "") weekGrid[`${store.id}|${nextId}|${ds}`] = { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" };
-        }
-      }
       renderTimetableGrid();
     }
-    function isDayCoveredStrict(store, ds) {
+    function analyzeDayCoverage(store, ds) {
       const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-      if (!roster.length) return false;
+      if (!roster.length) return { covered: false, label: "No Staff" };
       const t = storeTimes(store), ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
-      if (me <= ms || ae <= as) return false;
+      if (me <= ms || ae <= as) return { covered: false, label: "Invalid Hours" };
       const mc = new Set(), ac = new Set(); let full = false;
       for (const uid of roster) {
         const c = getCell(store.id, uid, ds); if (!c || (c.coverStoreId && c.coverStoreId !== store.id)) continue;
         if (c.type === "morning") for (let m = ms; m < me; m++) mc.add(m);
         else if (c.type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
         else if (c.type === "full") full = true;
-        else if (c.type === "custom" && c.start && c.end) { const cs = toMins(c.start), ce = toMins(c.end); for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m); for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m); }
+        else if (c.type === "custom" && c.start && c.end) {
+          const cs = toMins(c.start), ce = toMins(c.end);
+          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
+          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
+        }
       }
-      return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
+      const hasAm = full || mc.size >= (me - ms);
+      const hasPm = full || ac.size >= (ae - as);
+      if (hasAm && hasPm) return { covered: true, label: "✓ Covered" };
+      if (!hasAm && !hasPm) return { covered: false, label: "Need AM & PM" };
+      return { covered: false, label: !hasAm ? "Need AM" : "Need PM" };
     }
     function cellText(c, store) {
-      if (!c) return "— Off —"; const t = storeTimes(store);
+      if (!c) return "Off"; const t = storeTimes(store);
       if (c.type === "morning") return t.morning; if (c.type === "afternoon") return t.afternoon; if (c.type === "full") return "Full Day";
       return c.coverStoreName ? `${c.coverStoreName}: ${c.start} – ${c.end}` : `${c.start} – ${c.end}`;
+    }
+    function shiftMinutesDuration(c) {
+      if (!c || !c.start || !c.end) return 0;
+      const s = toMins(c.start); let e = toMins(c.end);
+      if (!Number.isFinite(s) || !Number.isFinite(e)) return 0;
+      if (e <= s) e += 1440;
+      return Math.max(0, e - s);
+    }
+    function staffNameById(uid) {
+      if (uid === currentUser?.id) return currentUser.full_name || "You";
+      return team.find((u) => u.id === uid)?.full_name || "Staff";
+    }
+    function analyzeTimetableConflicts(rows) {
+      const conflictCellKeys = new Set();
+      const overlapDayMap = new Map();
+      let firstConflict = "";
+      const buckets = new Map();
+      for (const r of (rows || [])) {
+        if (!r.start_time || !r.end_time) continue;
+        const s = toMins(r.start_time); let e = toMins(r.end_time);
+        if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
+        if (e <= s) e += 1440;
+        const effSid = (r.cover_store_id || "").trim() || r.store_id;
+        const effSname = (r.cover_store_name || r.store_name || stores.find((x) => x.id === effSid)?.name || "Shop").trim();
+        const bk = `${effSid}|${r.shift_date}`;
+        const list = buckets.get(bk) || [];
+        list.push({ row: r, start: s, end: e, effSid, effSname, cellKey: `${r.store_id}|${r.user_id}|${r.shift_date}` });
+        buckets.set(bk, list);
+      }
+      for (const [bk, items] of buckets.entries()) {
+        if (items.length < 2) continue;
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i], b = items[j];
+            if (a.start < b.end && b.start < a.end) {
+              conflictCellKeys.add(a.cellKey);
+              conflictCellKeys.add(b.cellKey);
+              const nA = staffNameById(a.row.user_id), nB = staffNameById(b.row.user_id);
+              const tA = `${hhmm(a.row.start_time)}–${hhmm(a.row.end_time)}`, tB = `${hhmm(b.row.start_time)}–${hhmm(b.row.end_time)}`;
+              if (!overlapDayMap.has(bk)) {
+                overlapDayMap.set(bk, `${nA} (${tA}) overlaps ${nB} (${tB})`);
+              }
+              if (!firstConflict) {
+                const dObj = parseLocalDate(a.row.shift_date);
+                const dLabel = isNaN(dObj.getTime()) ? a.row.shift_date : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+                firstConflict = `${a.effSname} on ${dLabel}: ${nA} (${tA}) overlaps with ${nB} (${tB}). Only 1 staff can work per shop unless Admin enables Allow Double Shift.`;
+              }
+            }
+          }
+        }
+      }
+      return { conflictCellKeys, overlapDayMap, firstConflict };
     }
     function buildEditorRowsPayload() {
       const rows = [];
       for (const [k, c] of Object.entries(weekGrid)) {
         const [sid, uid, ds] = k.split("|"), st = stores.find((s) => s.id === sid);
         if (!st || !c) continue;
-        rows.push({ user_id: uid, store_id: st.id, store_name: st.name, cover_store_id: c.coverStoreId || "", cover_store_name: c.coverStoreName || "", shift_date: ds, day_of_week: parseLocalDate(ds).getDay(), shift_type: c.type || "custom", start_time: c.start, end_time: c.end, grace_minutes: 0 });
+        const startT = hhmm(c.start || storeTimes(st).open);
+        const endT = hhmm(c.end || storeTimes(st).close);
+        rows.push({
+          user_id: uid,
+          store_id: st.id,
+          store_name: st.name,
+          cover_store_id: c.coverStoreId || "",
+          cover_store_name: c.coverStoreName || "",
+          shift_date: ds,
+          day_of_week: parseLocalDate(ds).getDay(),
+          shift_type: c.type || "custom",
+          start_time: startT,
+          end_time: endT,
+          grace_minutes: 0
+        });
       }
       return rows;
     }
@@ -2265,7 +2526,7 @@
         if (isAdmin() && pendingList.length) {
           qEl.classList.remove("hidden");
           qEl.innerHTML = `<div class="rule-bar" style="margin-top:0;background:#fffaf0;border-color:var(--amber-line);">
-            <div style="font-size:.82rem;font-weight:700;color:var(--amber-text);">⏳ Pending Review (${pendingList.length}):</div>
+            <div style="font-size:.82rem;font-weight:700;color:var(--amber-text);">Pending Review (${pendingList.length}):</div>
             <div class="head-actions">${pendingList.map((p) => `<button type="button" class="btn ${p.weekStart === currentWeekStart ? "btn-gold" : "btn-amber"} btn-sm" onclick="openPendingTimetableWeek('${esc(p.weekStart)}')">${esc(weekLabel(p.weekStart))} · ${esc(p.submittedByName)}</button>`).join("")}</div>
           </div>`;
         } else {
@@ -2278,23 +2539,24 @@
       const saveBtn = $("saveWeekBtn");
       const subEl = $("ttEditorSub");
       const hasLive = currentWeekLiveRows.length > 0;
+      const ruleNote = allowDoubleShift ? "Double shifts allowed." : "One staff per shop at a time (no overlapping hours).";
       if (subEl) {
         subEl.textContent = isAdmin()
-          ? "Morning & Afternoon blocks must be 100% covered (any gap shows red). Admins publish live; non-admin submissions require your approval."
-          : "Morning & Afternoon blocks must be 100% covered. Non-admin schedules and amendments stay hidden until an Admin approves them.";
+          ? `Tap any cell or pick a Quick Assign brush above. ${ruleNote}`
+          : `Tap any cell or pick a Quick Assign brush above. Schedules stay hidden until Admin approves. ${ruleNote}`;
       }
 
       if (saveBtn && !saveBtn.disabled) {
         if (isAdmin()) {
-          saveBtn.textContent = "📤 Save & Publish Live";
+          saveBtn.textContent = "Save & Publish Live";
         } else if (prop?.status === "pending") {
-          saveBtn.textContent = "📤 Update Pending Submission";
+          saveBtn.textContent = "Update Pending Submission";
         } else if (prop?.status === "rejected") {
-          saveBtn.textContent = "📤 Resubmit for Approval";
+          saveBtn.textContent = "Resubmit for Approval";
         } else if (hasLive || prop?.status === "approved") {
-          saveBtn.textContent = "📤 Submit Amendment for Approval";
+          saveBtn.textContent = "Submit Amendment for Approval";
         } else {
-          saveBtn.textContent = "📤 Submit for Approval";
+          saveBtn.textContent = "Submit for Approval";
         }
       }
 
@@ -2305,39 +2567,39 @@
           bEl.innerHTML = `<div class="msg warn" style="margin:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
-                <strong>⏳ Pending Admin Approval${prop.isAmendment ? " · Amendment to Live Timetable" : " · New Week (Hidden from staff)"}</strong><br/>
+                <strong>Pending Admin Approval${prop.isAmendment ? " · Amendment to Live Timetable" : " · New Week (Hidden from staff)"}</strong><br/>
                 <span style="font-weight:600;font-size:.8rem;">Submitted by ${esc(prop.submittedByName)}${prop.submittedAt ? ` · ${esc(fmtProposalTime(prop.submittedAt))}` : ""}. ${adminViewingLive ? "Currently previewing the live approved schedule." : "Review the grid below, adjust if needed, then Approve or Reject."}</span>
               </div>
-              ${hasLive ? `<button type="button" class="btn btn-sm" onclick="toggleLiveDraftView()">${adminViewingLive ? "📋 Review Pending Draft" : "👁️ View Live Schedule"}</button>` : ""}
+              ${hasLive ? `<button type="button" class="btn btn-sm" onclick="toggleLiveDraftView()">${adminViewingLive ? "Review Pending Draft" : "View Live Schedule"}</button>` : ""}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
               <input type="text" id="ttReviewNoteInput" placeholder="Optional note for staff (e.g., reason if rejecting)..." style="flex:1;min-width:200px;padding:7px 11px;font-size:.82rem;" />
-              <button type="button" id="approveWeekBtn" class="btn btn-green btn-sm" onclick="approvePendingTimetable()">✅ Approve &amp; Publish</button>
-              <button type="button" id="rejectWeekBtn" class="btn btn-red btn-sm" onclick="rejectPendingTimetable()">❌ Reject</button>
+              <button type="button" id="approveWeekBtn" class="btn btn-green btn-sm" onclick="approvePendingTimetable()">Approve &amp; Publish</button>
+              <button type="button" id="rejectWeekBtn" class="btn btn-red btn-sm" onclick="rejectPendingTimetable()">Reject</button>
             </div>
           </div>`;
         } else {
           bEl.innerHTML = `<div class="msg warn" style="margin:0;">
-            <strong>⏳ Pending Admin Approval${prop.isAmendment ? " · Amendment" : ""}</strong><br/>
-            <span style="font-weight:600;font-size:.8rem;">Submitted by ${esc(prop.submittedByName)}${prop.submittedAt ? ` · ${esc(fmtProposalTime(prop.submittedAt))}` : ""}. Not visible on staff schedules until approved. You can still adjust shifts below and click Update Pending Submission.</span>
+            <strong>Pending Admin Approval${prop.isAmendment ? " · Amendment" : ""}</strong><br/>
+            <span style="font-weight:600;font-size:.8rem;">Submitted by ${esc(prop.submittedByName)}${prop.submittedAt ? ` · ${esc(fmtProposalTime(prop.submittedAt))}` : ""}. Not visible on staff schedules until approved. You can adjust shifts below and update your submission.</span>
           </div>`;
         }
       } else if (prop?.status === "rejected") {
         bEl.classList.remove("hidden");
         bEl.innerHTML = `<div class="msg err" style="margin:0;">
-          <strong>❌ Rejected by ${esc(prop.reviewedByName || "Admin")}</strong>${prop.reviewedAt ? ` · ${esc(fmtProposalTime(prop.reviewedAt))}` : ""}<br/>
+          <strong>Rejected by ${esc(prop.reviewedByName || "Admin")}</strong>${prop.reviewedAt ? ` · ${esc(fmtProposalTime(prop.reviewedAt))}` : ""}<br/>
           <span style="font-weight:600;font-size:.8rem;">${prop.reviewNote ? `Note: "${esc(prop.reviewNote)}" — ` : ""}Adjust shifts below and resubmit for Admin approval.${hasLive ? " (Previously approved timetable stays live until approved.)" : ""}</span>
         </div>`;
       } else if (hasLive || prop?.status === "approved") {
         bEl.classList.remove("hidden");
         bEl.innerHTML = `<div class="msg ok" style="margin:0;">
-          <strong>✅ Approved &amp; Live</strong>${prop?.reviewedByName ? ` · Approved by ${esc(prop.reviewedByName)}${prop.reviewedAt ? ` (${esc(fmtProposalTime(prop.reviewedAt))})` : ""}` : ""}<br/>
+          <strong>Approved &amp; Live</strong>${prop?.reviewedByName ? ` · Approved by ${esc(prop.reviewedByName)}${prop.reviewedAt ? ` (${esc(fmtProposalTime(prop.reviewedAt))})` : ""}` : ""}<br/>
           <span style="font-weight:600;font-size:.8rem;">${isAdmin() ? "Staff see this timetable now. Changes you save publish immediately." : "Staff see this timetable now. Any amendments you make here will require Admin approval before going live."}</span>
         </div>`;
       } else if (!isAdmin()) {
         bEl.classList.remove("hidden");
         bEl.innerHTML = `<div class="msg" style="margin:0;background:var(--soft);border:1px solid var(--line);color:var(--sub);">
-          <strong>📝 Draft Timetable</strong> · Set shifts below and submit for Admin approval. It will only appear to staff once approved.
+          <strong>Draft Timetable</strong> · Set shifts below and submit for Admin approval. It will only appear to staff once approved.
         </div>`;
       } else {
         bEl.classList.add("hidden");
@@ -2368,28 +2630,42 @@
     };
     window.approvePendingTimetable = async () => {
       if (!isAdmin() || !currentWeekStart) return;
+      const rows = buildEditorRowsPayload();
+      if (!allowDoubleShift) {
+        const { firstConflict } = analyzeTimetableConflicts(rows);
+        if (firstConflict) {
+          showBox("ttBanner", firstConflict);
+          showBox("adminBanner", firstConflict);
+          toast("Cannot approve: overlapping staff shifts detected.", "err");
+          return;
+        }
+      }
       const btn = $("approveWeekBtn"), rejBtn = $("rejectWeekBtn");
       const reviewNote = ($("ttReviewNoteInput")?.value || "").trim();
-      hideBox("adminBanner");
-      if (btn) { btn.disabled = true; btn.textContent = "⏳ Publishing..."; }
+      hideBox("adminBanner"); hideBox("ttBanner");
+      if (btn) { btn.disabled = true; btn.textContent = "Publishing..."; }
       if (rejBtn) rejBtn.disabled = true;
       try {
-        const rows = buildEditorRowsPayload();
         const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/approve`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
           body: JSON.stringify({ rows, reviewNote })
         });
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error || "Failed to approve timetable.");
+        const rawText = await res.text().catch(() => "");
+        let body = null;
+        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+        if (!res.ok) throw new Error(body?.error || `Failed to approve timetable (HTTP ${res.status}).`);
         adminViewingLive = false;
         setDirty(false);
         toast(`Approved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
         await reloadAll(true);
       } catch (e) {
-        showBox("adminBanner", friendlyError(e));
+        const msg = friendlyError(e);
+        showBox("ttBanner", msg);
+        showBox("adminBanner", msg);
+        toast(msg, "err");
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "✅ Approve & Publish"; }
+        if (btn) { btn.disabled = false; btn.textContent = "Approve & Publish"; }
         if (rejBtn) rejBtn.disabled = false;
       }
     };
@@ -2398,8 +2674,8 @@
       const reviewNote = ($("ttReviewNoteInput")?.value || "").trim();
       if (!confirm("Reject this timetable submission? Staff will see the rejected status and can adjust and resubmit.")) return;
       const btn = $("rejectWeekBtn"), appBtn = $("approveWeekBtn");
-      hideBox("adminBanner");
-      if (btn) { btn.disabled = true; btn.textContent = "⏳ Rejecting..."; }
+      hideBox("adminBanner"); hideBox("ttBanner");
+      if (btn) { btn.disabled = true; btn.textContent = "Rejecting..."; }
       if (appBtn) appBtn.disabled = true;
       try {
         const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/reject`, {
@@ -2407,75 +2683,194 @@
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
           body: JSON.stringify({ reviewNote })
         });
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error || "Failed to reject timetable.");
+        const rawText = await res.text().catch(() => "");
+        let body = null;
+        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+        if (!res.ok) throw new Error(body?.error || `Failed to reject timetable (HTTP ${res.status}).`);
         adminViewingLive = false;
         setDirty(false);
         toast("Timetable submission rejected.", "ok");
         await reloadAll(true);
       } catch (e) {
-        showBox("adminBanner", friendlyError(e));
+        const msg = friendlyError(e);
+        showBox("ttBanner", msg);
+        showBox("adminBanner", msg);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "❌ Reject"; }
+        if (btn) { btn.disabled = false; btn.textContent = "Reject"; }
         if (appBtn) appBtn.disabled = false;
       }
     };
+    function handleTimetableCellTap(store, uid, ds) {
+      const t = storeTimes(store);
+      const existing = getCell(store.id, uid, ds);
+      if (ttBrushMode === "morning") {
+        setCellValue(store, uid, ds, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
+      } else if (ttBrushMode === "afternoon") {
+        setCellValue(store, uid, ds, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
+      } else if (ttBrushMode === "full") {
+        setCellValue(store, uid, ds, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
+      } else if (ttBrushMode === "off") {
+        setCellValue(store, uid, ds, null);
+      } else {
+        openCustomShiftModal(store, uid, ds, existing);
+      }
+    }
     function renderTimetableGrid() {
       if (!currentWeekStart) return;
-      const dates = getWeekDates(currentWeekStart); $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
+      const dates = getWeekDates(currentWeekStart);
+      const todayStr = toDateStr(new Date());
+      $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
       renderTimetableApprovalUI();
+
+      const editorRows = buildEditorRowsPayload();
+      const { conflictCellKeys, overlapDayMap, firstConflict } = allowDoubleShift
+        ? { conflictCellKeys: new Set(), overlapDayMap: new Map(), firstConflict: "" }
+        : analyzeTimetableConflicts(editorRows);
+      if (firstConflict && !allowDoubleShift) {
+        showBox("ttBanner", `Overlap detected: ${firstConflict}`);
+      } else {
+        hideBox("ttBanner");
+      }
+
       const container = $("outletsContainer"), activeStores = stores.filter((s) => s.is_active);
       if (!activeStores.length) { container.innerHTML = ""; $("ttNoStores").classList.remove("hidden"); return; }
       $("ttNoStores").classList.add("hidden"); container.innerHTML = "";
+
       for (const store of activeStores) {
-        const t = storeTimes(store), roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean), flexOn = !!store.flexible_mode;
+        const t = storeTimes(store), roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean);
+        let coveredCount = 0, overlapCount = 0;
+        const dayResults = dates.map((d) => {
+          const ds = toDateStr(d);
+          const cov = analyzeDayCoverage(store, ds);
+          const overlapMsg = !allowDoubleShift ? (overlapDayMap.get(`${store.id}|${ds}`) || "") : "";
+          if (overlapMsg) overlapCount++;
+          else if (cov.covered) coveredCount++;
+          return { ds, cov, overlapMsg };
+        });
+
         const card = document.createElement("div"); card.className = "outlet-card";
         const head = document.createElement("div"); head.className = "outlet-head";
-        head.innerHTML = `<div class="outlet-title-row"><strong>🏪 ${esc(store.name)}</strong><span class="hours-badge">🕒 ${esc(t.full)}</span></div><div class="head-actions"><button type="button" class="btn btn-sm edit-staff-btn">✏️ Edit Staff</button><button type="button" class="btn btn-blue btn-sm flex-btn ${flexOn ? "active" : ""}">🔓 Flexible ${flexOn ? "ON" : "OFF"}</button></div>`;
+        const statusSummary = overlapCount
+          ? `${coveredCount}/7 covered · ${overlapCount} overlap`
+          : `${coveredCount}/7 days covered`;
+        const summaryClass = overlapCount ? "warn" : (coveredCount === 7 ? "ok" : "");
+        head.innerHTML = `
+          <div class="outlet-title-row">
+            <strong>${esc(store.name)}</strong>
+            <span class="outlet-sub-meta">Open ${esc(t.full)} (AM ${esc(t.morning)} · PM ${esc(t.afternoon)})</span>
+            ${roster.length ? `<span class="outlet-sub-meta ${summaryClass}">· ${esc(statusSummary)}</span>` : ""}
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-sm edit-staff-btn">Edit Staff</button>
+          </div>`;
         head.querySelector(".edit-staff-btn").addEventListener("click", () => openRosterModal(store.id));
-        head.querySelector(".flex-btn").addEventListener("click", () => toggleStoreFlexible(store.id));
         card.appendChild(head);
-        const meta = document.createElement("div"); meta.className = "shift-meta"; meta.textContent = `Morning: ${t.morning}  |  Afternoon: ${t.afternoon}  |  Full Day: ${t.full}`; card.appendChild(meta);
-        if (!roster.length) { const e = document.createElement("div"); e.className = "empty"; e.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`; card.appendChild(e); container.appendChild(card); continue; }
+
+        if (!roster.length) {
+          const e = document.createElement("div"); e.className = "empty";
+          e.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`;
+          card.appendChild(e); container.appendChild(card); continue;
+        }
+
         const scroll = document.createElement("div"); scroll.className = "table-scroll";
         const table = document.createElement("table"); table.className = "week-table";
-        const thead = document.createElement("thead"), htr = document.createElement("tr"), fth = document.createElement("th"); fth.textContent = "Staff / Day"; htr.appendChild(fth);
-        dates.forEach((d, i) => { const th = document.createElement("th"); th.textContent = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}`; htr.appendChild(th); });
+        const thead = document.createElement("thead"), htr = document.createElement("tr"), fth = document.createElement("th");
+        fth.textContent = "Staff"; htr.appendChild(fth);
+        dates.forEach((d, i) => {
+          const ds = toDateStr(d);
+          const th = document.createElement("th");
+          if (ds === todayStr) th.className = "today-col";
+          th.innerHTML = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${ds === todayStr ? `<span class="today-tag">TODAY</span>` : ""}`;
+          htr.appendChild(th);
+        });
+        const totalTh = document.createElement("th"); totalTh.textContent = "Weekly"; htr.appendChild(totalTh);
         thead.appendChild(htr); table.appendChild(thead);
+
         const tbody = document.createElement("tbody");
         for (const u of roster) {
-          const tr = document.createElement("tr"), tn = document.createElement("td"); tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
+          const tr = document.createElement("tr"), tn = document.createElement("td");
+          tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
+          let shiftDays = 0, shiftMins = 0;
+
           dates.forEach((d) => {
-            const ds = toDateStr(d), c = getCell(store.id, u.id, ds), td = document.createElement("td"), sel = document.createElement("select");
-            if (c) sel.className = `s-${c.type}`;
-            [{ v: "", l: "— Off —" }, { v: "morning", l: t.morning }, { v: "afternoon", l: t.afternoon }, { v: "full", l: "Full Day" }].forEach((o) => {
-              const op = document.createElement("option"); op.value = o.v; op.textContent = o.l; if ((c?.type || "") === o.v) op.selected = true; sel.appendChild(op);
-            });
-            if (c?.type === "custom") { const cop = document.createElement("option"); cop.value = "__CC__"; cop.textContent = cellText(c, store); cop.selected = true; sel.appendChild(cop); }
-            const cu = document.createElement("option"); cu.value = "__C__"; cu.textContent = c?.type === "custom" ? "Edit Custom..." : "Custom..."; sel.appendChild(cu);
-            sel.addEventListener("change", () => {
-              if (sel.value === "__C__") { openCustomShiftModal(store, u.id, ds, c); sel.value = c?.type === "custom" ? "__CC__" : (c?.type || ""); return; }
-              if (sel.value === "__CC__") return;
-              if (!sel.value) setCellValue(store, u.id, ds, null);
-              else if (sel.value === "morning") setCellValue(store, u.id, ds, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
-              else if (sel.value === "afternoon") setCellValue(store, u.id, ds, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
-              else if (sel.value === "full") setCellValue(store, u.id, ds, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
-            });
-            td.appendChild(sel); tr.appendChild(td);
+            const ds = toDateStr(d), c = getCell(store.id, u.id, ds), td = document.createElement("td");
+            if (ds === todayStr) td.className = "today-col";
+            const cellKey = `${store.id}|${u.id}|${ds}`;
+            const hasConflict = !allowDoubleShift && conflictCellKeys.has(cellKey);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            if (!c) {
+              btn.className = "tt-slot s-off";
+              btn.innerHTML = `<span class="tt-slot-name">Off</span>`;
+            } else {
+              shiftDays++;
+              shiftMins += shiftMinutesDuration(c);
+              const kind = c.type || "custom";
+              const title = kind === "morning" ? "Morning" : (kind === "afternoon" ? "Afternoon" : (kind === "full" ? "Full Day" : (c.coverStoreName ? `Cover · ${c.coverStoreName}` : "Custom")));
+              const timeStr = `${hhmm(c.start)}–${hhmm(c.end)}`;
+              btn.className = `tt-slot s-${kind}${hasConflict ? " tt-conflict" : ""}`;
+              btn.innerHTML = `<span class="tt-slot-name">${esc(title)}</span><span class="tt-slot-time">${esc(timeStr)}</span>${hasConflict ? `<span class="tt-conflict-tag">Overlap</span>` : ""}`;
+              if (hasConflict) btn.title = "Overlapping shift with another staff member in this shop";
+            }
+            btn.addEventListener("click", () => handleTimetableCellTap(store, u.id, ds));
+            td.appendChild(btn); tr.appendChild(td);
           });
+
+          const totalTd = document.createElement("td");
+          totalTd.className = "hours-total-col";
+          const hrsStr = shiftMins % 60 === 0 ? `${shiftMins / 60}h` : `${(shiftMins / 60).toFixed(1)}h`;
+          totalTd.textContent = shiftDays ? `${shiftDays}d · ${hrsStr}` : "0h";
+          tr.appendChild(totalTd);
           tbody.appendChild(tr);
         }
-        const sumTr = document.createElement("tr"), sl = document.createElement("td"); sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "📊 Day Status"; sumTr.appendChild(sl);
-        dates.forEach((d) => { const td = document.createElement("td"), ok = isDayCoveredStrict(store, toDateStr(d)); td.className = ok ? "cov-ok" : "cov-miss"; td.textContent = ok ? "✓ Covered" : "✗ Gap"; sumTr.appendChild(td); });
+
+        const sumTr = document.createElement("tr"), sl = document.createElement("td");
+        sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "Coverage"; sumTr.appendChild(sl);
+        dayResults.forEach(({ cov, overlapMsg }) => {
+          const td = document.createElement("td");
+          if (overlapMsg) {
+            td.className = "cov-overlap";
+            td.textContent = "⚠ Overlap";
+            td.title = overlapMsg;
+          } else {
+            td.className = cov.covered ? "cov-ok" : "cov-miss";
+            td.textContent = cov.label;
+          }
+          sumTr.appendChild(td);
+        });
+        const endSumTd = document.createElement("td");
+        endSumTd.className = "hours-total-col";
+        endSumTd.textContent = `${coveredCount}/7`;
+        sumTr.appendChild(endSumTd);
+
         tbody.appendChild(sumTr); table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
       }
     }
 
+    document.querySelectorAll("#ttPaintPills .paint-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.dataset.brush || "pick";
+        ttBrushMode = (ttBrushMode === chosen && chosen !== "pick") ? "pick" : chosen;
+        document.querySelectorAll("#ttPaintPills .paint-btn").forEach((b) => b.classList.toggle("active", b.dataset.brush === ttBrushMode));
+      });
+    });
+
     $("saveWeekBtn").addEventListener("click", async () => {
       if (!canManageTimetable() || !currentWeekStart) return;
-      hideBox("adminBanner"); $("saveWeekBtn").disabled = true; $("saveWeekBtn").textContent = isAdmin() ? "⏳ Saving..." : "⏳ Submitting...";
+      hideBox("adminBanner"); hideBox("ttBanner");
+      const rows = buildEditorRowsPayload();
+      if (!allowDoubleShift) {
+        const { firstConflict } = analyzeTimetableConflicts(rows);
+        if (firstConflict) {
+          showBox("ttBanner", firstConflict);
+          showBox("adminBanner", firstConflict);
+          toast("Cannot save: overlapping staff shifts in the same shop.", "err");
+          return;
+        }
+      }
+      $("saveWeekBtn").disabled = true;
+      $("saveWeekBtn").textContent = isAdmin() ? "Saving..." : "Submitting...";
       try {
-        const rows = buildEditorRowsPayload();
         if (isAdmin()) {
           await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
           if (window.location.protocol !== "file:") {
@@ -2500,22 +2895,76 @@
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
             body: JSON.stringify({ weekStart: currentWeekStart, isAmendment, rows })
           });
-          const body = await res.json().catch(() => null);
-          if (!res.ok) throw new Error(body?.error || "Failed to submit timetable for approval.");
+          const rawText = await res.text().catch(() => "");
+          let body = null;
+          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+          if (!res.ok) {
+            throw new Error(body?.error || `Failed to submit timetable for approval (HTTP ${res.status}).`);
+          }
           if (body?.proposal) timetableProposals[currentWeekStart] = body.proposal;
           setDirty(false);
           toast(isAmendment ? "Amendment submitted for Admin approval!" : "Timetable submitted for Admin approval!", "ok");
           await reloadAll(true);
         }
-      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      } catch (e) {
+        const msg = friendlyError(e);
+        showBox("ttBanner", msg);
+        showBox("adminBanner", msg);
+        toast(msg, "err");
+      }
       finally { $("saveWeekBtn").disabled = false; renderTimetableApprovalUI(); }
     });
 
+    async function switchEditorWeek(targetMondayStr) {
+      if (!targetMondayStr) return;
+      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) {
+        $("weekStartPicker").value = currentWeekStart;
+        return;
+      }
+      currentWeekStart = targetMondayStr;
+      $("weekStartPicker").value = currentWeekStart;
+      await loadWeekGrid(currentWeekStart);
+    }
+    $("prevWeekBtn").addEventListener("click", () => {
+      const d = parseLocalDate(currentWeekStart || toDateStr(getMondayOf(new Date())));
+      d.setDate(d.getDate() - 7);
+      switchEditorWeek(toDateStr(d));
+    });
+    $("nextWeekBtn").addEventListener("click", () => {
+      const d = parseLocalDate(currentWeekStart || toDateStr(getMondayOf(new Date())));
+      d.setDate(d.getDate() + 7);
+      switchEditorWeek(toDateStr(d));
+    });
+    $("copyPrevWeekBtn").addEventListener("click", async () => {
+      if (!canManageTimetable() || !currentWeekStart) return;
+      if (Object.keys(weekGrid).length > 0 && !confirm("Replace shifts currently on screen with last week's schedule?")) return;
+      const prevD = parseLocalDate(currentWeekStart);
+      prevD.setDate(prevD.getDate() - 7);
+      const prevMonday = toDateStr(prevD);
+      try {
+        const prevRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: prevMonday });
+        if (!Array.isArray(prevRows) || !prevRows.length) {
+          toast("No saved shifts found for previous week.", "err");
+          return;
+        }
+        const shifted = prevRows.map((r) => {
+          const d = parseLocalDate(r.shift_date);
+          d.setDate(d.getDate() + 7);
+          return { ...r, shift_date: toDateStr(d) };
+        });
+        applyWeekGrid(shifted);
+        setDirty(true);
+        renderTimetableGrid();
+        toast(`Copied ${shifted.length} shift${shifted.length === 1 ? "" : "s"} from previous week!`, "ok");
+      } catch (e) {
+        toast(friendlyError(e), "err");
+      }
+    });
     $("ttRefreshBtn").addEventListener("click", async () => { setDirty(false); await reloadAll(true); toast("Reloaded week"); });
     $("clearWeekBtn").addEventListener("click", () => { if (!confirm("Clear all shifts on screen for this week?")) return; weekGrid = {}; setDirty(true); renderTimetableGrid(); });
-    $("weekStartPicker").addEventListener("change", async () => { const v = $("weekStartPicker").value; if (!v) return; if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) { $("weekStartPicker").value = currentWeekStart; return; } currentWeekStart = toDateStr(getMondayOf(parseLocalDate(v))); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
-    $("comingMondayBtn").addEventListener("click", async () => { if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return; currentWeekStart = toDateStr(getNextMonday(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
-    $("thisMondayBtn").addEventListener("click", async () => { if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return; currentWeekStart = toDateStr(getMondayOf(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
+    $("weekStartPicker").addEventListener("change", () => { const v = $("weekStartPicker").value; if (v) switchEditorWeek(toDateStr(getMondayOf(parseLocalDate(v)))); });
+    $("comingMondayBtn").addEventListener("click", () => switchEditorWeek(toDateStr(getNextMonday(new Date()))));
+    $("thisMondayBtn").addEventListener("click", () => switchEditorWeek(toDateStr(getMondayOf(new Date()))));
 
     // Modals
     function openRosterModal(sid) {
@@ -2560,19 +3009,75 @@
       finally { $("saveElectAdminsBtn").disabled = false; }
     });
 
-    async function toggleStoreFlexible(sid) {
-      const st = stores.find((s) => s.id === sid); if (!st) return;
-      try { await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: sid, p_staff_ids: st.staff_ids || [], p_flexible: !st.flexible_mode }); st.flexible_mode = !st.flexible_mode; toast(`Flexible mode ${st.flexible_mode ? "ON" : "OFF"}`, "ok"); renderTimetableGrid(); }
-      catch (e) { showBox("adminBanner", friendlyError(e)); }
+    function checkModalCandidateOverlap() {
+      const box = $("shiftModalConflict");
+      if (!box) return;
+      if (!pendingCustomCell || allowDoubleShift) {
+        box.classList.add("hidden"); box.textContent = "";
+        return;
+      }
+      const { store, uid, ds } = pendingCustomCell;
+      const cid = $("customStoreSelect").value;
+      const cst = cid ? stores.find((s) => s.id === cid) : null;
+      const effSid = cst ? cst.id : store.id;
+      const effName = cst ? cst.name : store.name;
+      const start = $("customStartTime").value, end = $("customEndTime").value;
+      if (!start || !end) { box.classList.add("hidden"); return; }
+      const sMin = toMins(start); let eMin = toMins(end);
+      if (eMin <= sMin) eMin += 1440;
+      const rows = buildEditorRowsPayload().filter((r) => !(r.store_id === store.id && r.user_id === uid && r.shift_date === ds));
+      const conflict = rows.find((r) => {
+        const rSid = (r.cover_store_id || "").trim() || r.store_id;
+        if (rSid !== effSid || r.shift_date !== ds) return false;
+        const rs = toMins(r.start_time); let re = toMins(r.end_time);
+        if (re <= rs) re += 1440;
+        return sMin < re && rs < eMin;
+      });
+      if (conflict) {
+        box.classList.remove("hidden");
+        box.textContent = `Overlap in ${effName}: ${staffNameById(conflict.user_id)} already works ${hhmm(conflict.start_time)}–${hhmm(conflict.end_time)} on this day.`;
+      } else {
+        box.classList.add("hidden"); box.textContent = "";
+      }
     }
     function openCustomShiftModal(store, uid, ds, existing) {
       pendingCustomCell = { store, uid, ds };
+      const t = storeTimes(store);
+      const dObj = parseLocalDate(ds);
+      const dLabel = isNaN(dObj.getTime()) ? ds : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      $("shiftModalTitle").textContent = `Assign Shift — ${staffNameById(uid)}`;
+      $("shiftModalMeta").textContent = `${store.name} · ${dLabel}`;
+      $("presetMorningTime").textContent = t.morning;
+      $("presetAfternoonTime").textContent = t.afternoon;
+      $("presetFullTime").textContent = t.full;
       $("customStoreSelect").value = existing?.coverStoreId || "";
-      $("customStartTime").value = existing?.start || storeTimes(store).open;
-      $("customEndTime").value = existing?.end || storeTimes(store).close;
+      $("customStartTime").value = existing?.start || t.open;
+      $("customEndTime").value = existing?.end || t.close;
+      checkModalCandidateOverlap();
       $("customShiftModal").classList.remove("hidden");
     }
-    $("customStoreSelect").addEventListener("change", (e) => { const st = stores.find((s) => s.id === e.target.value); if (st) { const t = storeTimes(st); $("customStartTime").value = t.open; $("customEndTime").value = t.close; } });
+    function applyModalPreset(kind) {
+      if (!pendingCustomCell) return;
+      const { store, uid, ds } = pendingCustomCell;
+      const t = storeTimes(store);
+      if (kind === "off") setCellValue(store, uid, ds, null);
+      else if (kind === "morning") setCellValue(store, uid, ds, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
+      else if (kind === "afternoon") setCellValue(store, uid, ds, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
+      else if (kind === "full") setCellValue(store, uid, ds, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
+      $("customShiftModal").classList.add("hidden");
+      pendingCustomCell = null;
+    }
+    $("presetMorningBtn").addEventListener("click", () => applyModalPreset("morning"));
+    $("presetAfternoonBtn").addEventListener("click", () => applyModalPreset("afternoon"));
+    $("presetFullBtn").addEventListener("click", () => applyModalPreset("full"));
+    $("presetOffBtn").addEventListener("click", () => applyModalPreset("off"));
+    $("customStoreSelect").addEventListener("change", (e) => {
+      const st = stores.find((s) => s.id === e.target.value);
+      if (st) { const t = storeTimes(st); $("customStartTime").value = t.open; $("customEndTime").value = t.close; }
+      checkModalCandidateOverlap();
+    });
+    $("customStartTime").addEventListener("input", checkModalCandidateOverlap);
+    $("customEndTime").addEventListener("input", checkModalCandidateOverlap);
     $("confirmCustomBtn").addEventListener("click", () => {
       if (!pendingCustomCell) return; const start = $("customStartTime").value, end = $("customEndTime").value;
       if (!start || !end) { toast("Enter both times", "err"); return; }
@@ -2659,7 +3164,7 @@
         const editingId = $("editStoreId").value || null;
         const editingStore = editingId ? stores.find((x) => x.id === editingId) : null;
         const isPrimary = (editingId && stores[0]?.id === editingId) || (!editingId && stores.length === 0);
-        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn, editingStore?.address) : stripRuleTag(pickedAddress || "");
+        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn, editingStore?.address, allowDoubleShift) : stripRuleTag(pickedAddress || "");
         await rpc("db_save_store", { p_token: sessionToken, p_store_id: editingId, p: { name, address: addrToSave, lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
         toast(editingId ? "Store updated!" : "Store saved!", "ok"); clearStoreForm(); await reloadAll(true);
       } catch (err) { showBox("adminBanner", friendlyError(err)); } finally { $("saveStoreBtn").disabled = false; }
