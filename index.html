@@ -886,13 +886,78 @@
     // =========================================================================
     // ALLOW / BLOCK UNSCHEDULED CLOCK IN SYNC (Supabase + Server + LocalStorage)
     // =========================================================================
-    function stripRuleTag(addr) {
-      return String(addr || "").replace(/\s*\[UNSCHED:(ALLOW|BLOCK)\]\s*/g, "").trim();
+    function extractDevLockTag(addr) {
+      const m = String(addr || "").match(/\[DEVLOCK:([^\]]*)\]/i);
+      return m ? `[DEVLOCK:${m[1]}]` : "";
     }
-    function withRuleTag(addr, allow) {
+    function readCloudLocksFromStores(storeList) {
+      const out = new Set();
+      for (const s of (storeList || [])) {
+        const m = String(s.address || "").match(/\[DEVLOCK:([^\]]*)\]/i);
+        if (m && m[1]) {
+          for (const e of m[1].split("|")) {
+            const clean = e.trim().toLowerCase();
+            if (clean) out.add(clean);
+          }
+        }
+      }
+      return out;
+    }
+    function stripRuleTag(addr) {
+      return String(addr || "")
+        .replace(/\s*\[UNSCHED:(ALLOW|BLOCK)\]\s*/gi, " ")
+        .replace(/\s*\[DEVLOCK:[^\]]*\]\s*/gi, " ")
+        .trim();
+    }
+    function withRuleTag(addr, allow, preserveSourceAddr = addr) {
       const clean = stripRuleTag(addr);
       const tag = allow ? "[UNSCHED:ALLOW]" : "[UNSCHED:BLOCK]";
-      return clean ? `${clean} ${tag}` : tag;
+      const devTag = extractDevLockTag(preserveSourceAddr);
+      return [clean, tag, devTag].filter(Boolean).join(" ");
+    }
+    function isClientDeviceMismatch(msg) {
+      if (!msg) return false;
+      if (/(invalid.*password|wrong.*password|invalid login|email.*not found|user not found)/i.test(msg)) return false;
+      return /(device|phone|another|linked|bound|mismatch|locked)/i.test(msg);
+    }
+    function isMissingRpcError(err) {
+      const code = String(err?.code || "");
+      const msg = String(err?.message || "");
+      return code === "PGRST202" || /Could not find the function/i.test(msg);
+    }
+    async function flagAppUserDeviceLockClient(email, password, deviceId, deviceInfo) {
+      try {
+        await rpc("db_flag_device_lock", {
+          p_email: email,
+          p_password: password,
+          p_device_id: deviceId,
+          p_device_info: deviceInfo,
+          p_force: false
+        });
+      } catch (err) {
+        if (isMissingRpcError(err)) {
+          await updateCloudDeviceLockClient(email, true);
+        }
+      }
+    }
+    async function updateCloudDeviceLockClient(email, locked) {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      if (!cleanEmail) return;
+      try {
+        const { data: rows } = await sb.from("stores").select("id,address").order("created_at", { ascending: true }).limit(5);
+        if (!rows || !rows.length) return;
+        const curr = new Set();
+        for (const r of rows) {
+          for (const e of readCloudLocksFromStores([r])) curr.add(e);
+        }
+        if (locked) curr.add(cleanEmail);
+        else curr.delete(cleanEmail);
+        const primary = rows[0];
+        const base = String(primary.address || "").replace(/\s*\[DEVLOCK:[^\]]*\]\s*/gi, " ").trim();
+        const tag = curr.size ? `[DEVLOCK:${[...curr].join("|")}]` : "";
+        const nextAddr = [base, tag].filter(Boolean).join(" ");
+        await sb.from("stores").update({ address: nextAddr }).eq("id", primary.id);
+      } catch {}
     }
     function syncRuleUI() {
       const bar = $("unscheduledRuleBar"), cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
@@ -1218,27 +1283,40 @@
     }
 
     async function captureDeviceOnceIfNeeded(token = sessionToken, user = currentUser) {
-      if (window.location.protocol === "file:" || !token || !user?.id || user.role === "admin") return true;
+      if (!token || !user?.id || user.role === "admin") return true;
       const myDevId = getDeviceId();
+      const myDevInfo = getDeviceInfo();
       const existing = serverDeviceCaptures[user.id];
-      if (existing && !existing.locked && existing.deviceId && existing.deviceId === myDevId && existing.email) {
+      if (existing && !existing.locked && existing.deviceId && existing.deviceId === myDevId && existing.email && user.device_bound) {
         return true;
       }
+      if (window.location.protocol !== "file:") {
+        try {
+          const res = await fetch("/api/device-captures", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ deviceId: myDevId, deviceInfo: myDevInfo })
+          });
+          const body = await res.json().catch(() => null);
+          if (res.status === 403 && body?.locked) {
+            if (token) rpc("db_logout", { p_token: token }).catch(() => {});
+            forceLogout();
+            showBox("authMsg", body.error || "Another device was detected. Your account is locked until an Admin unlocks your device.");
+            return false;
+          }
+          if (res.ok && body?.capture) {
+            serverDeviceCaptures[user.id] = body.capture;
+            return true;
+          }
+        } catch {}
+      }
       try {
-        const res = await fetch("/api/device-captures", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ deviceId: myDevId, deviceInfo: getDeviceInfo() })
-        });
-        const body = await res.json().catch(() => null);
-        if (res.status === 403 && body?.locked) {
+        const syncRes = await rpc("db_sync_device_on_session", { p_token: token, p_device_id: myDevId, p_device_info: myDevInfo });
+        if (syncRes?.locked) {
           if (token) rpc("db_logout", { p_token: token }).catch(() => {});
           forceLogout();
-          showBox("authMsg", body.error || "Another device was detected. Your account is locked until an Admin unlocks your device.");
+          showBox("authMsg", "Another device was detected. Your account is locked until an Admin unlocks your device.");
           return false;
-        }
-        if (res.ok && body?.capture) {
-          serverDeviceCaptures[user.id] = body.capture;
         }
       } catch {}
       return true;
@@ -1275,7 +1353,12 @@
             loginRes = null;
           }
           if (!loginRes || loginRes.status === 404 || loginRes.status === 405 || !loginBody) {
-            res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+            try {
+              res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+            } catch (dbErr) {
+              if (isClientDeviceMismatch(dbErr?.message || "")) await flagAppUserDeviceLockClient(email, password, deviceId, deviceInfo);
+              throw dbErr;
+            }
           } else if (!loginRes.ok) {
             const err = new Error(loginBody?.error || loginBody?.message || "Sign in failed.");
             err.code = loginBody?.code;
@@ -1284,7 +1367,12 @@
             res = loginBody;
           }
         } else {
-          res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+          try {
+            res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+          } catch (dbErr) {
+            if (isClientDeviceMismatch(dbErr?.message || "")) await flagAppUserDeviceLockClient(email, password, deviceId, deviceInfo);
+            throw dbErr;
+          }
         }
         if (res?.token && res?.user?.id) {
           const devOk = await captureDeviceOnceIfNeeded(res.token, res.user);
@@ -1383,24 +1471,47 @@
         allRecords = res.all_records || []; team = res.team || [];
 
         await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks(), loadServerDeviceCaptures()]);
-        const devOk = await captureDeviceOnceIfNeeded(sessionToken, currentUser);
-        if (!devOk) return;
-        if (isAdmin() && team.length && window.location.protocol !== "file:") {
+        if (currentUser?.role !== "admin") {
           try {
-            const syncRes = await fetch("/api/device-captures/sync-team", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-              body: JSON.stringify({
-                users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
-              })
-            });
-            if (syncRes.ok) {
-              const syncBody = await syncRes.json().catch(() => null);
-              if (syncBody?.captures && typeof syncBody.captures === "object") {
-                serverDeviceCaptures = syncBody.captures;
-              }
+            const lockedInDb = await rpc("db_is_user_device_locked", { p_token: sessionToken });
+            if (lockedInDb === true) {
+              rpc("db_logout", { p_token: sessionToken }).catch(() => {});
+              forceLogout();
+              showBox("authMsg", "Your account device is locked. Please ask an Admin to unlock your device.");
+              return;
             }
           } catch {}
+        }
+        const devOk = await captureDeviceOnceIfNeeded(sessionToken, currentUser);
+        if (!devOk) return;
+        if (isAdmin() && team.length) {
+          try {
+            const dbLocks = await rpc("db_get_device_locks", { p_token: sessionToken });
+            if (Array.isArray(dbLocks)) {
+              const lockMap = new Map(dbLocks.map((r) => [r.id, r]));
+              team = team.map((u) => {
+                const row = lockMap.get(u.id);
+                return row ? { ...u, device_locked: Boolean(row.device_locked), locked_device_id: row.locked_device_id || null, locked_device_info: row.locked_device_info || null, device_bound: row.device_bound ?? u.device_bound, device_id: row.device_id || u.device_id, device_info: row.device_info || u.device_info } : u;
+              });
+            }
+          } catch {}
+          if (window.location.protocol !== "file:") {
+            try {
+              const syncRes = await fetch("/api/device-captures/sync-team", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+                body: JSON.stringify({
+                  users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
+                })
+              });
+              if (syncRes.ok) {
+                const syncBody = await syncRes.json().catch(() => null);
+                if (syncBody?.captures && typeof syncBody.captures === "object") {
+                  serverDeviceCaptures = syncBody.captures;
+                }
+              }
+            } catch {}
+          }
         }
         await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
 
@@ -2261,8 +2372,9 @@
       $("saveStoreBtn").disabled = true;
       try {
         const editingId = $("editStoreId").value || null;
+        const editingStore = editingId ? stores.find((x) => x.id === editingId) : null;
         const isPrimary = (editingId && stores[0]?.id === editingId) || (!editingId && stores.length === 0);
-        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn) : stripRuleTag(pickedAddress || "");
+        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn, editingStore?.address) : stripRuleTag(pickedAddress || "");
         await rpc("db_save_store", { p_token: sessionToken, p_store_id: editingId, p: { name, address: addrToSave, lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
         toast(editingId ? "Store updated!" : "Store saved!", "ok"); clearStoreForm(); await reloadAll(true);
       } catch (err) { showBox("adminBanner", friendlyError(err)); } finally { $("saveStoreBtn").disabled = false; }
@@ -2297,20 +2409,22 @@
       if (!team.length) { $("teamList").innerHTML = ""; $("teamEmpty").classList.remove("hidden"); return; }
       $("teamEmpty").classList.add("hidden");
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
+      const cloudLocks = readCloudLocksFromStores(stores);
       $("teamList").innerHTML = team.map((u) => {
         const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
         const pos = resolveEmployeeForUser(u.id, u.full_name, u.email);
         const posPill = pos ? `<span class="pill store">POS: ${esc(pos.name)} (#${pos.id})</span>` : `<span class="pill off">POS: Unlinked</span>`;
         const emailKey = (u.email || "").trim().toLowerCase();
         const cap = serverDeviceCaptures[u.id] || (emailKey ? serverDeviceCaptures[`pending:${emailKey}`] : null);
-        const isLocked = u.role !== "admin" && Boolean(cap?.locked);
+        const isLocked = u.role !== "admin" && Boolean(u.device_locked || cap?.locked || (emailKey && cloudLocks.has(emailKey)));
         const hasDevice = Boolean(u.device_bound || cap?.deviceId);
         const devLabel = cap?.deviceInfo || u.device_info || "Phone bound";
+        const attemptedDev = u.locked_device_info || cap?.lockedDeviceInfo;
         const lockPill = isLocked ? `<span class="pill late">🔒 Locked</span>` : "";
         const phoneLine = u.role === "admin"
           ? "🔓 Multi-device (Admin)"
           : (isLocked
-            ? `🔒 Device locked${cap?.lockedDeviceInfo ? ` · Attempted: ${esc(cap.lockedDeviceInfo)}` : ""}${hasDevice ? ` · Bound: ${esc(devLabel)}` : ""}`
+            ? `🔒 Device locked${attemptedDev ? ` · Attempted: ${esc(attemptedDev)}` : ""}${hasDevice ? ` · Bound: ${esc(devLabel)}` : ""}`
             : (hasDevice ? `📱 ${esc(devLabel)} · Auto-bound` : "📱 Auto-binds on next sign-in"));
         return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${lockPill}${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${!pos ? `<button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">Link POS</button>` : ""}${u.role !== "admin" && isLocked ? `<button type="button" class="btn btn-amber btn-sm" onclick="unlockUserDevice('${esc(u.id)}')">Unlock Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
@@ -2365,14 +2479,27 @@
     window.unlockUserDevice = async (id) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(`Unlock device for ${u.full_name}? Their lock will be cleared and their next sign-in will automatically bind their phone.`)) return;
       try {
-        if (u.device_bound) await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id });
+        let unlockedInDb = false;
+        try {
+          await rpc("db_unlock_user_device", { p_token: sessionToken, p_target_id: id });
+          unlockedInDb = true;
+        } catch (err) {
+          if (!isMissingRpcError(err)) throw err;
+        }
+        if (!unlockedInDb && u.device_bound) {
+          await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id });
+        }
         if (window.location.protocol !== "file:") {
           const qs = u.email ? `?email=${encodeURIComponent(u.email)}` : "";
           const res = await fetch(`/api/device-captures/${encodeURIComponent(id)}${qs}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${sessionToken}` }
-          });
-          if (!res.ok) throw new Error("Unable to unlock device.");
+          }).catch(() => null);
+          if (!res || !res.ok) {
+            if (u.email) await updateCloudDeviceLockClient(u.email, false);
+          }
+        } else if (u.email) {
+          await updateCloudDeviceLockClient(u.email, false);
         }
         delete serverDeviceCaptures[id];
         if (u.email) delete serverDeviceCaptures[`pending:${u.email.trim().toLowerCase()}`];
