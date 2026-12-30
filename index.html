@@ -51,6 +51,7 @@
     .auth-toggle { display: grid; grid-template-columns: 1fr 1fr; background: #f3f1ec; border-radius: 12px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--line); }
     .auth-toggle-btn { background: transparent; color: var(--muted); padding: 9px 12px; border-radius: 9px; font-size: .85rem; font-weight: 700; border: none; cursor: pointer; }
     .auth-toggle-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(24,24,27,.08); }
+    .device-note { font-size: .77rem; color: var(--muted); background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; margin-top: 12px; line-height: 1.4; }
 
     /* TOPBAR */
     .topbar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
@@ -125,6 +126,7 @@
     .btn-green-soft { background: var(--green-soft); color: var(--green-text); border-color: var(--green-line); }
     .btn-blue { background: var(--blue-soft); color: var(--blue-text); border-color: var(--blue-line); }
     .btn-blue.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .btn-amber { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber-line); }
     .btn-red { background: #fff; color: var(--red-text); border-color: var(--red-line); }
     .btn-pdf { background: #dc2626; color: #fff; border-color: #dc2626; }
     .btn-sm { padding: 6px 11px; font-size: .76rem; }
@@ -274,20 +276,20 @@
           <div class="aside-monogram">UL</div>
           <div class="aside-title serif-brand">UL PERFUMERIE</div>
           <div class="aside-sub">Smart Attendance</div>
-          <p class="aside-copy">Daily attendance made effortless with store GPS verification, strict-coverage weekly timetables, and clear on-time tracking across every boutique.</p>
+          <p class="aside-copy">Daily attendance with GPS store range check, 1-phone anti-fraud lock, strict-coverage timetables, and clear on-time tracking.</p>
         </div>
         <div class="aside-features">
+          <div class="aside-feature">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            2-Way Phone Lock (Prevents Buddy Clock-In)
+          </div>
           <div class="aside-feature">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
             Multi-Store GPS &amp; Range Verification
           </div>
           <div class="aside-feature">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            Strict-Coverage Weekly Timetable &amp; PDF Export
-          </div>
-          <div class="aside-feature">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
-            Instant Database Login · No Email Delays
+            Weekly Timetable, Late Highlight &amp; PDF Export
           </div>
         </div>
       </aside>
@@ -328,6 +330,7 @@
           <button type="submit" id="authSubmit" class="btn btn-dark btn-full" style="margin-top:6px;">Sign In</button>
         </form>
 
+        <div id="deviceNote" class="device-note">🔒 <strong>1-Phone Security:</strong> Each staff account is linked to their own phone to stop others from clocking in on their behalf.</div>
         <div id="authMsg" class="msg err hidden"></div>
       </div>
     </div>
@@ -572,7 +575,7 @@
         <div id="adminTabTeam" class="hidden narrow">
           <div class="card">
             <div class="section-head">
-              <div><h2>Your Team</h2><p>All registered users from your database (`app_users`). Unlock Timetable, make Admins, or remove accounts.</p></div>
+              <div><h2>Your Team</h2><p>View each staff's linked phone, reset their device if they buy a new phone, unlock Timetable, or manage roles.</p></div>
               <button type="button" id="teamRefreshBtn" class="btn btn-sm">Refresh</button>
             </div>
             <div id="teamList" class="item-list"></div>
@@ -614,15 +617,50 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONNECTION (100% Database RPC — NO Supabase Auth!)
+    // SUPABASE CONNECTION (Database Users + 2-Way Phone Device Lock)
     // =========================================================================
     const SUPABASE_URL = "https://zhtfjvqmxbzeuukcinky.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable__pnqMq2EqdelKoPdT4ELqw_Ds2u8HkI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const TOKEN_KEY = "ul_perfumerie_session_token";
+    const DEVICE_KEY = "ul_perfumerie_device_id";
 
     const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
     const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    // Device Identifier & Phone Info
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id || id.length < 16) {
+        if (window.crypto?.randomUUID) {
+          id = crypto.randomUUID() + "-" + crypto.randomUUID().slice(0, 8);
+        } else {
+          id = "dev-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        }
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    }
+
+    function getDeviceInfo() {
+      const ua = navigator.userAgent || "";
+      let os = "Device";
+      if (/iPhone/i.test(ua)) os = "iPhone (iOS)";
+      else if (/iPad/i.test(ua)) os = "iPad (iPadOS)";
+      else if (/Android/i.test(ua)) {
+        const m = ua.match(/;\s*([^;)]+)\s+Build\//i);
+        os = m ? `Android (${m[1].trim()})` : "Android";
+      } else if (/Windows/i.test(ua)) os = "Windows PC";
+      else if (/Macintosh|Mac OS/i.test(ua)) os = "Mac";
+
+      let browser = "Browser";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/CriOS|Chrome/i.test(ua) && !/OPR/i.test(ua)) browser = "Chrome";
+      else if (/FxiOS|Firefox/i.test(ua)) browser = "Firefox";
+      else if (/Safari/i.test(ua) && !/Chrome|CriOS/i.test(ua)) browser = "Safari";
+
+      return `${os} · ${browser} · ${window.screen?.width || 0}×${window.screen?.height || 0}`;
+    }
 
     // State
     let authMode = "signin";
@@ -650,7 +688,7 @@
     function hideBox(id) { $(id).classList.add("hidden"); $(id).textContent = ""; }
     function friendlyError(err) {
       const m = err?.message || "";
-      if (err?.code === "PGRST202" || err?.code === "42883") return "Please run the Step 1 SQL script in Supabase SQL Editor first.";
+      if (err?.code === "PGRST202" || err?.code === "42883") return "Please run the Step 1 SQL update in Supabase SQL Editor first.";
       return m || "Something went wrong. Please try again.";
     }
     function isAdmin() { return currentUser?.role === "admin"; }
@@ -709,15 +747,15 @@
     }
 
     // =========================================================================
-    // AUTH (DATABASE TABLE: public.app_users)
+    // AUTH (WITH DEVICE ID & PHONE INFO)
     // =========================================================================
     function setAuthMode(mode) {
       authMode = mode; const up = mode === "signup"; hideBox("authMsg");
       $("modeSignIn").classList.toggle("active", !up); $("modeSignUp").classList.toggle("active", up);
       $("nameGroup").classList.toggle("hidden", !up); $("authName").required = up;
       $("authHeading").textContent = up ? "Create staff account" : "Welcome back";
-      $("authSubtitle").textContent = up ? "Register straight into the database — instant access, no email needed." : "Sign in with your work email and password to record your shift.";
-      $("authSubmit").textContent = up ? "Create Account" : "Sign In";
+      $("authSubtitle").textContent = up ? "Register on YOUR OWN phone — it will be linked to your account." : "Sign in with your work email and password to record your shift.";
+      $("authSubmit").textContent = up ? "Create Account & Link Phone" : "Sign In";
       $("authPassword").autocomplete = up ? "new-password" : "current-password";
     }
     $("modeSignIn").addEventListener("click", () => setAuthMode("signin"));
@@ -734,8 +772,7 @@
       dashWeekStart = toDateStr(getMondayOf(new Date()));
       currentWeekStart = dashWeekStart;
       $("weekStartPicker").value = currentWeekStart;
-      applyHeader();
-      updateClock();
+      applyHeader(); updateClock();
       if (!tickTimer) tickTimer = setInterval(updateClock, 1000);
       reloadAll();
     }
@@ -762,15 +799,16 @@
     $("authForm").addEventListener("submit", async (e) => {
       e.preventDefault(); hideBox("authMsg");
       const name = $("authName").value.trim(), email = $("authEmail").value.trim(), password = $("authPassword").value;
+      const deviceId = getDeviceId(), deviceInfo = getDeviceInfo();
       $("authSubmit").disabled = true; $("authSubmit").textContent = authMode === "signup" ? "Creating..." : "Signing in...";
       try {
         const res = authMode === "signup"
-          ? await rpc("db_register", { p_name: name, p_email: email, p_password: password })
-          : await rpc("db_login", { p_email: email, p_password: password });
-        toast(authMode === "signup" ? "Account created!" : "Welcome back!", "ok");
+          ? await rpc("db_register", { p_name: name, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo })
+          : await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+        toast(authMode === "signup" ? "Account created & phone linked!" : "Welcome back!", "ok");
         enterApp(res.token, res.user);
       } catch (err) { showBox("authMsg", friendlyError(err)); }
-      finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account" : "Sign In"; }
+      finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account & Link Phone" : "Sign In"; }
     });
 
     $("signOutBtn").addEventListener("click", async () => {
@@ -778,13 +816,10 @@
       forceLogout();
     });
 
-    // Auto-restore session on refresh
     window.addEventListener("load", async () => {
       if (!sessionToken) return;
-      try {
-        const user = await rpc("db_me", { p_token: sessionToken });
-        enterApp(sessionToken, user);
-      } catch { forceLogout(); }
+      try { enterApp(sessionToken, await rpc("db_me", { p_token: sessionToken })); }
+      catch { forceLogout(); }
     });
 
     // =========================================================================
@@ -796,8 +831,7 @@
       $("navAdmin").classList.toggle("active", tab === "admin");
 
       if (tab === "clock") {
-        $("clockView").classList.remove("hidden"); $("adminView").classList.add("hidden");
-        renderDashboardTimetables();
+        $("clockView").classList.remove("hidden"); $("adminView").classList.add("hidden"); renderDashboardTimetables();
       } else if (tab === "timetable" && canManageTimetable() && !isAdmin()) {
         $("clockView").classList.add("hidden"); $("adminView").classList.remove("hidden");
         $("adminSubTabs").classList.add("hidden");
@@ -848,33 +882,19 @@
     async function reloadAll(silent = false) {
       if (!sessionToken) return;
       try {
-        const res = await rpc("db_load_all", {
-          p_token: sessionToken,
-          p_dash_week: dashWeekStart,
-          p_edit_week: currentWeekStart
-        });
-        currentUser = res.user;
-        stores = res.stores || [];
-        myRecords = res.my_records || [];
-        mySchedules = res.my_schedules || [];
-        dashWeekRows = res.dash_week_rows || [];
-        allRecords = res.all_records || [];
-        team = res.team || [];
+        const res = await rpc("db_load_all", { p_token: sessionToken, p_dash_week: dashWeekStart, p_edit_week: currentWeekStart });
+        currentUser = res.user; stores = res.stores || []; myRecords = res.my_records || [];
+        mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
+        allRecords = res.all_records || []; team = res.team || [];
         if (canManageTimetable() && !weekDirty) applyWeekGrid(res.week_grid_rows || []);
-
-        applyHeader();
-        fillStoreSelects(); fillStaffSelects();
-        showLocStatus(lastLoc);
+        applyHeader(); fillStoreSelects(); fillStaffSelects(); showLocStatus(lastLoc);
         renderMyView(); renderDashboardTimetables(); renderStores();
         if (isAdmin()) { renderOverview(); renderTeam(); }
         if (canManageTimetable()) renderTimetableGrid();
-
         if (!silent && navigator.permissions?.query) {
           try { const perm = await navigator.permissions.query({ name: "geolocation" }); if (perm.state === "granted") showLocStatus(await getGPS(false)); } catch {}
         }
-      } catch (err) {
-        if (sessionToken) showBox("clockError", friendlyError(err));
-      }
+      } catch (err) { if (sessionToken) showBox("clockError", friendlyError(err)); }
     }
 
     document.querySelectorAll(".dash-week-btn").forEach((btn) => {
@@ -882,20 +902,15 @@
         dashWhich = btn.dataset.which;
         document.querySelectorAll(".dash-week-btn").forEach((b) => b.classList.toggle("active", b.dataset.which === dashWhich));
         dashWeekStart = dashWhich === "next" ? toDateStr(getNextMonday(new Date())) : toDateStr(getMondayOf(new Date()));
-        try {
-          dashWeekRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }) || [];
-          renderDashboardTimetables();
-        } catch (e) { toast(friendlyError(e), "err"); }
+        try { dashWeekRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }) || []; renderDashboardTimetables(); }
+        catch (e) { toast(friendlyError(e), "err"); }
       });
     });
 
     async function loadWeekGrid(mondayStr) {
       if (!canManageTimetable()) return;
-      try {
-        const rows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr });
-        applyWeekGrid(rows || []);
-        renderTimetableGrid();
-      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      try { applyWeekGrid(await rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr }) || []); renderTimetableGrid(); }
+      catch (e) { showBox("adminBanner", friendlyError(e)); }
     }
 
     // =========================================================================
@@ -955,18 +970,15 @@
       $("clockBtn").disabled = true; $("clockBtn").textContent = "Checking your location...";
       try {
         await reloadAll(true);
-        const open = myOpenShift();
-        const loc = await getGPS(true);
+        const open = myOpenShift(), loc = await getGPS(true);
         showLocStatus(loc);
-        const prox = checkStores(loc.lat, loc.lng);
-        const now = new Date();
+        const prox = checkStores(loc.lat, loc.lng), now = new Date();
 
         if (!open) {
           if (prox.hasStores && !prox.inside) throw new Error(`Please move closer to ${prox.nearest.name}. You are ${fmtDist(prox.nearest.distance)} away (must be within ${prox.nearest.radius_m} m).`);
           const slot = getMyTodaySlot(now);
           let effectiveIn = now, inAdjusted = false, isLate = false, lateMinutes = 0;
           let schedStart = null, schedEnd = null, schedStore = null, schedId = null;
-
           if (slot) {
             const w = buildScheduledWindow(slot, now);
             schedStart = w.startDt.toISOString(); schedEnd = w.endDt.toISOString();
@@ -978,7 +990,6 @@
               if (dm > (Number(slot.grace_minutes) || 0)) { isLate = true; lateMinutes = dm; }
             }
           }
-
           const st = prox.inside;
           $("clockBtn").textContent = "Clocking you in...";
           await rpc("db_clock_in", {
@@ -988,8 +999,7 @@
               clock_in_lat: loc.lat, clock_in_lng: loc.lng, clock_in_accuracy: loc.accuracy, clock_in_address: loc.address,
               store_id: st?.id || "", store_name: st?.name || null, clock_in_distance_m: st?.distance ?? null,
               schedule_id: schedId || "", scheduled_start: schedStart || "", scheduled_end: schedEnd || "",
-              scheduled_store_name: schedStore, is_late: isLate, late_minutes: lateMinutes,
-              note: $("shiftNote").value.trim()
+              scheduled_store_name: schedStore, is_late: isLate, late_minutes: lateMinutes, note: $("shiftNote").value.trim()
             }
           });
           if (isLate) toast(`Clocked in LATE (${lateMinutes}m late)`, "err");
@@ -1012,13 +1022,11 @@
             p: {
               clock_out: effectiveOut.toISOString(), raw_clock_out: now.toISOString(), clock_out_adjusted: adjusted,
               clock_out_lat: loc.lat, clock_out_lng: loc.lng, clock_out_accuracy: loc.accuracy, clock_out_address: loc.address,
-              clock_out_store_name: near?.name || null, clock_out_distance_m: near?.distance ?? null,
-              note: finalNote
+              clock_out_store_name: near?.name || null, clock_out_distance_m: near?.distance ?? null, note: finalNote
             }
           });
           toast(adjusted ? `Clocked out! Adjusted to ${fmtTime(effectiveOut.toISOString())} per timetable.` : "Shift saved!", "ok");
         }
-
         $("shiftNote").value = ""; $("noteWrap").classList.add("hidden"); $("toggleNoteBtn").textContent = "+ Add a note (optional)";
         await reloadAll(true);
       } catch (e) { showBox("clockError", friendlyError(e)); }
@@ -1077,15 +1085,7 @@
       const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", r.clock_out_adjusted && r.raw_clock_out ? `Actual out: ${fmtTime(r.raw_clock_out)}` : ""].filter(Boolean).join(" · ");
       const sched = r.scheduled_start && r.scheduled_end ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(r.scheduled_end)}` : "";
       const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
-      return `
-        <div class="${rowCls}">
-          <div class="shift-left">
-            <div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}</div>
-            <div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div>
-          </div>
-          <div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div>
-        </div>
-      `;
+      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div></div>`;
     }
 
     function renderMyView() {
@@ -1094,33 +1094,23 @@
       $("myEmpty").classList.add("hidden");
       $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
     }
-
     $("refreshMyBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
 
-    // =========================================================================
-    // DASHBOARD READ-ONLY TIMETABLE
-    // =========================================================================
+    // DASHBOARD TIMETABLE
     function strictCovFromRows(store, dateStr, rows, rosterIds) {
       if (!rosterIds.length) return false;
-      const t = storeTimes(store);
-      const ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
+      const t = storeTimes(store), ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
       if (me <= ms || ae <= as) return false;
       const mc = new Set(), ac = new Set(); let full = false;
       for (const r of rows) {
-        if (r.store_id !== store.id || r.shift_date !== dateStr) continue;
-        if (r.cover_store_id && r.cover_store_id !== store.id) continue;
+        if (r.store_id !== store.id || r.shift_date !== dateStr || (r.cover_store_id && r.cover_store_id !== store.id)) continue;
         if (r.shift_type === "morning") for (let m = ms; m < me; m++) mc.add(m);
         else if (r.shift_type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
         else if (r.shift_type === "full") full = true;
-        else if (r.start_time && r.end_time) {
-          const cs = toMins(r.start_time), ce = toMins(r.end_time);
-          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
-          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
-        }
+        else if (r.start_time && r.end_time) { const cs = toMins(r.start_time), ce = toMins(r.end_time); for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m); for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m); }
       }
       return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
     }
-
     function shiftBadgeHTML(r) {
       if (!r) return `<span class="tt-chip off">Off</span>`;
       const type = r.shift_type || "custom";
@@ -1130,46 +1120,24 @@
       const lbl = r.cover_store_name ? `${r.cover_store_name}: ${hhmm(r.start_time)}–${hhmm(r.end_time)}` : `${hhmm(r.start_time)}–${hhmm(r.end_time)}`;
       return `<span class="tt-chip custom">${esc(lbl)}</span>`;
     }
-
     function buildReadOnlyTimetableHTML(showCov) {
       if (!dashWeekStart) return "";
-      const dates = getWeekDates(dashWeekStart), todayStr = toDateStr(new Date());
-      const activeStores = stores.filter((s) => s.is_active), mgr = canManageTimetable();
+      const dates = getWeekDates(dashWeekStart), todayStr = toDateStr(new Date()), activeStores = stores.filter((s) => s.is_active), mgr = canManageTimetable();
       if (!activeStores.length) return `<div class="empty">No store locations set up yet.</div>`;
       const lookup = {}; for (const r of dashWeekRows) lookup[`${r.store_id}|${r.user_id}|${r.shift_date}`] = r;
-
       let html = "";
       for (const store of activeStores) {
         let userIds = [];
         if (mgr) {
           userIds = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
           for (const r of dashWeekRows) if (r.store_id === store.id && !userIds.includes(r.user_id) && team.some((u) => u.id === r.user_id)) userIds.push(r.user_id);
-        } else {
-          if (dashWeekRows.some((r) => r.store_id === store.id && r.user_id === currentUser.id) || (store.staff_ids || []).includes(currentUser.id)) userIds = [currentUser.id];
-        }
+        } else if (dashWeekRows.some((r) => r.store_id === store.id && r.user_id === currentUser.id) || (store.staff_ids || []).includes(currentUser.id)) userIds = [currentUser.id];
         if (!userIds.length) continue;
         const t = storeTimes(store);
-        html += `
-          <div class="dash-tt-block">
-            <div class="dash-tt-head"><span>🏪 ${esc(store.name)}</span><span class="hours-badge">🕒 ${esc(t.full)}</span></div>
-            <div class="table-scroll">
-              <table class="dash-tt-table">
-                <thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead>
-                <tbody>
-                  ${userIds.map((uid) => {
-                    const u = team.find((x) => x.id === uid), me = uid === currentUser.id;
-                    const nm = me ? `${currentUser.full_name} (You)` : (u ? u.full_name : "Staff");
-                    return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`;
-                  }).join("")}
-                  ${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">📊 Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), dashWeekRows, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
+        html += `<div class="dash-tt-block"><div class="dash-tt-head"><span>🏪 ${esc(store.name)}</span><span class="hours-badge">🕒 ${esc(t.full)}</span></div><div class="table-scroll"><table class="dash-tt-table"><thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead><tbody>${userIds.map((uid) => { const u = team.find((x) => x.id === uid), me = uid === currentUser.id, nm = me ? `${currentUser.full_name} (You)` : (u ? u.full_name : "Staff"); return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`; }).join("")}${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">📊 Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), dashWeekRows, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}</tbody></table></div></div>`;
       }
       return html || `<div class="empty">No timetable posted for this week yet.</div>`;
     }
-
     function renderDashboardTimetables() {
       if (!dashWeekStart) return;
       const dates = getWeekDates(dashWeekStart), rng = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
@@ -1178,9 +1146,7 @@
       if (isAdmin()) $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true);
     }
 
-    // =========================================================================
     // ADMIN: STAFF HOURS & MAP
-    // =========================================================================
     function fillStoreSelects() {
       const cf = $("filterStore").value, cs = $("customStoreSelect").value;
       const opts = stores.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
@@ -1215,7 +1181,6 @@
       $("toggleMapBtn").textContent = mapOpen ? "Hide Map" : "Show Map";
       if (mapOpen) setTimeout(() => { initAdminMap(); drawAdminMap(filteredAdmin()); adminMap.invalidateSize(); }, 80);
     });
-
     function renderOverview() {
       const list = filteredAdmin(), now = new Date(); let ms = 0, lateCount = 0;
       for (const r of list) { ms += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)); if (r.is_late) lateCount++; }
@@ -1230,7 +1195,6 @@
       else { $("adminEmpty").classList.add("hidden"); $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join(""); }
       if (mapOpen && adminMap) drawAdminMap(list);
     }
-
     function initAdminMap() {
       if (adminMap) return;
       adminMap = L.map("adminMap").setView([DEFAULT_LAT, DEFAULT_LNG], 12);
@@ -1238,8 +1202,7 @@
       adminLayer = L.layerGroup().addTo(adminMap);
     }
     function drawAdminMap(rows) {
-      if (!adminMap || !adminLayer) return;
-      adminLayer.clearLayers(); const bounds = [];
+      if (!adminMap || !adminLayer) return; adminLayer.clearLayers(); const bounds = [];
       for (const s of stores) {
         const lat = Number(s.lat), lng = Number(s.lng); if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         L.circle([lat, lng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .16, weight: 2 }).addTo(adminLayer);
@@ -1247,21 +1210,13 @@
         bounds.push([lat, lng]);
       }
       for (const r of rows) {
-        if (r.clock_in_lat != null && r.clock_in_lng != null) {
-          L.circleMarker([r.clock_in_lat, r.clock_in_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: r.is_late ? "#dc2626" : "#059669", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>In: ${esc(fmtTime(r.clock_in))}`).addTo(adminLayer);
-          bounds.push([r.clock_in_lat, r.clock_in_lng]);
-        }
-        if (r.clock_out && r.clock_out_lat != null && r.clock_out_lng != null) {
-          L.circleMarker([r.clock_out_lat, r.clock_out_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>Out: ${esc(fmtTime(r.clock_out))}`).addTo(adminLayer);
-          bounds.push([r.clock_out_lat, r.clock_out_lng]);
-        }
+        if (r.clock_in_lat != null && r.clock_in_lng != null) { L.circleMarker([r.clock_in_lat, r.clock_in_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: r.is_late ? "#dc2626" : "#059669", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>In: ${esc(fmtTime(r.clock_in))}`).addTo(adminLayer); bounds.push([r.clock_in_lat, r.clock_in_lng]); }
+        if (r.clock_out && r.clock_out_lat != null && r.clock_out_lng != null) { L.circleMarker([r.clock_out_lat, r.clock_out_lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: .95 }).bindPopup(`<strong>${esc(r.employee_name)}</strong><br/>Out: ${esc(fmtTime(r.clock_out))}`).addTo(adminLayer); bounds.push([r.clock_out_lat, r.clock_out_lng]); }
       }
       if (bounds.length) adminMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
     }
 
-    // =========================================================================
-    // TIMETABLE EDITOR (Admin + Unlocked Staff)
-    // =========================================================================
+    // TIMETABLE EDITOR
     function getCell(sid, uid, ds) { return weekGrid[`${sid}|${uid}|${ds}`] || null; }
     function setCellValue(store, uid, ds, obj, skipAuto = false) {
       const k = `${store.id}|${uid}|${ds}`;
@@ -1271,9 +1226,7 @@
         const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
         const idx = roster.indexOf(uid);
         if (roster.length >= 2 && idx !== -1) {
-          const prevId = roster[(idx - 1 + roster.length) % roster.length];
-          const nextId = roster[(idx + 1) % roster.length];
-          const t = storeTimes(store), vt = obj?.type || "";
+          const prevId = roster[(idx - 1 + roster.length) % roster.length], nextId = roster[(idx + 1) % roster.length], t = storeTimes(store), vt = obj?.type || "";
           if (vt === "morning") weekGrid[`${store.id}|${nextId}|${ds}`] = { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" };
           else if (vt === "afternoon") weekGrid[`${store.id}|${prevId}|${ds}`] = { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" };
           else if (vt === "full") delete weekGrid[`${store.id}|${nextId}|${ds}`];
@@ -1282,7 +1235,6 @@
       }
       renderTimetableGrid();
     }
-
     function isDayCoveredStrict(store, ds) {
       const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
       if (!roster.length) return false;
@@ -1294,32 +1246,21 @@
         if (c.type === "morning") for (let m = ms; m < me; m++) mc.add(m);
         else if (c.type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
         else if (c.type === "full") full = true;
-        else if (c.type === "custom" && c.start && c.end) {
-          const cs = toMins(c.start), ce = toMins(c.end);
-          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
-          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
-        }
+        else if (c.type === "custom" && c.start && c.end) { const cs = toMins(c.start), ce = toMins(c.end); for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m); for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m); }
       }
       return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
     }
-
     function cellText(c, store) {
-      if (!c) return "— Off —";
-      const t = storeTimes(store);
-      if (c.type === "morning") return t.morning;
-      if (c.type === "afternoon") return t.afternoon;
-      if (c.type === "full") return "Full Day";
+      if (!c) return "— Off —"; const t = storeTimes(store);
+      if (c.type === "morning") return t.morning; if (c.type === "afternoon") return t.afternoon; if (c.type === "full") return "Full Day";
       return c.coverStoreName ? `${c.coverStoreName}: ${c.start} – ${c.end}` : `${c.start} – ${c.end}`;
     }
-
     function renderTimetableGrid() {
       if (!currentWeekStart) return;
-      const dates = getWeekDates(currentWeekStart);
-      $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
+      const dates = getWeekDates(currentWeekStart); $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
       const container = $("outletsContainer"), activeStores = stores.filter((s) => s.is_active);
       if (!activeStores.length) { container.innerHTML = ""; $("ttNoStores").classList.remove("hidden"); return; }
       $("ttNoStores").classList.add("hidden"); container.innerHTML = "";
-
       for (const store of activeStores) {
         const t = storeTimes(store), roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean), flexOn = !!store.flexible_mode;
         const card = document.createElement("div"); card.className = "outlet-card";
@@ -1330,14 +1271,11 @@
         card.appendChild(head);
         const meta = document.createElement("div"); meta.className = "shift-meta"; meta.textContent = `Morning: ${t.morning}  |  Afternoon: ${t.afternoon}  |  Full Day: ${t.full}`; card.appendChild(meta);
         if (!roster.length) { const e = document.createElement("div"); e.className = "empty"; e.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`; card.appendChild(e); container.appendChild(card); continue; }
-
         const scroll = document.createElement("div"); scroll.className = "table-scroll";
         const table = document.createElement("table"); table.className = "week-table";
-        const thead = document.createElement("thead"), htr = document.createElement("tr");
-        const fth = document.createElement("th"); fth.textContent = "Staff / Day"; htr.appendChild(fth);
+        const thead = document.createElement("thead"), htr = document.createElement("tr"), fth = document.createElement("th"); fth.textContent = "Staff / Day"; htr.appendChild(fth);
         dates.forEach((d, i) => { const th = document.createElement("th"); th.textContent = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}`; htr.appendChild(th); });
         thead.appendChild(htr); table.appendChild(thead);
-
         const tbody = document.createElement("tbody");
         for (const u of roster) {
           const tr = document.createElement("tr"), tn = document.createElement("td"); tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
@@ -1361,8 +1299,7 @@
           });
           tbody.appendChild(tr);
         }
-        const sumTr = document.createElement("tr"), sl = document.createElement("td");
-        sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "📊 Day Status"; sumTr.appendChild(sl);
+        const sumTr = document.createElement("tr"), sl = document.createElement("td"); sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "📊 Day Status"; sumTr.appendChild(sl);
         dates.forEach((d) => { const td = document.createElement("td"), ok = isDayCoveredStrict(store, toDateStr(d)); td.className = ok ? "cov-ok" : "cov-miss"; td.textContent = ok ? "✓ Covered" : "✗ Gap"; sumTr.appendChild(td); });
         tbody.appendChild(sumTr); table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
       }
@@ -1378,27 +1315,16 @@
           rows.push({ user_id: uid, store_id: st.id, store_name: st.name, cover_store_id: c.coverStoreId || "", cover_store_name: c.coverStoreName || "", shift_date: ds, day_of_week: parseLocalDate(ds).getDay(), shift_type: c.type || "custom", start_time: c.start, end_time: c.end, grace_minutes: 0 });
         }
         await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
-        setDirty(false); toast(`Saved ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
-        await reloadAll(true);
+        setDirty(false); toast(`Saved ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok"); await reloadAll(true);
       } catch (e) { showBox("adminBanner", friendlyError(e)); }
       finally { $("saveWeekBtn").disabled = false; $("saveWeekBtn").textContent = "📤 Save Timetable"; }
     });
 
     $("ttRefreshBtn").addEventListener("click", async () => { setDirty(false); await reloadAll(true); toast("Reloaded week"); });
     $("clearWeekBtn").addEventListener("click", () => { if (!confirm("Clear all shifts on screen for this week?")) return; weekGrid = {}; setDirty(true); renderTimetableGrid(); });
-    $("weekStartPicker").addEventListener("change", async () => {
-      const v = $("weekStartPicker").value; if (!v) return;
-      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) { $("weekStartPicker").value = currentWeekStart; return; }
-      currentWeekStart = toDateStr(getMondayOf(parseLocalDate(v))); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
-    });
-    $("comingMondayBtn").addEventListener("click", async () => {
-      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
-      currentWeekStart = toDateStr(getNextMonday(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
-    });
-    $("thisMondayBtn").addEventListener("click", async () => {
-      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
-      currentWeekStart = toDateStr(getMondayOf(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart);
-    });
+    $("weekStartPicker").addEventListener("change", async () => { const v = $("weekStartPicker").value; if (!v) return; if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) { $("weekStartPicker").value = currentWeekStart; return; } currentWeekStart = toDateStr(getMondayOf(parseLocalDate(v))); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
+    $("comingMondayBtn").addEventListener("click", async () => { if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return; currentWeekStart = toDateStr(getNextMonday(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
+    $("thisMondayBtn").addEventListener("click", async () => { if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return; currentWeekStart = toDateStr(getMondayOf(new Date())); $("weekStartPicker").value = currentWeekStart; await loadWeekGrid(currentWeekStart); });
 
     // Modals
     function openRosterModal(sid) {
@@ -1412,25 +1338,16 @@
     $("editStaffModal").addEventListener("click", (e) => { if (e.target === $("editStaffModal")) { $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null; } });
     $("saveStaffModalBtn").addEventListener("click", async () => {
       if (!editingRosterStoreId) return;
-      const st = stores.find((s) => s.id === editingRosterStoreId);
-      const checked = [...document.querySelectorAll("#rosterCheckboxList input:checked")].map((i) => i.value);
+      const st = stores.find((s) => s.id === editingRosterStoreId), checked = [...document.querySelectorAll("#rosterCheckboxList input:checked")].map((i) => i.value);
       $("saveStaffModalBtn").disabled = true;
-      try {
-        await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: editingRosterStoreId, p_staff_ids: checked, p_flexible: !!st?.flexible_mode });
-        $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null;
-        await reloadAll(true); toast("Store staff updated!", "ok");
-      } catch (e) { showBox("adminBanner", friendlyError(e)); }
-      finally { $("saveStaffModalBtn").disabled = false; }
+      try { await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: editingRosterStoreId, p_staff_ids: checked, p_flexible: !!st?.flexible_mode }); $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null; await reloadAll(true); toast("Store staff updated!", "ok"); }
+      catch (e) { showBox("adminBanner", friendlyError(e)); } finally { $("saveStaffModalBtn").disabled = false; }
     });
-
     async function toggleStoreFlexible(sid) {
       const st = stores.find((s) => s.id === sid); if (!st) return;
-      try {
-        await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: sid, p_staff_ids: st.staff_ids || [], p_flexible: !st.flexible_mode });
-        st.flexible_mode = !st.flexible_mode; toast(`Flexible mode ${st.flexible_mode ? "ON" : "OFF"}`, "ok"); renderTimetableGrid();
-      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      try { await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: sid, p_staff_ids: st.staff_ids || [], p_flexible: !st.flexible_mode }); st.flexible_mode = !st.flexible_mode; toast(`Flexible mode ${st.flexible_mode ? "ON" : "OFF"}`, "ok"); renderTimetableGrid(); }
+      catch (e) { showBox("adminBanner", friendlyError(e)); }
     }
-
     function openCustomShiftModal(store, uid, ds, existing) {
       pendingCustomCell = { store, uid, ds };
       $("customStoreSelect").value = existing?.coverStoreId || "";
@@ -1438,20 +1355,12 @@
       $("customEndTime").value = existing?.end || storeTimes(store).close;
       $("customShiftModal").classList.remove("hidden");
     }
-    $("customStoreSelect").addEventListener("change", (e) => {
-      const st = stores.find((s) => s.id === e.target.value);
-      if (st) { const t = storeTimes(st); $("customStartTime").value = t.open; $("customEndTime").value = t.close; }
-    });
+    $("customStoreSelect").addEventListener("change", (e) => { const st = stores.find((s) => s.id === e.target.value); if (st) { const t = storeTimes(st); $("customStartTime").value = t.open; $("customEndTime").value = t.close; } });
     $("confirmCustomBtn").addEventListener("click", () => {
-      if (!pendingCustomCell) return;
-      const start = $("customStartTime").value, end = $("customEndTime").value;
+      if (!pendingCustomCell) return; const start = $("customStartTime").value, end = $("customEndTime").value;
       if (!start || !end) { toast("Enter both times", "err"); return; }
       const cid = $("customStoreSelect").value, cst = cid ? stores.find((s) => s.id === cid) : null;
-      setCellValue(pendingCustomCell.store, pendingCustomCell.uid, pendingCustomCell.ds, {
-        type: "custom", start, end,
-        coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "",
-        coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : ""
-      });
+      setCellValue(pendingCustomCell.store, pendingCustomCell.uid, pendingCustomCell.ds, { type: "custom", start, end, coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "", coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : "" });
       $("customShiftModal").classList.add("hidden"); pendingCustomCell = null;
     });
     $("cancelCustomBtn").addEventListener("click", () => { $("customShiftModal").classList.add("hidden"); pendingCustomCell = null; });
@@ -1489,9 +1398,7 @@
       catch (e) { if (e.name !== "AbortError") showBox("adminBanner", "Share failed: " + e.message); } finally { $("sharePdfBtn").disabled = false; $("sharePdfBtn").textContent = "📧 Share PDF"; }
     });
 
-    // =========================================================================
-    // ADMIN: STORES & TEAM
-    // =========================================================================
+    // STORES & TEAM
     function initPickerMap() {
       if (pickerMap) return;
       pickerMap = L.map("storePickerMap").setView([DEFAULT_LAT, DEFAULT_LNG], 12);
@@ -1512,13 +1419,11 @@
     document.querySelectorAll(".rpreset").forEach((b) => b.addEventListener("click", () => { $("storeRadius").value = b.dataset.r; syncRadiusPresets(); updatePickerPin(false); }));
     $("storeRadius").addEventListener("input", () => { syncRadiusPresets(); updatePickerPin(false); });
     $("storeLat").addEventListener("input", () => updatePickerPin(true)); $("storeLng").addEventListener("input", () => updatePickerPin(true));
-
     $("useGpsBtn").addEventListener("click", async () => {
       hideBox("adminBanner"); $("useGpsBtn").disabled = true; $("useGpsBtn").textContent = "Finding your spot...";
       try { const loc = await getGPS(true); $("storeLat").value = loc.lat.toFixed(6); $("storeLng").value = loc.lng.toFixed(6); pickedAddress = loc.address || null; showBox("pickedBadge", "Got your current store location ✓", true); initPickerMap(); updatePickerPin(true); }
       catch (e) { showBox("adminBanner", e.message); } finally { $("useGpsBtn").disabled = false; $("useGpsBtn").textContent = "📍 Use Where I Am Now"; }
     });
-
     function clearStoreForm() {
       $("editStoreId").value = ""; $("storeFormTitle").textContent = "Add Store Location";
       $("storeName").value = ""; $("storeOpenTime").value = "10:00"; $("storeMidTime").value = "16:00"; $("storeCloseTime").value = "22:00";
@@ -1526,7 +1431,6 @@
       pickedAddress = null; hideBox("pickedBadge"); syncRadiusPresets(); $("saveStoreBtn").textContent = "Save Store"; $("cancelEditBtn").classList.add("hidden");
     }
     $("cancelEditBtn").addEventListener("click", clearStoreForm);
-
     $("storeForm").addEventListener("submit", async (e) => {
       e.preventDefault(); hideBox("adminBanner");
       const name = $("storeName").value.trim(), lat = parseFloat($("storeLat").value), lng = parseFloat($("storeLng").value);
@@ -1534,16 +1438,10 @@
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) { showBox("adminBanner", "Tap 'Use Where I Am Now' or click the map first."); return; }
       $("saveStoreBtn").disabled = true;
       try {
-        await rpc("db_save_store", {
-          p_token: sessionToken, p_store_id: $("editStoreId").value || null,
-          p: { name, address: pickedAddress || "", lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked }
-        });
-        toast($("editStoreId").value ? "Store updated!" : "Store saved!", "ok");
-        clearStoreForm(); await reloadAll(true);
-      } catch (err) { showBox("adminBanner", friendlyError(err)); }
-      finally { $("saveStoreBtn").disabled = false; }
+        await rpc("db_save_store", { p_token: sessionToken, p_store_id: $("editStoreId").value || null, p: { name, address: pickedAddress || "", lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
+        toast($("editStoreId").value ? "Store updated!" : "Store saved!", "ok"); clearStoreForm(); await reloadAll(true);
+      } catch (err) { showBox("adminBanner", friendlyError(err)); } finally { $("saveStoreBtn").disabled = false; }
     });
-
     function renderStores() {
       if (!stores.length) { $("storesList").innerHTML = ""; $("storesEmpty").classList.remove("hidden"); return; }
       $("storesEmpty").classList.add("hidden");
@@ -1562,15 +1460,8 @@
       $("saveStoreBtn").textContent = "Update Store"; $("cancelEditBtn").classList.remove("hidden");
       initPickerMap(); updatePickerPin(true); $("storeForm").scrollIntoView({ behavior: "smooth" });
     };
-    window.toggleStore = async (id, next) => {
-      try { await rpc("db_toggle_store", { p_token: sessionToken, p_store_id: id, p_is_active: next }); toast(next ? "Store active" : "Store paused", "ok"); await reloadAll(true); }
-      catch (e) { showBox("adminBanner", friendlyError(e)); }
-    };
-    window.removeStore = async (id) => {
-      const s = stores.find((x) => x.id === id); if (!s || !confirm(`Delete "${s.name}"?`)) return;
-      try { await rpc("db_delete_store", { p_token: sessionToken, p_store_id: id }); if ($("editStoreId").value === id) clearStoreForm(); toast("Store deleted", "ok"); await reloadAll(true); }
-      catch (e) { showBox("adminBanner", friendlyError(e)); }
-    };
+    window.toggleStore = async (id, next) => { try { await rpc("db_toggle_store", { p_token: sessionToken, p_store_id: id, p_is_active: next }); toast(next ? "Store active" : "Store paused", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); } };
+    window.removeStore = async (id) => { const s = stores.find((x) => x.id === id); if (!s || !confirm(`Delete "${s.name}"?`)) return; try { await rpc("db_delete_store", { p_token: sessionToken, p_store_id: id }); if ($("editStoreId").value === id) clearStoreForm(); toast("Store deleted", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); } };
 
     $("teamRefreshBtn").addEventListener("click", async () => { await reloadAll(true); toast("Team refreshed"); });
     function renderTeam() {
@@ -1579,9 +1470,16 @@
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
       $("teamList").innerHTML = team.map((u) => {
         const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
-        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts</div></div><div class="shift-right">${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
+        const phoneLine = u.role === "admin"
+          ? "🔓 Multi-device (Admin)"
+          : (u.device_bound ? `📱 ${esc(u.device_info || "Phone linked")}` : "📱 Not linked yet");
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${u.role !== "admin" && u.device_bound ? `<button type="button" class="btn btn-amber btn-sm" onclick="resetUserDevice('${esc(u.id)}')">Reset Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
     }
+    window.resetUserDevice = async (id) => {
+      const u = team.find((x) => x.id === id); if (!u || !confirm(`Reset linked phone for ${u.full_name}? Their old phone will be logged out and their NEXT login will bind their new phone.`)) return;
+      try { await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id }); toast(`Device reset for ${u.full_name}`, "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
+    };
     window.toggleTimetableAccess = async (id, allow) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(allow ? `Unlock Timetable for ${u.full_name}?` : `Lock Timetable for ${u.full_name}?`)) return;
       try { await rpc("db_set_timetable_access", { p_token: sessionToken, p_target_id: id, p_allowed: allow }); toast("Updated!", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
