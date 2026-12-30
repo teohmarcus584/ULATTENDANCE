@@ -308,6 +308,58 @@
     .modal-box h3 { margin: 0 0 6px; font-size: 1.12rem; }
     .modal-box p { margin: 0 0 14px; font-size: .83rem; color: var(--muted); }
     .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+    #reviewTimetableModal { z-index: 1020; padding: 14px; }
+    #customShiftModal { z-index: 1060; }
+    .review-modal-box { background: #fff; border-radius: 22px; width: 100%; max-width: 1120px; max-height: 92vh; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
+    .review-modal-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+    .review-head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .review-head-top h3 { margin: 0; font-size: 1.16rem; font-weight: 800; color: var(--text); }
+    .review-head-sub { margin: 3px 0 0; font-size: .82rem; color: var(--muted); }
+    .review-close-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: 1.25rem; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .review-close-btn:hover { background: #edeae2; color: var(--text); }
+    .review-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .review-stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .review-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); white-space: nowrap; }
+    .review-badge.amend { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber-line); }
+    .review-badge.added { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .review-badge.changed { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+    .review-badge.removed { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .review-badge.edited { background: var(--gold-soft); color: var(--gold-dark); border-color: var(--gold-line); }
+    .review-filter-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .review-modal-body { padding: 16px 22px; overflow-y: auto; flex: 1; background: #faf9f6; }
+    .review-diff-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; }
+    .review-diff-card summary { cursor: pointer; font-size: .82rem; font-weight: 800; color: var(--text); user-select: none; }
+    .review-diff-list { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+    .review-diff-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-radius: 9px; background: var(--soft); font-size: .78rem; color: var(--sub); }
+    .review-diff-item strong { color: var(--text); }
+    .review-diff-arrow { font-weight: 700; color: var(--muted); margin: 0 4px; }
+    .review-diff-item.is-added { background: #ecfdf5; color: #065f46; }
+    .review-diff-item.is-removed { background: #fef2f2; color: #991b1b; }
+    .review-diff-item.is-changed { background: #fffbeb; color: #92400e; }
+    .review-store-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
+    .review-store-card:last-child { margin-bottom: 0; }
+    .review-store-head { background: var(--soft); padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .review-store-head strong { font-size: .95rem; }
+    .tt-slot.rev-added { box-shadow: 0 0 0 2px #10b981; }
+    .tt-slot.rev-changed { box-shadow: 0 0 0 2px #f59e0b; }
+    .tt-slot.rev-removed { background: #fef2f2 !important; border: 1.5px dashed #ef4444 !important; color: #991b1b !important; }
+    .tt-slot.rev-edited { box-shadow: 0 0 0 2px var(--gold); }
+    .rev-tag { display: inline-block; font-size: .56rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; margin-top: 2px; line-height: 1.2; }
+    .rev-tag.added { background: #059669; color: #fff; }
+    .rev-tag.changed { background: #d97706; color: #fff; }
+    .rev-tag.removed { background: #dc2626; color: #fff; }
+    .rev-tag.edited { background: var(--gold-dark); color: #fff; }
+    .rev-was { font-size: .61rem; font-weight: 600; opacity: .78; line-height: 1.15; margin-top: 1px; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .review-modal-foot { padding: 14px 22px; border-top: 1px solid var(--line); background: #fff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .review-modal-foot input[type="text"] { flex: 1; min-width: 200px; padding: 9px 12px; font-size: .84rem; border-radius: 11px; }
+    .review-foot-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .review-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .73rem; color: var(--muted); margin-bottom: 10px; }
+    .review-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .review-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    @media (max-width: 640px) {
+      .review-modal-head, .review-modal-body, .review-modal-foot { padding-left: 14px; padding-right: 14px; }
+      .review-foot-actions { width: 100%; justify-content: flex-end; margin-left: 0; }
+    }
     .roster-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
     .roster-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; font-size: .88rem; font-weight: 600; }
     .roster-item input { width: 18px; height: 18px; accent-color: var(--gold); }
@@ -817,6 +869,40 @@
     </div>
   </div>
 
+  <div id="reviewTimetableModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="review-modal-box">
+      <div class="review-modal-head">
+        <div class="review-head-top">
+          <div>
+            <h3 id="reviewModalTitle">Review Timetable</h3>
+            <p id="reviewModalSub" class="review-head-sub">Loading submission...</p>
+          </div>
+          <button type="button" id="reviewModalCloseBtn" class="review-close-btn" aria-label="Close review modal">&times;</button>
+        </div>
+        <div class="review-toolbar">
+          <div id="reviewModalStats" class="review-stats"></div>
+          <div class="review-filter-group">
+            <button type="button" id="reviewFilterAllBtn" class="paint-btn active">All Staff</button>
+            <button type="button" id="reviewFilterChangedBtn" class="paint-btn">Changes Only</button>
+            <button type="button" id="reviewResetBtn" class="btn btn-sm hidden">Reset Adjustments</button>
+          </div>
+        </div>
+      </div>
+      <div class="review-modal-body">
+        <div id="reviewModalError" class="msg err hidden" style="margin-top:0;margin-bottom:12px;"></div>
+        <div id="reviewModalContent"></div>
+      </div>
+      <div class="review-modal-foot">
+        <input type="text" id="reviewModalNoteInput" placeholder="Optional note for staff (e.g., reason if rejecting)..." />
+        <div class="review-foot-actions">
+          <button type="button" id="reviewModalCancelBtn" class="btn btn-sm">Cancel</button>
+          <button type="button" id="reviewModalRejectBtn" class="btn btn-red btn-sm">Reject</button>
+          <button type="button" id="reviewModalApproveBtn" class="btn btn-green btn-sm">Approve &amp; Publish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONNECTION (Standalone - Zero Vite)
@@ -882,7 +968,7 @@
     let ttBrushMode = "pick";
     let timetableProposals = {}, currentWeekLiveRows = [], adminViewingLive = false;
     let approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
-    let editingRosterStoreId = null, pendingCustomCell = null;
+    let editingRosterStoreId = null, pendingCustomCell = null, reviewState = null;
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
     let allowDoubleShift = localStorage.getItem(DOUBLE_SHIFT_CACHE_KEY) === "true";
     let lastOutOfRange = null;
@@ -1393,6 +1479,7 @@
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
       salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
       timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false; timetableStoreMode = "unknown";
+      reviewState = null; $("reviewTimetableModal")?.classList.add("hidden");
       approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
@@ -2275,17 +2362,34 @@
     });
 
     // DASHBOARD TIMETABLE
-    function strictCovFromRows(store, dateStr, rows, rosterIds) {
-      if (!rosterIds.length) return false;
+    function shiftEffectiveStoreId(homeStoreId, coverStoreId, coverStoreName) {
+      const cid = String(coverStoreId || "").trim();
+      if (cid) return cid;
+      const cname = String(coverStoreName || "").trim().toLowerCase();
+      if (cname) {
+        const hit = stores.find((s) => String(s.name || "").trim().toLowerCase() === cname);
+        if (hit) return hit.id;
+      }
+      return homeStoreId;
+    }
+    function strictCovFromRows(store, dateStr, rows, _rosterIds) {
       const t = storeTimes(store), ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
       if (me <= ms || ae <= as) return false;
       const mc = new Set(), ac = new Set(); let full = false;
-      for (const r of rows) {
-        if (r.store_id !== store.id || r.shift_date !== dateStr || (r.cover_store_id && r.cover_store_id !== store.id)) continue;
+      for (const r of (rows || [])) {
+        if (r.shift_date !== dateStr) continue;
+        const effStoreId = shiftEffectiveStoreId(r.store_id, r.cover_store_id, r.cover_store_name);
+        if (effStoreId !== store.id) continue;
         if (r.shift_type === "morning") for (let m = ms; m < me; m++) mc.add(m);
         else if (r.shift_type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
         else if (r.shift_type === "full") full = true;
-        else if (r.start_time && r.end_time) { const cs = toMins(r.start_time), ce = toMins(r.end_time); for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m); for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m); }
+        else if (r.start_time && r.end_time) {
+          const cs = toMins(r.start_time); let ce = toMins(r.end_time);
+          if (!Number.isFinite(cs) || !Number.isFinite(ce)) continue;
+          if (ce <= cs) ce += 1440;
+          for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
+          for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
+        }
       }
       return full || (mc.size >= (me - ms) && ac.size >= (ae - as));
     }
@@ -2493,28 +2597,42 @@
       setDirty(true);
       renderTimetableGrid();
     }
-    function analyzeDayCoverage(store, ds) {
-      const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
-      if (!roster.length) return { covered: false, label: "No Staff" };
+    function analyzeDayCoverage(store, ds, gridObj = weekGrid) {
       const t = storeTimes(store), ms = toMins(t.open), me = toMins(t.mid), as = toMins(t.mid), ae = toMins(t.close);
-      if (me <= ms || ae <= as) return { covered: false, label: "Invalid Hours" };
+      if (me <= ms || ae <= as) return { covered: false, label: "Invalid Hours", covers: [] };
       const mc = new Set(), ac = new Set(); let full = false;
-      for (const uid of roster) {
-        const c = getCell(store.id, uid, ds); if (!c || (c.coverStoreId && c.coverStoreId !== store.id)) continue;
+      const covers = [];
+      let matchedAny = false;
+      for (const [k, c] of Object.entries(gridObj || {})) {
+        if (!c) continue;
+        const [homeSid, uid, shiftDate] = k.split("|");
+        if (shiftDate !== ds) continue;
+        const effSid = shiftEffectiveStoreId(homeSid, c.coverStoreId, c.coverStoreName);
+        if (effSid !== store.id) continue;
+        matchedAny = true;
+        if (homeSid !== store.id) {
+          const staffNm = staffNameById(uid);
+          const homeNm = stores.find((s) => s.id === homeSid)?.name || "another store";
+          covers.push({ uid, name: staffNm, from: homeNm, time: `${hhmm(c.start)}–${hhmm(c.end)}` });
+        }
         if (c.type === "morning") for (let m = ms; m < me; m++) mc.add(m);
         else if (c.type === "afternoon") for (let m = as; m < ae; m++) ac.add(m);
         else if (c.type === "full") full = true;
-        else if (c.type === "custom" && c.start && c.end) {
-          const cs = toMins(c.start), ce = toMins(c.end);
+        else if (c.start && c.end) {
+          const cs = toMins(c.start); let ce = toMins(c.end);
+          if (!Number.isFinite(cs) || !Number.isFinite(ce)) continue;
+          if (ce <= cs) ce += 1440;
           for (let m = Math.max(cs, ms); m < Math.min(ce, me); m++) mc.add(m);
           for (let m = Math.max(cs, as); m < Math.min(ce, ae); m++) ac.add(m);
         }
       }
+      const roster = (store.staff_ids || []).filter((id) => team.some((u) => u.id === id));
+      if (!roster.length && !matchedAny) return { covered: false, label: "No Staff", covers };
       const hasAm = full || mc.size >= (me - ms);
       const hasPm = full || ac.size >= (ae - as);
-      if (hasAm && hasPm) return { covered: true, label: "✓ Covered" };
-      if (!hasAm && !hasPm) return { covered: false, label: "Need AM & PM" };
-      return { covered: false, label: !hasAm ? "Need AM" : "Need PM" };
+      if (hasAm && hasPm) return { covered: true, label: "✓ Covered", covers };
+      if (!hasAm && !hasPm) return { covered: false, label: "Need AM & PM", covers };
+      return { covered: false, label: !hasAm ? "Need AM" : "Need PM", covers };
     }
     function cellText(c, store) {
       if (!c) return "Off"; const t = storeTimes(store);
@@ -2542,8 +2660,8 @@
         const s = toMins(r.start_time); let e = toMins(r.end_time);
         if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
         if (e <= s) e += 1440;
-        const effSid = (r.cover_store_id || "").trim() || r.store_id;
-        const effSname = (r.cover_store_name || r.store_name || stores.find((x) => x.id === effSid)?.name || "Shop").trim();
+        const effSid = shiftEffectiveStoreId(r.store_id, r.cover_store_id, r.cover_store_name);
+        const effSname = (r.cover_store_name || (effSid === r.store_id ? r.store_name : "") || stores.find((x) => x.id === effSid)?.name || "Shop").trim();
         const bk = `${effSid}|${r.shift_date}`;
         const list = buckets.get(bk) || [];
         list.push({ row: r, start: s, end: e, effSid, effSname, cellKey: `${r.store_id}|${r.user_id}|${r.shift_date}` });
@@ -2573,9 +2691,9 @@
       }
       return { conflictCellKeys, overlapDayMap, firstConflict };
     }
-    function buildEditorRowsPayload() {
+    function buildEditorRowsPayload(gridObj = weekGrid) {
       const rows = [];
-      for (const [k, c] of Object.entries(weekGrid)) {
+      for (const [k, c] of Object.entries(gridObj || {})) {
         const [sid, uid, ds] = k.split("|"), st = stores.find((s) => s.id === sid);
         if (!st || !c) continue;
         const startT = hhmm(c.start || storeTimes(st).open);
@@ -2652,6 +2770,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
               <input type="text" id="ttReviewNoteInput" placeholder="Optional note for staff (e.g., reason if rejecting)..." style="flex:1;min-width:200px;padding:7px 11px;font-size:.82rem;" />
+              <button type="button" class="btn btn-amber btn-sm" onclick="openReviewTimetableModal('${esc(currentWeekStart)}')">Open Review Modal</button>
               <button type="button" id="approveWeekBtn" class="btn btn-green btn-sm" onclick="approvePendingTimetable()">Approve &amp; Publish</button>
               <button type="button" id="rejectWeekBtn" class="btn btn-red btn-sm" onclick="rejectPendingTimetable()">Reject</button>
             </div>
@@ -2692,16 +2811,513 @@
       applyWeekForEditor(currentWeekLiveRows);
       renderTimetableGrid();
     };
+    function rowsToGridMap(rows) {
+      const map = {};
+      for (const r of (rows || [])) {
+        if (!r?.store_id || !r?.user_id || !r?.shift_date) continue;
+        map[`${r.store_id}|${r.user_id}|${r.shift_date}`] = {
+          type: r.shift_type || "custom",
+          start: hhmm(r.start_time),
+          end: hhmm(r.end_time),
+          coverStoreId: r.cover_store_id || "",
+          coverStoreName: r.cover_store_name || ""
+        };
+      }
+      return map;
+    }
+    function cloneGridMap(map) {
+      const out = {};
+      for (const [k, v] of Object.entries(map || {})) out[k] = v ? { ...v } : null;
+      return out;
+    }
+    function normShiftSig(c) {
+      if (!c) return "";
+      const effCid = String(c.coverStoreId || "").trim();
+      const effCname = String(c.coverStoreName || "").trim().toLowerCase();
+      return `${c.type || "custom"}|${hhmm(c.start)}|${hhmm(c.end)}|${effCid}|${effCname}`;
+    }
+    function sameShiftCell(a, b) { return normShiftSig(a) === normShiftSig(b); }
+    function shortCellSummary(c, store) {
+      if (!c) return "Off";
+      const tm = `${hhmm(c.start)}–${hhmm(c.end)}`;
+      if (c.type === "morning") return `Morning (${tm})`;
+      if (c.type === "afternoon") return `Afternoon (${tm})`;
+      if (c.type === "full") return `Full Day (${tm})`;
+      const lbl = c.coverStoreName ? `Cover ${c.coverStoreName}` : "Custom";
+      return `${lbl} (${tm})`;
+    }
+    function computeReviewDiff(st) {
+      const liveMap = st?.liveMap || {};
+      const grid = st?.grid || {};
+      const hasLive = Object.keys(liveMap).length > 0;
+      const keys = new Set([...Object.keys(liveMap), ...Object.keys(grid)]);
+      const statusMap = new Map();
+      const items = [];
+      let added = 0, changed = 0, removed = 0;
+      for (const k of keys) {
+        const before = liveMap[k] || null;
+        const after = grid[k] || null;
+        if (sameShiftCell(before, after)) continue;
+        const [sid, uid, ds] = k.split("|");
+        const store = stores.find((s) => s.id === sid);
+        let kind = "changed";
+        if (!before && after) { kind = "added"; added++; }
+        else if (before && !after) { kind = "removed"; removed++; }
+        else { changed++; }
+        statusMap.set(k, { kind, before, after });
+        items.push({ key: k, sid, uid, ds, storeName: store?.name || "Store", staffName: staffNameById(uid), kind, before, after, beforeTxt: shortCellSummary(before, store), afterTxt: shortCellSummary(after, store) });
+      }
+      items.sort((a, b) => a.storeName.localeCompare(b.storeName) || a.ds.localeCompare(b.ds) || a.staffName.localeCompare(b.staffName));
+      return { hasLive, statusMap, items, added, changed, removed };
+    }
+    function closeReviewTimetableModal(force = false) {
+      if (!force && reviewState?.adminTouchedKeys?.size) {
+        if (!confirm("Close review modal? Your unsaved adjustments inside this modal will be discarded.")) return;
+      }
+      reviewState = null;
+      $("reviewTimetableModal")?.classList.add("hidden");
+    }
+    function renderReviewTimetableModal() {
+      const modal = $("reviewTimetableModal");
+      if (!modal || !reviewState) return;
+      modal.classList.remove("hidden");
+      const st = reviewState;
+      const prop = st.proposal || timetableProposals[st.weekStart];
+      const dates = getWeekDates(st.weekStart);
+      const todayStr = toDateStr(new Date());
+
+      $("reviewModalTitle").textContent = `Review Timetable — ${weekLabel(st.weekStart)}`;
+      if (st.loading) {
+        $("reviewModalSub").textContent = "Loading live schedule and submitted draft...";
+        $("reviewModalStats").innerHTML = "";
+        $("reviewModalContent").innerHTML = `<div class="empty">Loading timetable for review...</div>`;
+        $("reviewModalApproveBtn").disabled = true;
+        $("reviewModalRejectBtn").disabled = true;
+        return;
+      }
+
+      const isAmend = Boolean(prop?.isAmendment || Object.keys(st.liveMap).length > 0);
+      $("reviewModalSub").textContent = `${isAmend ? "Amendment to live timetable" : "New week (hidden from staff until approved)"} · Submitted by ${prop?.submittedByName || "Staff"}${prop?.submittedAt ? ` · ${fmtProposalTime(prop.submittedAt)}` : ""}. Tap any cell to adjust before approving.`;
+
+      const diff = computeReviewDiff(st);
+      const rows = buildEditorRowsPayload(st.grid);
+      const { conflictCellKeys, overlapDayMap, firstConflict } = !allowDoubleShift
+        ? analyzeTimetableConflicts(rows)
+        : { conflictCellKeys: new Set(), overlapDayMap: new Map(), firstConflict: "" };
+
+      const errBox = $("reviewModalError");
+      if (errBox) {
+        if (firstConflict) {
+          errBox.classList.remove("hidden");
+          errBox.textContent = firstConflict;
+        } else {
+          errBox.classList.add("hidden");
+          errBox.textContent = "";
+        }
+      }
+
+      const badges = [];
+      badges.push(`<span class="review-badge amend">${isAmend ? "Amendment" : "New Week"}</span>`);
+      if (diff.hasLive) {
+        if (diff.added) badges.push(`<span class="review-badge added">+${diff.added} New</span>`);
+        if (diff.changed) badges.push(`<span class="review-badge changed">${diff.changed} Changed</span>`);
+        if (diff.removed) badges.push(`<span class="review-badge removed">−${diff.removed} Removed</span>`);
+        if (!diff.items.length) badges.push(`<span class="review-badge">No differences from live</span>`);
+      } else {
+        badges.push(`<span class="review-badge">${rows.length} shift${rows.length === 1 ? "" : "s"}</span>`);
+      }
+      if (st.adminTouchedKeys.size) {
+        badges.push(`<span class="review-badge edited">${st.adminTouchedKeys.size} Admin Edit${st.adminTouchedKeys.size === 1 ? "" : "s"}</span>`);
+      }
+      $("reviewModalStats").innerHTML = badges.join("");
+
+      const filterChangedBtn = $("reviewFilterChangedBtn");
+      const filterAllBtn = $("reviewFilterAllBtn");
+      const resetBtn = $("reviewResetBtn");
+      if (filterChangedBtn) {
+        filterChangedBtn.classList.toggle("hidden", !diff.hasLive);
+        filterChangedBtn.classList.toggle("active", diff.hasLive && st.filterChangedOnly);
+      }
+      if (filterAllBtn) filterAllBtn.classList.toggle("active", !diff.hasLive || !st.filterChangedOnly);
+      if (resetBtn) resetBtn.classList.toggle("hidden", st.adminTouchedKeys.size === 0);
+
+      $("reviewModalApproveBtn").disabled = false;
+      $("reviewModalRejectBtn").disabled = false;
+      $("reviewModalApproveBtn").textContent = st.adminTouchedKeys.size ? "Save Adjustments & Approve" : "Approve & Publish";
+
+      const content = $("reviewModalContent");
+      content.innerHTML = "";
+
+      if (diff.hasLive && diff.items.length) {
+        const leg = document.createElement("div");
+        leg.className = "review-legend";
+        leg.innerHTML = `<span><i class="review-dot" style="background:#10b981;"></i>New shift</span><span><i class="review-dot" style="background:#f59e0b;"></i>Changed from live</span><span><i class="review-dot" style="background:#ef4444;"></i>Removed shift</span><span><i class="review-dot" style="background:#a8823c;"></i>Adjusted by you</span>`;
+        content.appendChild(leg);
+
+        const details = document.createElement("details");
+        details.className = "review-diff-card";
+        details.open = diff.items.length <= 12;
+        const sum = document.createElement("summary");
+        sum.textContent = `Summary of Changes (${diff.items.length})`;
+        details.appendChild(sum);
+        const ul = document.createElement("ul");
+        ul.className = "review-diff-list";
+        diff.items.forEach((it) => {
+          const dObj = parseLocalDate(it.ds);
+          const dLbl = isNaN(dObj.getTime()) ? it.ds : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+          const li = document.createElement("li");
+          li.className = `review-diff-item is-${it.kind}`;
+          li.innerHTML = `<div><strong>${esc(it.staffName)}</strong> · ${esc(it.storeName)} · ${esc(dLbl)}</div><div>${esc(it.beforeTxt)}<span class="review-diff-arrow">→</span><strong>${esc(it.afterTxt)}</strong></div>`;
+          ul.appendChild(li);
+        });
+        details.appendChild(ul);
+        content.appendChild(details);
+      }
+
+      const activeStores = stores.filter((s) => s.is_active);
+      let renderedAnyStore = false;
+      for (const store of activeStores) {
+        const t = storeTimes(store);
+        const rosterIds = new Set((store.staff_ids || []).filter((id) => team.some((u) => u.id === id)));
+        for (const k of new Set([...Object.keys(st.grid), ...Object.keys(st.liveMap)])) {
+          const [sid, uid] = k.split("|");
+          if (sid === store.id && team.some((u) => u.id === uid)) rosterIds.add(uid);
+        }
+        let roster = [...rosterIds].map((id) => team.find((u) => u.id === id)).filter(Boolean).sort((a, b) => a.full_name.localeCompare(b.full_name));
+        if (diff.hasLive && st.filterChangedOnly) {
+          roster = roster.filter((u) => dates.some((d) => diff.statusMap.has(`${store.id}|${u.id}|${toDateStr(d)}`) || st.adminTouchedKeys.has(`${store.id}|${u.id}|${toDateStr(d)}`)));
+        }
+        if (!roster.length) continue;
+        renderedAnyStore = true;
+
+        const dayResults = dates.map((d) => {
+          const ds = toDateStr(d);
+          const cov = analyzeDayCoverage(store, ds, st.grid);
+          const overlapMsg = !allowDoubleShift ? (overlapDayMap.get(`${store.id}|${ds}`) || "") : "";
+          return { d, ds, cov, overlapMsg };
+        });
+        const coveredCount = dayResults.filter((x) => !x.overlapMsg && x.cov.covered).length;
+        const overlapDays = dayResults.filter((x) => Boolean(x.overlapMsg)).length;
+
+        const card = document.createElement("div");
+        card.className = "review-store-card";
+        const head = document.createElement("div");
+        head.className = "review-store-head";
+        const statusCls = overlapDays > 0 ? "warn" : (coveredCount === 7 ? "ok" : "");
+        const statusTxt = overlapDays > 0 ? `${overlapDays} day${overlapDays === 1 ? "" : "s"} overlap` : `${coveredCount}/7 days covered`;
+        head.innerHTML = `<div class="outlet-title-row"><strong>${esc(store.name)}</strong><span class="outlet-sub-meta">Open ${esc(t.full)}</span></div><span class="outlet-sub-meta ${statusCls}">${esc(statusTxt)}</span>`;
+        card.appendChild(head);
+
+        const scroll = document.createElement("div"); scroll.className = "table-scroll";
+        const table = document.createElement("table"); table.className = "week-table";
+        const thead = document.createElement("thead"), htr = document.createElement("tr"), fth = document.createElement("th");
+        fth.textContent = "Staff"; htr.appendChild(fth);
+        dates.forEach((d, i) => {
+          const ds = toDateStr(d);
+          const th = document.createElement("th");
+          if (ds === todayStr) th.className = "today-col";
+          th.innerHTML = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${ds === todayStr ? `<span class="today-tag">TODAY</span>` : ""}`;
+          htr.appendChild(th);
+        });
+        thead.appendChild(htr); table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        for (const u of roster) {
+          const tr = document.createElement("tr");
+          const tn = document.createElement("td"); tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
+          dates.forEach((d) => {
+            const ds = toDateStr(d);
+            const cellKey = `${store.id}|${u.id}|${ds}`;
+            const c = st.grid[cellKey] || null;
+            const dInfo = diff.statusMap.get(cellKey) || null;
+            const adminEdited = st.adminTouchedKeys.has(cellKey);
+            const hasConflict = !allowDoubleShift && conflictCellKeys.has(cellKey);
+            const td = document.createElement("td");
+            if (ds === todayStr) td.className = "today-col";
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const cls = ["tt-slot"];
+            let inner = "";
+            if (!c) {
+              cls.push("s-off");
+              inner = `<span class="tt-slot-name">Off</span>`;
+            } else {
+              const kind = c.type || "custom";
+              const title = kind === "morning" ? "Morning" : (kind === "afternoon" ? "Afternoon" : (kind === "full" ? "Full Day" : (c.coverStoreName ? `Cover · ${c.coverStoreName}` : "Custom")));
+              cls.push(`s-${kind}`);
+              inner = `<span class="tt-slot-name">${esc(title)}</span><span class="tt-slot-time">${esc(`${hhmm(c.start)}–${hhmm(c.end)}`)}</span>`;
+            }
+            if (hasConflict) {
+              cls.push("tt-conflict");
+              inner += `<span class="tt-conflict-tag">Overlap</span>`;
+              btn.title = "Overlapping shift with another staff member in this shop";
+            } else if (adminEdited) {
+              cls.push("rev-edited");
+              inner += `<span class="rev-tag edited">Edited</span>`;
+              if (dInfo?.before) inner += `<span class="rev-was">Live: ${esc(shortCellSummary(dInfo.before, store))}</span>`;
+            } else if (dInfo?.kind === "added") {
+              cls.push("rev-added");
+              inner += `<span class="rev-tag added">New</span>`;
+            } else if (dInfo?.kind === "changed") {
+              cls.push("rev-changed");
+              inner += `<span class="rev-tag changed">Changed</span><span class="rev-was">Was: ${esc(shortCellSummary(dInfo.before, store))}</span>`;
+              btn.title = `Was: ${shortCellSummary(dInfo.before, store)} → Now: ${shortCellSummary(c, store)}`;
+            } else if (dInfo?.kind === "removed") {
+              cls.push("rev-removed");
+              inner += `<span class="rev-tag removed">Removed</span><span class="rev-was">Was: ${esc(shortCellSummary(dInfo.before, store))}</span>`;
+              btn.title = `Removed (was: ${shortCellSummary(dInfo.before, store)})`;
+            }
+            btn.className = cls.join(" ");
+            btn.innerHTML = inner;
+            btn.addEventListener("click", () => openCustomShiftModal(store, u.id, ds, c, "review"));
+            td.appendChild(btn);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        }
+
+        const sumTr = document.createElement("tr"), sl = document.createElement("td");
+        sl.className = "staff-cell"; sl.style.background = "#f4f2ec"; sl.textContent = "Coverage"; sumTr.appendChild(sl);
+        dayResults.forEach(({ cov, overlapMsg }) => {
+          const td = document.createElement("td");
+          if (overlapMsg) {
+            td.className = "cov-overlap"; td.textContent = "⚠ Overlap"; td.title = overlapMsg;
+          } else {
+            td.className = cov.covered ? "cov-ok" : "cov-miss";
+            const coverList = Array.isArray(cov.covers) ? cov.covers : [];
+            if (coverList.length) {
+              const names = coverList.map((cv) => cv.name.split(" ")[0]).join(", ");
+              td.innerHTML = `<div>${esc(cov.label)}</div><div style="font-size:.63rem;font-weight:700;opacity:.85;margin-top:2px;">+ ${esc(names)}</div>`;
+              td.title = coverList.map((cv) => `${cv.name} (${cv.time}) covering from ${cv.from}`).join(" · ");
+            } else {
+              td.textContent = cov.label;
+            }
+          }
+          sumTr.appendChild(td);
+        });
+        tbody.appendChild(sumTr);
+        table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); content.appendChild(card);
+      }
+
+      if (!renderedAnyStore) {
+        content.innerHTML = `<div class="empty">${diff.hasLive && st.filterChangedOnly ? "No changed shifts to show. Switch to <strong>All Staff</strong> to view or edit the full week." : "No active stores or staff assigned yet."}</div>`;
+      }
+    }
+    window.openReviewTimetableModal = async (ws) => {
+      if (!isAdmin() || !ws) return;
+      const prop = timetableProposals[ws] || null;
+      const draftMap = rowsToGridMap(prop?.rows || []);
+      reviewState = {
+        weekStart: ws,
+        proposal: prop,
+        liveRows: [],
+        liveMap: {},
+        draftMap,
+        grid: cloneGridMap(draftMap),
+        loading: true,
+        filterChangedOnly: false,
+        adminTouchedKeys: new Set()
+      };
+      if ($("reviewModalNoteInput")) $("reviewModalNoteInput").value = "";
+      renderReviewTimetableModal();
+      try {
+        const [liveRows] = await Promise.all([
+          rpc("db_load_week", { p_token: sessionToken, p_week_start: ws }),
+          loadTimetableProposals()
+        ]);
+        if (!reviewState || reviewState.weekStart !== ws) return;
+        const freshProp = timetableProposals[ws] || prop;
+        const freshDraftMap = rowsToGridMap(freshProp?.rows || []);
+        reviewState.proposal = freshProp;
+        reviewState.liveRows = Array.isArray(liveRows) ? liveRows : [];
+        reviewState.liveMap = rowsToGridMap(reviewState.liveRows);
+        reviewState.draftMap = freshDraftMap;
+        reviewState.grid = cloneGridMap(freshDraftMap);
+        reviewState.loading = false;
+        renderReviewTimetableModal();
+      } catch (e) {
+        if (!reviewState || reviewState.weekStart !== ws) return;
+        reviewState.loading = false;
+        renderReviewTimetableModal();
+        const errBox = $("reviewModalError");
+        if (errBox) { errBox.classList.remove("hidden"); errBox.textContent = friendlyError(e); }
+      }
+    };
+    async function submitApproveTimetable(weekStart, rows, reviewNote) {
+      let handledByDb = false;
+      try {
+        if (timetableStoreMode === "supabase") {
+          await rpc("db_save_week", { p_token: sessionToken, p_week_start: weekStart, p_rows: rows });
+        }
+        const dbRes = await rpc("db_approve_timetable_proposal", {
+          p_token: sessionToken,
+          p_week_start: weekStart,
+          p_rows: rows,
+          p_review_note: reviewNote
+        });
+        if (timetableStoreMode !== "supabase") {
+          await rpc("db_save_week", { p_token: sessionToken, p_week_start: weekStart, p_rows: rows });
+        }
+        timetableStoreMode = "supabase";
+        const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+        if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
+        handledByDb = true;
+      } catch (dbErr) {
+        if (!isMissingRpcError(dbErr)) throw dbErr;
+        timetableStoreMode = "api";
+      }
+      if (!handledByDb) {
+        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(weekStart)}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ rows, reviewNote })
+        });
+        const rawText = await res.text().catch(() => "");
+        let body = null;
+        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+        if (res.status === 404 || res.status === 405) {
+          throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
+        }
+        if (!res.ok) throw new Error(body?.error || `Failed to approve timetable (HTTP ${res.status}).`);
+      }
+    }
+    async function submitRejectTimetable(weekStart, reviewNote) {
+      let handledByDb = false;
+      try {
+        const dbRes = await rpc("db_reject_timetable_proposal", {
+          p_token: sessionToken,
+          p_week_start: weekStart,
+          p_review_note: reviewNote
+        });
+        timetableStoreMode = "supabase";
+        const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+        if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
+        handledByDb = true;
+      } catch (dbErr) {
+        if (!isMissingRpcError(dbErr)) throw dbErr;
+        timetableStoreMode = "api";
+      }
+      if (!handledByDb) {
+        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(weekStart)}/reject`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ reviewNote })
+        });
+        const rawText = await res.text().catch(() => "");
+        let body = null;
+        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+        if (res.status === 404 || res.status === 405) {
+          throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
+        }
+        if (!res.ok) throw new Error(body?.error || `Failed to reject timetable (HTTP ${res.status}).`);
+      }
+    }
+    function wireReviewModalControls() {
+      $("reviewModalCloseBtn")?.addEventListener("click", () => closeReviewTimetableModal(false));
+      $("reviewModalCancelBtn")?.addEventListener("click", () => closeReviewTimetableModal(false));
+      $("reviewTimetableModal")?.addEventListener("click", (e) => {
+        if (e.target === $("reviewTimetableModal")) closeReviewTimetableModal(false);
+      });
+      $("reviewFilterAllBtn")?.addEventListener("click", () => {
+        if (!reviewState) return;
+        reviewState.filterChangedOnly = false;
+        renderReviewTimetableModal();
+      });
+      $("reviewFilterChangedBtn")?.addEventListener("click", () => {
+        if (!reviewState) return;
+        reviewState.filterChangedOnly = true;
+        renderReviewTimetableModal();
+      });
+      $("reviewResetBtn")?.addEventListener("click", () => {
+        if (!reviewState) return;
+        reviewState.grid = cloneGridMap(reviewState.draftMap);
+        reviewState.adminTouchedKeys.clear();
+        renderReviewTimetableModal();
+        toast("Reset to staff's submitted draft.", "ok");
+      });
+      $("reviewModalApproveBtn")?.addEventListener("click", async () => {
+        if (!isAdmin() || !reviewState || reviewState.loading) return;
+        const ws = reviewState.weekStart;
+        const rows = buildEditorRowsPayload(reviewState.grid);
+        if (!allowDoubleShift) {
+          const { firstConflict } = analyzeTimetableConflicts(rows);
+          if (firstConflict) {
+            const errBox = $("reviewModalError");
+            if (errBox) { errBox.classList.remove("hidden"); errBox.textContent = firstConflict; }
+            toast("Cannot approve: overlapping staff shifts detected.", "err");
+            return;
+          }
+        }
+        const reviewNote = ($("reviewModalNoteInput")?.value || "").trim();
+        const appBtn = $("reviewModalApproveBtn"), rejBtn = $("reviewModalRejectBtn");
+        if (appBtn) { appBtn.disabled = true; appBtn.textContent = "Publishing..."; }
+        if (rejBtn) rejBtn.disabled = true;
+        try {
+          await submitApproveTimetable(ws, rows, reviewNote);
+          closeReviewTimetableModal(true);
+          if (currentWeekStart === ws) { adminViewingLive = false; setDirty(false); }
+          toast(`Approved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
+          await reloadAll(true);
+        } catch (e) {
+          const msg = friendlyError(e);
+          const errBox = $("reviewModalError");
+          if (errBox) { errBox.classList.remove("hidden"); errBox.textContent = msg; }
+          toast(msg, "err");
+        } finally {
+          if (appBtn && reviewState) {
+            appBtn.disabled = false;
+            appBtn.textContent = reviewState.adminTouchedKeys.size ? "Save Adjustments & Approve" : "Approve & Publish";
+          }
+          if (rejBtn) rejBtn.disabled = false;
+        }
+      });
+      $("reviewModalRejectBtn")?.addEventListener("click", async () => {
+        if (!isAdmin() || !reviewState || reviewState.loading) return;
+        const ws = reviewState.weekStart;
+        const reviewNote = ($("reviewModalNoteInput")?.value || "").trim();
+        if (!confirm("Reject this timetable submission? Staff will see the rejected status and can adjust and resubmit.")) return;
+        const rejBtn = $("reviewModalRejectBtn"), appBtn = $("reviewModalApproveBtn");
+        if (rejBtn) { rejBtn.disabled = true; rejBtn.textContent = "Rejecting..."; }
+        if (appBtn) appBtn.disabled = true;
+        try {
+          await submitRejectTimetable(ws, reviewNote);
+          closeReviewTimetableModal(true);
+          if (currentWeekStart === ws) { adminViewingLive = false; setDirty(false); }
+          toast("Timetable submission rejected.", "ok");
+          await reloadAll(true);
+        } catch (e) {
+          const msg = friendlyError(e);
+          const errBox = $("reviewModalError");
+          if (errBox) { errBox.classList.remove("hidden"); errBox.textContent = msg; }
+          toast(msg, "err");
+        } finally {
+          if (rejBtn) { rejBtn.disabled = false; rejBtn.textContent = "Reject"; }
+          if (appBtn) appBtn.disabled = false;
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!$("customShiftModal")?.classList.contains("hidden")) {
+          $("customShiftModal").classList.add("hidden");
+          pendingCustomCell = null;
+        } else if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) {
+          closeReviewTimetableModal(false);
+        }
+      });
+    }
+    wireReviewModalControls();
     window.openPendingTimetableWeek = async (ws) => {
       if (!ws) return;
+      if (isAdmin()) {
+        await openReviewTimetableModal(ws);
+        return;
+      }
       if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
       adminViewingLive = false;
       currentWeekStart = ws;
       if ($("weekStartPicker")) $("weekStartPicker").value = ws;
-      if (isAdmin()) {
-        goMain("admin");
-        goSub("timetable");
-      } else if (canManageTimetable()) {
+      if (canManageTimetable()) {
         goMain("timetable");
       }
       await loadWeekGrid(ws);
@@ -2724,42 +3340,7 @@
       if (btn) { btn.disabled = true; btn.textContent = "Publishing..."; }
       if (rejBtn) rejBtn.disabled = true;
       try {
-        let handledByDb = false;
-        try {
-          if (timetableStoreMode === "supabase") {
-            await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
-          }
-          const dbRes = await rpc("db_approve_timetable_proposal", {
-            p_token: sessionToken,
-            p_week_start: currentWeekStart,
-            p_rows: rows,
-            p_review_note: reviewNote
-          });
-          if (timetableStoreMode !== "supabase") {
-            await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
-          }
-          timetableStoreMode = "supabase";
-          const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
-          if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
-          handledByDb = true;
-        } catch (dbErr) {
-          if (!isMissingRpcError(dbErr)) throw dbErr;
-          timetableStoreMode = "api";
-        }
-        if (!handledByDb) {
-          const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/approve`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({ rows, reviewNote })
-          });
-          const rawText = await res.text().catch(() => "");
-          let body = null;
-          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-          if (res.status === 404 || res.status === 405) {
-            throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
-          }
-          if (!res.ok) throw new Error(body?.error || `Failed to approve timetable (HTTP ${res.status}).`);
-        }
+        await submitApproveTimetable(currentWeekStart, rows, reviewNote);
         adminViewingLive = false;
         setDirty(false);
         toast(`Approved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
@@ -2783,35 +3364,7 @@
       if (btn) { btn.disabled = true; btn.textContent = "Rejecting..."; }
       if (appBtn) appBtn.disabled = true;
       try {
-        let handledByDb = false;
-        try {
-          const dbRes = await rpc("db_reject_timetable_proposal", {
-            p_token: sessionToken,
-            p_week_start: currentWeekStart,
-            p_review_note: reviewNote
-          });
-          timetableStoreMode = "supabase";
-          const norm = normalizeProposalFromDb(dbRes?.proposal || dbRes);
-          if (norm?.weekStart) timetableProposals[norm.weekStart] = norm;
-          handledByDb = true;
-        } catch (dbErr) {
-          if (!isMissingRpcError(dbErr)) throw dbErr;
-          timetableStoreMode = "api";
-        }
-        if (!handledByDb) {
-          const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/reject`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({ reviewNote })
-          });
-          const rawText = await res.text().catch(() => "");
-          let body = null;
-          try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-          if (res.status === 404 || res.status === 405) {
-            throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
-          }
-          if (!res.ok) throw new Error(body?.error || `Failed to reject timetable (HTTP ${res.status}).`);
-        }
+        await submitRejectTimetable(currentWeekStart, reviewNote);
         adminViewingLive = false;
         setDirty(false);
         toast("Timetable submission rejected.", "ok");
@@ -2959,7 +3512,14 @@
             td.title = overlapMsg;
           } else {
             td.className = cov.covered ? "cov-ok" : "cov-miss";
-            td.textContent = cov.label;
+            const coverList = Array.isArray(cov.covers) ? cov.covers : [];
+            if (coverList.length) {
+              const names = coverList.map((cv) => cv.name.split(" ")[0]).join(", ");
+              td.innerHTML = `<div>${esc(cov.label)}</div><div style="font-size:.63rem;font-weight:700;opacity:.85;margin-top:2px;">+ ${esc(names)}</div>`;
+              td.title = coverList.map((cv) => `${cv.name} (${cv.time}) covering from ${cv.from}`).join(" · ");
+            } else {
+              td.textContent = cov.label;
+            }
           }
           sumTr.appendChild(td);
         });
@@ -3166,9 +3726,10 @@
       if (!start || !end) { box.classList.add("hidden"); return; }
       const sMin = toMins(start); let eMin = toMins(end);
       if (eMin <= sMin) eMin += 1440;
-      const rows = buildEditorRowsPayload().filter((r) => !(r.store_id === store.id && r.user_id === uid && r.shift_date === ds));
+      const activeGrid = pendingCustomCell.mode === "review" && reviewState ? reviewState.grid : weekGrid;
+      const rows = buildEditorRowsPayload(activeGrid).filter((r) => !(r.store_id === store.id && r.user_id === uid && r.shift_date === ds));
       const conflict = rows.find((r) => {
-        const rSid = (r.cover_store_id || "").trim() || r.store_id;
+        const rSid = shiftEffectiveStoreId(r.store_id, r.cover_store_id, r.cover_store_name);
         if (rSid !== effSid || r.shift_date !== ds) return false;
         const rs = toMins(r.start_time); let re = toMins(r.end_time);
         if (re <= rs) re += 1440;
@@ -3181,13 +3742,26 @@
         box.classList.add("hidden"); box.textContent = "";
       }
     }
-    function openCustomShiftModal(store, uid, ds, existing) {
-      pendingCustomCell = { store, uid, ds };
+    function applyShiftToTarget(target, obj) {
+      const { store, uid, ds, mode } = target;
+      if (mode === "review" && reviewState) {
+        const k = `${store.id}|${uid}|${ds}`;
+        if (!obj) delete reviewState.grid[k];
+        else reviewState.grid[k] = obj;
+        if (sameShiftCell(reviewState.draftMap[k] || null, obj || null)) reviewState.adminTouchedKeys.delete(k);
+        else reviewState.adminTouchedKeys.add(k);
+        renderReviewTimetableModal();
+      } else {
+        setCellValue(store, uid, ds, obj);
+      }
+    }
+    function openCustomShiftModal(store, uid, ds, existing, mode = "editor") {
+      pendingCustomCell = { store, uid, ds, mode };
       const t = storeTimes(store);
       const dObj = parseLocalDate(ds);
       const dLabel = isNaN(dObj.getTime()) ? ds : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-      $("shiftModalTitle").textContent = `Assign Shift — ${staffNameById(uid)}`;
-      $("shiftModalMeta").textContent = `${store.name} · ${dLabel}`;
+      $("shiftModalTitle").textContent = `${mode === "review" ? "Adjust Shift" : "Assign Shift"} — ${staffNameById(uid)}`;
+      $("shiftModalMeta").textContent = `${store.name} · ${dLabel}${mode === "review" ? " (Review Modal)" : ""}`;
       $("presetMorningTime").textContent = t.morning;
       $("presetAfternoonTime").textContent = t.afternoon;
       $("presetFullTime").textContent = t.full;
@@ -3199,12 +3773,12 @@
     }
     function applyModalPreset(kind) {
       if (!pendingCustomCell) return;
-      const { store, uid, ds } = pendingCustomCell;
+      const { store } = pendingCustomCell;
       const t = storeTimes(store);
-      if (kind === "off") setCellValue(store, uid, ds, null);
-      else if (kind === "morning") setCellValue(store, uid, ds, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
-      else if (kind === "afternoon") setCellValue(store, uid, ds, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
-      else if (kind === "full") setCellValue(store, uid, ds, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
+      if (kind === "off") applyShiftToTarget(pendingCustomCell, null);
+      else if (kind === "morning") applyShiftToTarget(pendingCustomCell, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
+      else if (kind === "afternoon") applyShiftToTarget(pendingCustomCell, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
+      else if (kind === "full") applyShiftToTarget(pendingCustomCell, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
       $("customShiftModal").classList.add("hidden");
       pendingCustomCell = null;
     }
@@ -3223,7 +3797,7 @@
       if (!pendingCustomCell) return; const start = $("customStartTime").value, end = $("customEndTime").value;
       if (!start || !end) { toast("Enter both times", "err"); return; }
       const cid = $("customStoreSelect").value, cst = cid ? stores.find((s) => s.id === cid) : null;
-      setCellValue(pendingCustomCell.store, pendingCustomCell.uid, pendingCustomCell.ds, { type: "custom", start, end, coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "", coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : "" });
+      applyShiftToTarget(pendingCustomCell, { type: "custom", start, end, coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "", coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : "" });
       $("customShiftModal").classList.add("hidden"); pendingCustomCell = null;
     });
     $("cancelCustomBtn").addEventListener("click", () => { $("customShiftModal").classList.add("hidden"); pendingCustomCell = null; });
