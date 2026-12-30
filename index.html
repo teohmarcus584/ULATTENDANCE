@@ -442,6 +442,7 @@
               <button type="button" id="clockEditTtBtn" class="btn btn-gold btn-sm hidden">Edit</button>
             </div>
           </div>
+          <div id="clockPendingNotice" class="hidden" style="margin-bottom:12px;"></div>
           <div id="dashTimetableClock"></div>
         </div>
 
@@ -486,6 +487,7 @@
 
         <!-- TAB 1: STAFF HOURS -->
         <div id="adminTabOverview">
+          <div id="adminPendingAlert" class="hidden" style="margin-bottom:14px;"></div>
           <div id="workingNowWrap" class="working-now hidden">
             <strong>● Working now:</strong>
             <div id="workingNowChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
@@ -553,9 +555,12 @@
         <div id="adminTabTimetable" class="hidden">
           <div class="card">
             <div class="section-head" style="margin-bottom:4px;">
-              <div><h2>Weekly Timetable · Strict Coverage</h2><p>Morning &amp; Afternoon blocks must be 100% covered (any gap shows red). Saves straight to Supabase.</p></div>
+              <div><h2>Weekly Timetable · Strict Coverage</h2><p id="ttEditorSub">Morning &amp; Afternoon blocks must be 100% covered (any gap shows red).</p></div>
               <span id="unsavedBadge" class="pill unsaved hidden">● Unsaved changes</span>
             </div>
+
+            <div id="ttPendingQueue" class="hidden" style="margin-top:12px;"></div>
+            <div id="ttApprovalBanner" class="hidden" style="margin-top:12px;"></div>
 
             <div id="unscheduledRuleBar" class="rule-bar hidden">
               <label class="rule-check" for="allowUnscheduledCheckbox">
@@ -793,6 +798,7 @@
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
     let currentWeekStart = null, weekGrid = {}, weekDirty = false;
+    let timetableProposals = {}, currentWeekLiveRows = [], adminViewingLive = false;
     let editingRosterStoreId = null, pendingCustomCell = null;
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
     let lastOutOfRange = null;
@@ -1263,6 +1269,7 @@
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
       salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
+      timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false;
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
@@ -1462,6 +1469,26 @@
       setDirty(false);
     }
 
+    async function loadTimetableProposals() {
+      if (window.location.protocol === "file:" || !sessionToken || !canManageTimetable()) return;
+      try {
+        const res = await fetch("/api/timetable-proposals", { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (res.ok) {
+          const body = await res.json().catch(() => null);
+          if (body?.proposals && typeof body.proposals === "object") {
+            timetableProposals = body.proposals;
+          }
+        }
+      } catch {}
+    }
+
+    function applyWeekForEditor(liveRows) {
+      currentWeekLiveRows = Array.isArray(liveRows) ? liveRows : [];
+      const prop = currentWeekStart ? timetableProposals[currentWeekStart] : null;
+      const shouldShowDraft = !adminViewingLive && prop && (prop.status === "pending" || (!isAdmin() && prop.status === "rejected"));
+      applyWeekGrid(shouldShowDraft ? (prop.rows || []) : currentWeekLiveRows);
+    }
+
     async function reloadAll(silent = false) {
       if (!sessionToken) return;
       try {
@@ -1470,7 +1497,7 @@
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = res.all_records || []; team = res.team || [];
 
-        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks(), loadServerDeviceCaptures()]);
+        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks(), loadServerDeviceCaptures(), loadTimetableProposals()]);
         if (currentUser?.role !== "admin") {
           try {
             const lockedInDb = await rpc("db_is_user_device_locked", { p_token: sessionToken });
@@ -1524,7 +1551,7 @@
         }
         syncRuleUI();
 
-        if (canManageTimetable() && !weekDirty) applyWeekGrid(res.week_grid_rows || []);
+        if (canManageTimetable() && !weekDirty) applyWeekForEditor(res.week_grid_rows || []);
         applyHeader(); fillStoreSelects(); fillStaffSelects();
         renderMyView(); renderDashboardTimetables(); renderStores();
         if (isAdmin()) { renderOverview(); renderTeam(); }
@@ -1544,8 +1571,15 @@
 
     async function loadWeekGrid(mondayStr) {
       if (!canManageTimetable()) return;
-      try { applyWeekGrid(await rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr }) || []); renderTimetableGrid(); }
-      catch (e) { showBox("adminBanner", friendlyError(e)); }
+      adminViewingLive = false;
+      try {
+        const [liveRows] = await Promise.all([
+          rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr }),
+          loadTimetableProposals()
+        ]);
+        applyWeekForEditor(liveRows || []);
+        renderTimetableGrid();
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
     }
 
     // =========================================================================
@@ -2028,12 +2062,65 @@
       }
       return html || `<div class="empty">No timetable posted for this week yet.</div>`;
     }
+    function fmtProposalTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+    function weekLabel(ws) {
+      if (!ws) return "";
+      const ds = getWeekDates(ws);
+      return `${shortDate(ds[0])} – ${shortDate(ds[6])}`;
+    }
+    function pendingProposalsList() {
+      return Object.values(timetableProposals || {})
+        .filter((p) => p && p.status === "pending")
+        .sort((a, b) => String(a.weekStart).localeCompare(String(b.weekStart)));
+    }
+    function syncApprovalBadges() {
+      const pending = pendingProposalsList();
+      if ($("subTimetable")) {
+        $("subTimetable").textContent = pending.length && isAdmin() ? `Timetable (${pending.length})` : "Timetable";
+      }
+      if ($("navTimetable")) {
+        const myRejected = !isAdmin() && Object.values(timetableProposals || {}).some((p) => p?.status === "rejected");
+        $("navTimetable").textContent = pending.length ? "Timetable · Pending" : (myRejected ? "Timetable · Rejected" : "Timetable");
+      }
+      const admAlert = $("adminPendingAlert");
+      if (admAlert) {
+        if (isAdmin() && pending.length) {
+          admAlert.classList.remove("hidden");
+          admAlert.innerHTML = `<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;">
+            <div><strong>⏳ ${pending.length} timetable${pending.length === 1 ? "" : "s"} awaiting approval:</strong> ${pending.map((p) => `${esc(weekLabel(p.weekStart))} (${esc(p.submittedByName)}${p.isAmendment ? " · Amendment" : ""})`).join(" · ")}</div>
+            <button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(pending[0].weekStart)}')">Review Now</button>
+          </div>`;
+        } else {
+          admAlert.classList.add("hidden");
+          admAlert.innerHTML = "";
+        }
+      }
+    }
     function renderDashboardTimetables() {
       if (!dashWeekStart) return;
       const dates = getWeekDates(dashWeekStart), rng = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
       $("clockTtRange").textContent = rng; $("adminTtRange").textContent = rng;
+      const cpn = $("clockPendingNotice");
+      if (cpn) {
+        const p = !isAdmin() && canManageTimetable() ? timetableProposals[dashWeekStart] : null;
+        if (p && p.status === "pending") {
+          cpn.classList.remove("hidden");
+          cpn.innerHTML = `<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;"><span>⏳ <strong>Pending Admin Approval:</strong> Your ${p.isAmendment ? "amendment" : "timetable"} for this week is awaiting approval. Only the approved schedule is shown below.</span><button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Check / Adjust</button></div>`;
+        } else if (p && p.status === "rejected") {
+          cpn.classList.remove("hidden");
+          cpn.innerHTML = `<div class="pin-banner" style="background:var(--red-soft);border-color:var(--red-line);color:var(--red-text);margin-bottom:0;"><span>❌ <strong>Timetable Rejected:</strong> ${p.reviewNote ? esc(p.reviewNote) : "Please review and adjust."}</span><button type="button" class="btn btn-red btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Adjust &amp; Resubmit</button></div>`;
+        } else {
+          cpn.classList.add("hidden");
+          cpn.innerHTML = "";
+        }
+      }
       $("dashTimetableClock").innerHTML = buildReadOnlyTimetableHTML(false);
       if (isAdmin()) $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true);
+      syncApprovalBadges();
     }
 
     // ADMIN: STAFF HOURS & MAP
@@ -2161,9 +2248,182 @@
       if (c.type === "morning") return t.morning; if (c.type === "afternoon") return t.afternoon; if (c.type === "full") return "Full Day";
       return c.coverStoreName ? `${c.coverStoreName}: ${c.start} – ${c.end}` : `${c.start} – ${c.end}`;
     }
+    function buildEditorRowsPayload() {
+      const rows = [];
+      for (const [k, c] of Object.entries(weekGrid)) {
+        const [sid, uid, ds] = k.split("|"), st = stores.find((s) => s.id === sid);
+        if (!st || !c) continue;
+        rows.push({ user_id: uid, store_id: st.id, store_name: st.name, cover_store_id: c.coverStoreId || "", cover_store_name: c.coverStoreName || "", shift_date: ds, day_of_week: parseLocalDate(ds).getDay(), shift_type: c.type || "custom", start_time: c.start, end_time: c.end, grace_minutes: 0 });
+      }
+      return rows;
+    }
+    function renderTimetableApprovalUI() {
+      const prop = currentWeekStart ? timetableProposals[currentWeekStart] : null;
+      const pendingList = pendingProposalsList();
+      const qEl = $("ttPendingQueue");
+      if (qEl) {
+        if (isAdmin() && pendingList.length) {
+          qEl.classList.remove("hidden");
+          qEl.innerHTML = `<div class="rule-bar" style="margin-top:0;background:#fffaf0;border-color:var(--amber-line);">
+            <div style="font-size:.82rem;font-weight:700;color:var(--amber-text);">⏳ Pending Review (${pendingList.length}):</div>
+            <div class="head-actions">${pendingList.map((p) => `<button type="button" class="btn ${p.weekStart === currentWeekStart ? "btn-gold" : "btn-amber"} btn-sm" onclick="openPendingTimetableWeek('${esc(p.weekStart)}')">${esc(weekLabel(p.weekStart))} · ${esc(p.submittedByName)}</button>`).join("")}</div>
+          </div>`;
+        } else {
+          qEl.classList.add("hidden");
+          qEl.innerHTML = "";
+        }
+      }
+
+      const bEl = $("ttApprovalBanner");
+      const saveBtn = $("saveWeekBtn");
+      const subEl = $("ttEditorSub");
+      const hasLive = currentWeekLiveRows.length > 0;
+      if (subEl) {
+        subEl.textContent = isAdmin()
+          ? "Morning & Afternoon blocks must be 100% covered (any gap shows red). Admins publish live; non-admin submissions require your approval."
+          : "Morning & Afternoon blocks must be 100% covered. Non-admin schedules and amendments stay hidden until an Admin approves them.";
+      }
+
+      if (saveBtn && !saveBtn.disabled) {
+        if (isAdmin()) {
+          saveBtn.textContent = "📤 Save & Publish Live";
+        } else if (prop?.status === "pending") {
+          saveBtn.textContent = "📤 Update Pending Submission";
+        } else if (prop?.status === "rejected") {
+          saveBtn.textContent = "📤 Resubmit for Approval";
+        } else if (hasLive || prop?.status === "approved") {
+          saveBtn.textContent = "📤 Submit Amendment for Approval";
+        } else {
+          saveBtn.textContent = "📤 Submit for Approval";
+        }
+      }
+
+      if (!bEl) return;
+      if (prop?.status === "pending") {
+        bEl.classList.remove("hidden");
+        if (isAdmin()) {
+          bEl.innerHTML = `<div class="msg warn" style="margin:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong>⏳ Pending Admin Approval${prop.isAmendment ? " · Amendment to Live Timetable" : " · New Week (Hidden from staff)"}</strong><br/>
+                <span style="font-weight:600;font-size:.8rem;">Submitted by ${esc(prop.submittedByName)}${prop.submittedAt ? ` · ${esc(fmtProposalTime(prop.submittedAt))}` : ""}. ${adminViewingLive ? "Currently previewing the live approved schedule." : "Review the grid below, adjust if needed, then Approve or Reject."}</span>
+              </div>
+              ${hasLive ? `<button type="button" class="btn btn-sm" onclick="toggleLiveDraftView()">${adminViewingLive ? "📋 Review Pending Draft" : "👁️ View Live Schedule"}</button>` : ""}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+              <input type="text" id="ttReviewNoteInput" placeholder="Optional note for staff (e.g., reason if rejecting)..." style="flex:1;min-width:200px;padding:7px 11px;font-size:.82rem;" />
+              <button type="button" id="approveWeekBtn" class="btn btn-green btn-sm" onclick="approvePendingTimetable()">✅ Approve &amp; Publish</button>
+              <button type="button" id="rejectWeekBtn" class="btn btn-red btn-sm" onclick="rejectPendingTimetable()">❌ Reject</button>
+            </div>
+          </div>`;
+        } else {
+          bEl.innerHTML = `<div class="msg warn" style="margin:0;">
+            <strong>⏳ Pending Admin Approval${prop.isAmendment ? " · Amendment" : ""}</strong><br/>
+            <span style="font-weight:600;font-size:.8rem;">Submitted by ${esc(prop.submittedByName)}${prop.submittedAt ? ` · ${esc(fmtProposalTime(prop.submittedAt))}` : ""}. Not visible on staff schedules until approved. You can still adjust shifts below and click Update Pending Submission.</span>
+          </div>`;
+        }
+      } else if (prop?.status === "rejected") {
+        bEl.classList.remove("hidden");
+        bEl.innerHTML = `<div class="msg err" style="margin:0;">
+          <strong>❌ Rejected by ${esc(prop.reviewedByName || "Admin")}</strong>${prop.reviewedAt ? ` · ${esc(fmtProposalTime(prop.reviewedAt))}` : ""}<br/>
+          <span style="font-weight:600;font-size:.8rem;">${prop.reviewNote ? `Note: "${esc(prop.reviewNote)}" — ` : ""}Adjust shifts below and resubmit for Admin approval.${hasLive ? " (Previously approved timetable stays live until approved.)" : ""}</span>
+        </div>`;
+      } else if (hasLive || prop?.status === "approved") {
+        bEl.classList.remove("hidden");
+        bEl.innerHTML = `<div class="msg ok" style="margin:0;">
+          <strong>✅ Approved &amp; Live</strong>${prop?.reviewedByName ? ` · Approved by ${esc(prop.reviewedByName)}${prop.reviewedAt ? ` (${esc(fmtProposalTime(prop.reviewedAt))})` : ""}` : ""}<br/>
+          <span style="font-weight:600;font-size:.8rem;">${isAdmin() ? "Staff see this timetable now. Changes you save publish immediately." : "Staff see this timetable now. Any amendments you make here will require Admin approval before going live."}</span>
+        </div>`;
+      } else if (!isAdmin()) {
+        bEl.classList.remove("hidden");
+        bEl.innerHTML = `<div class="msg" style="margin:0;background:var(--soft);border:1px solid var(--line);color:var(--sub);">
+          <strong>📝 Draft Timetable</strong> · Set shifts below and submit for Admin approval. It will only appear to staff once approved.
+        </div>`;
+      } else {
+        bEl.classList.add("hidden");
+        bEl.innerHTML = "";
+      }
+      syncApprovalBadges();
+    }
+    window.toggleLiveDraftView = () => {
+      if (!isAdmin() || !currentWeekStart) return;
+      if (weekDirty && !confirm("Unsaved edits on screen will be replaced. Continue?")) return;
+      adminViewingLive = !adminViewingLive;
+      applyWeekForEditor(currentWeekLiveRows);
+      renderTimetableGrid();
+    };
+    window.openPendingTimetableWeek = async (ws) => {
+      if (!ws) return;
+      if (weekDirty && !confirm("Unsaved changes will be lost. Switch week?")) return;
+      adminViewingLive = false;
+      currentWeekStart = ws;
+      if ($("weekStartPicker")) $("weekStartPicker").value = ws;
+      if (isAdmin()) {
+        goMain("admin");
+        goSub("timetable");
+      } else if (canManageTimetable()) {
+        goMain("timetable");
+      }
+      await loadWeekGrid(ws);
+    };
+    window.approvePendingTimetable = async () => {
+      if (!isAdmin() || !currentWeekStart) return;
+      const btn = $("approveWeekBtn"), rejBtn = $("rejectWeekBtn");
+      const reviewNote = ($("ttReviewNoteInput")?.value || "").trim();
+      hideBox("adminBanner");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Publishing..."; }
+      if (rejBtn) rejBtn.disabled = true;
+      try {
+        const rows = buildEditorRowsPayload();
+        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ rows, reviewNote })
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || "Failed to approve timetable.");
+        adminViewingLive = false;
+        setDirty(false);
+        toast(`Approved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
+        await reloadAll(true);
+      } catch (e) {
+        showBox("adminBanner", friendlyError(e));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "✅ Approve & Publish"; }
+        if (rejBtn) rejBtn.disabled = false;
+      }
+    };
+    window.rejectPendingTimetable = async () => {
+      if (!isAdmin() || !currentWeekStart) return;
+      const reviewNote = ($("ttReviewNoteInput")?.value || "").trim();
+      if (!confirm("Reject this timetable submission? Staff will see the rejected status and can adjust and resubmit.")) return;
+      const btn = $("rejectWeekBtn"), appBtn = $("approveWeekBtn");
+      hideBox("adminBanner");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Rejecting..."; }
+      if (appBtn) appBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/reject`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ reviewNote })
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || "Failed to reject timetable.");
+        adminViewingLive = false;
+        setDirty(false);
+        toast("Timetable submission rejected.", "ok");
+        await reloadAll(true);
+      } catch (e) {
+        showBox("adminBanner", friendlyError(e));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "❌ Reject"; }
+        if (appBtn) appBtn.disabled = false;
+      }
+    };
     function renderTimetableGrid() {
       if (!currentWeekStart) return;
       const dates = getWeekDates(currentWeekStart); $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
+      renderTimetableApprovalUI();
       const container = $("outletsContainer"), activeStores = stores.filter((s) => s.is_active);
       if (!activeStores.length) { container.innerHTML = ""; $("ttNoStores").classList.remove("hidden"); return; }
       $("ttNoStores").classList.add("hidden"); container.innerHTML = "";
@@ -2213,17 +2473,42 @@
 
     $("saveWeekBtn").addEventListener("click", async () => {
       if (!canManageTimetable() || !currentWeekStart) return;
-      hideBox("adminBanner"); $("saveWeekBtn").disabled = true; $("saveWeekBtn").textContent = "⏳ Saving...";
+      hideBox("adminBanner"); $("saveWeekBtn").disabled = true; $("saveWeekBtn").textContent = isAdmin() ? "⏳ Saving..." : "⏳ Submitting...";
       try {
-        const rows = [];
-        for (const [k, c] of Object.entries(weekGrid)) {
-          const [sid, uid, ds] = k.split("|"), st = stores.find((s) => s.id === sid); if (!st || !c) continue;
-          rows.push({ user_id: uid, store_id: st.id, store_name: st.name, cover_store_id: c.coverStoreId || "", cover_store_name: c.coverStoreName || "", shift_date: ds, day_of_week: parseLocalDate(ds).getDay(), shift_type: c.type || "custom", start_time: c.start, end_time: c.end, grace_minutes: 0 });
+        const rows = buildEditorRowsPayload();
+        if (isAdmin()) {
+          await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
+          if (window.location.protocol !== "file:") {
+            await fetch(`/api/timetable-proposals/${encodeURIComponent(currentWeekStart)}/mark-live`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ rows })
+            }).catch(() => {});
+          }
+          adminViewingLive = false;
+          setDirty(false);
+          toast(`Saved & published ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok");
+          await reloadAll(true);
+        } else {
+          if (window.location.protocol === "file:") {
+            throw new Error("Please open the web app URL to submit timetables for Admin approval.");
+          }
+          const prevProp = timetableProposals[currentWeekStart];
+          const isAmendment = currentWeekLiveRows.length > 0 || prevProp?.status === "approved";
+          const res = await fetch("/api/timetable-proposals", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ weekStart: currentWeekStart, isAmendment, rows })
+          });
+          const body = await res.json().catch(() => null);
+          if (!res.ok) throw new Error(body?.error || "Failed to submit timetable for approval.");
+          if (body?.proposal) timetableProposals[currentWeekStart] = body.proposal;
+          setDirty(false);
+          toast(isAmendment ? "Amendment submitted for Admin approval!" : "Timetable submitted for Admin approval!", "ok");
+          await reloadAll(true);
         }
-        await rpc("db_save_week", { p_token: sessionToken, p_week_start: currentWeekStart, p_rows: rows });
-        setDirty(false); toast(`Saved ${rows.length} shift${rows.length === 1 ? "" : "s"}!`, "ok"); await reloadAll(true);
       } catch (e) { showBox("adminBanner", friendlyError(e)); }
-      finally { $("saveWeekBtn").disabled = false; $("saveWeekBtn").textContent = "📤 Save Timetable"; }
+      finally { $("saveWeekBtn").disabled = false; renderTimetableApprovalUI(); }
     });
 
     $("ttRefreshBtn").addEventListener("click", async () => { setDirty(false); await reloadAll(true); toast("Reloaded week"); });
@@ -2411,7 +2696,7 @@
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
       const cloudLocks = readCloudLocksFromStores(stores);
       $("teamList").innerHTML = team.map((u) => {
-        const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
+        const self = u.id === currentUser.id, ttOn = !!u.can_manage_timetable;
         const pos = resolveEmployeeForUser(u.id, u.full_name, u.email);
         const posPill = pos ? `<span class="pill store">POS: ${esc(pos.name)} (#${pos.id})</span>` : `<span class="pill off">POS: Unlinked</span>`;
         const emailKey = (u.email || "").trim().toLowerCase();
@@ -2426,7 +2711,7 @@
           : (isLocked
             ? `🔒 Device locked${attemptedDev ? ` · Attempted: ${esc(attemptedDev)}` : ""}${hasDevice ? ` · Bound: ${esc(devLabel)}` : ""}`
             : (hasDevice ? `📱 ${esc(devLabel)} · Auto-bound` : "📱 Auto-binds on next sign-in"));
-        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${lockPill}${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${!pos ? `<button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">Link POS</button>` : ""}${u.role !== "admin" && isLocked ? `<button type="button" class="btn btn-amber btn-sm" onclick="unlockUserDevice('${esc(u.id)}')">Unlock Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${lockPill}${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${!pos ? `<button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">Link POS</button>` : ""}${u.role !== "admin" && isLocked ? `<button type="button" class="btn btn-amber btn-sm" onclick="unlockUserDevice('${esc(u.id)}')">Unlock Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
     }
     window.openAdminPosModal = (uid) => {
@@ -2509,10 +2794,6 @@
     window.toggleTimetableAccess = async (id, allow) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(allow ? `Unlock Timetable for ${u.full_name}?` : `Lock Timetable for ${u.full_name}?`)) return;
       try { await rpc("db_set_timetable_access", { p_token: sessionToken, p_target_id: id, p_allowed: allow }); toast("Updated!", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
-    };
-    window.changeRole = async (id, role) => {
-      const u = team.find((x) => x.id === id); if (!u || !confirm(`Change ${u.full_name} to ${role === "admin" ? "Admin" : "Staff"}?`)) return;
-      try { await rpc("db_set_role", { p_token: sessionToken, p_target_id: id, p_role: role }); toast("Role updated!", "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
     window.removeUser = async (id) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(`Remove ${u.full_name} (${u.email}) and delete all their shifts?`)) return;
