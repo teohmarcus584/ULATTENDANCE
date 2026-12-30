@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UL PERFUMERIE — Smart Attendance</title>
+  <meta name="description" content="Smart attendance, GPS store geofencing, weekly timetable coverage, and team management for UL PERFUMERIE." />
+  <meta property="og:title" content="UL PERFUMERIE — Smart Attendance" />
+  <meta property="og:description" content="Smart attendance, GPS store geofencing, weekly timetable coverage, and team management for UL PERFUMERIE." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -61,7 +64,7 @@
     .top-brand strong { display: block; font-size: 1.06rem; line-height: 1; }
     .top-brand small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-top: 2px; }
     .main-tabs { display: inline-flex; background: #f2efe9; padding: 4px; border-radius: 12px; gap: 4px; }
-    .main-tab { background: transparent; color: var(--muted); border: none; padding: 8px 16px; border-radius: 9px; font-size: .86rem; font-weight: 700; cursor: pointer; }
+    .main-tab { background: transparent; color: var(--muted); border: none; padding: 8px 16px; border-radius: 9px; font-size: .86rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .main-tab.active { background: var(--dark); color: #fff; }
     .user-area { display: flex; align-items: center; gap: 10px; }
     .user-text { text-align: right; line-height: 1.2; }
@@ -89,19 +92,24 @@
     .big-time { font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
     .big-date { color: #a8a29e; font-size: .94rem; margin-top: 6px; }
     .today-sched-box { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; background: rgba(168,130,60,.2); border: 1px solid rgba(232,213,176,.34); color: #f3e6ca; padding: 7px 14px; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+    .today-blocked-box { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; background: rgba(220,38,38,.22); border: 1px solid rgba(252,165,165,.34); color: #fecaca; padding: 7px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
     .elapsed-pill { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); padding: 8px 16px; border-radius: 999px; font-size: .84rem; color: #e7e5e4; }
     .elapsed-pill strong { color: #6ee7b7; font-variant-numeric: tabular-nums; font-size: 1rem; }
-    .clock-body { padding: 22px 24px 24px; max-width: 480px; margin: 0 auto; }
-    .loc-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: .85rem; margin-bottom: 16px; line-height: 1.4; }
-    .loc-strip.ok { background: var(--green-soft); border-color: var(--green-line); color: var(--green-text); }
-    .loc-strip.far { background: var(--red-soft); border-color: var(--red-line); color: var(--red-text); }
-    .loc-strip-left { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+    .clock-body { padding: 22px 24px 24px; max-width: 540px; margin: 0 auto; }
     .btn-clock { width: 100%; padding: 18px 20px; font-size: 1.15rem; font-weight: 800; border: none; border-radius: 16px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
     .btn-clock:active:not(:disabled) { transform: scale(.985); }
     .btn-clock:disabled { opacity: .6; cursor: not-allowed; }
     .btn-clock.in { background: linear-gradient(135deg, var(--green), var(--green-dark)); box-shadow: 0 10px 22px rgba(5,150,105,.28); }
     .btn-clock.out { background: linear-gradient(135deg, var(--red), var(--red-dark)); box-shadow: 0 10px 22px rgba(220,38,38,.25); }
     .note-link { display: block; margin: 12px auto 0; background: transparent; border: none; color: var(--muted); font-size: .84rem; font-weight: 600; cursor: pointer; padding: 4px 8px; }
+
+    /* OUT OF RANGE PANEL */
+    .oor-card { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--red-soft); border: 1px solid var(--red-line); text-align: left; }
+    .oor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .oor-title { font-size: 1rem; font-weight: 800; color: var(--red-text); }
+    .oor-sub { font-size: .84rem; font-weight: 600; color: #7f1d1d; margin-top: 4px; line-height: 1.4; }
+    .oor-meta { margin-top: 10px; font-size: .79rem; color: var(--sub); line-height: 1.5; }
+    .oor-meta strong { color: var(--text); }
 
     /* STATS */
     .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 18px; }
@@ -117,7 +125,7 @@
     .pw-box { position: relative; }
     .pw-box input { padding-right: 48px; }
     .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 6px 8px; cursor: pointer; font-size: .78rem; font-weight: 700; }
-    .btn { font-family: inherit; font-size: .84rem; font-weight: 700; border-radius: 999px; padding: 8px 15px; border: 1px solid var(--line); background: var(--soft); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn { font-family: inherit; font-size: .84rem; font-weight: 700; border-radius: 999px; padding: 8px 15px; border: 1px solid var(--line); background: var(--soft); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
     .btn:hover:not(:disabled) { background: #efede7; }
     .btn:disabled { opacity: .55; cursor: not-allowed; }
     .btn-dark { background: var(--dark); color: #fff; border-color: var(--dark); }
@@ -136,6 +144,11 @@
     .msg.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
     .msg.warn { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); margin-top: 0; margin-bottom: 14px; }
 
+    /* RULE BAR */
+    .rule-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px; margin-top: 12px; }
+    .rule-check { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
+    .rule-check input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+
     /* LISTS & PILLS */
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .section-head h2 { margin: 0; font-size: 1.08rem; font-weight: 800; }
@@ -143,8 +156,8 @@
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .item-list { display: flex; flex-direction: column; gap: 10px; }
     .shift-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 15px; border: 1px solid var(--line); background: #fff; flex-wrap: wrap; }
-    .shift-row.is-late { border-left: 5px solid var(--red); background: #fffafa; border-color: var(--red-line); }
-    .shift-row.is-ontime { border-left: 5px solid var(--green); background: #fbfffe; border-color: #d1fae5; }
+    .shift-row.is-late { background: #fffafa; border-color: var(--red-line); }
+    .shift-row.is-ontime { background: #fbfffe; border-color: #d1fae5; }
     .shift-left { min-width: 190px; flex: 1; }
     .shift-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 700; font-size: .94rem; }
     .shift-sub { color: var(--muted); font-size: .81rem; margin-top: 4px; line-height: 1.5; }
@@ -374,18 +387,28 @@
             <div id="liveClock" class="big-time">--:--:--</div>
             <div id="liveDate" class="big-date">Loading...</div>
             <div id="todaySchedBox" class="today-sched-box hidden"></div>
+            <div id="todayBlockedBox" class="today-blocked-box hidden">No shift on today's timetable · Clock In requires a scheduled shift</div>
             <div id="elapsedPill" class="elapsed-pill hidden"><span id="elapsedLabel">Working for</span> <strong id="elapsedTime">00:00:00</strong></div>
           </div>
 
           <div class="clock-body">
-            <div id="locationStrip" class="loc-strip">
-              <div class="loc-strip-left"><span id="locationIcon">📍</span><span id="locationText">Location will be checked when you tap Clock In.</span></div>
-              <button type="button" id="recheckLocBtn" class="btn btn-sm">Check</button>
-            </div>
             <button type="button" id="clockBtn" class="btn-clock in" disabled>Loading...</button>
             <button type="button" id="toggleNoteBtn" class="note-link">+ Add a note (optional)</button>
             <div id="noteWrap" class="hidden" style="margin-top:8px;"><input type="text" id="shiftNote" placeholder="e.g., Opening shift, Stock count" /></div>
             <div id="clockError" class="msg err hidden"></div>
+
+            <!-- OUT OF RANGE MESSAGE + MAP + CURRENT LOCATION -->
+            <div id="outOfRangeBox" class="oor-card hidden">
+              <div class="oor-head">
+                <div>
+                  <div id="oorTitle" class="oor-title">Be at work to Clock In</div>
+                  <div id="oorSub" class="oor-sub"></div>
+                </div>
+                <button type="button" id="oorRefreshBtn" class="btn btn-red btn-sm">Refresh Location</button>
+              </div>
+              <div id="oorMap" class="map-box" style="height:240px;"></div>
+              <div id="oorMeta" class="oor-meta"></div>
+            </div>
           </div>
         </div>
 
@@ -497,6 +520,14 @@
               <span id="unsavedBadge" class="pill unsaved hidden">● Unsaved changes</span>
             </div>
 
+            <div class="rule-bar">
+              <label class="rule-check" for="allowUnscheduledCheckbox">
+                <input type="checkbox" id="allowUnscheduledCheckbox" checked />
+                <span>Allow Clock In if timetable does not have their shift</span>
+              </label>
+              <span id="allowUnscheduledBadge" class="pill ontime">Allowed (even without shift)</span>
+            </div>
+
             <div class="week-bar">
               <label for="weekStartPicker">📅 Week starting Monday:</label>
               <input type="date" id="weekStartPicker" />
@@ -575,8 +606,14 @@
         <div id="adminTabTeam" class="hidden narrow">
           <div class="card">
             <div class="section-head">
-              <div><h2>Your Team</h2><p>View each staff's linked phone, reset their device if they buy a new phone, unlock Timetable, or manage roles.</p></div>
-              <button type="button" id="teamRefreshBtn" class="btn btn-sm">Refresh</button>
+              <div>
+                <h2>Your Team</h2>
+                <p id="teamSummary">View each staff's linked phone, reset their device, unlock Timetable, or elect as many admins as you want.</p>
+              </div>
+              <div class="head-actions">
+                <button type="button" id="electAdminsBtn" class="btn btn-gold btn-sm">🛡️ Elect Admins</button>
+                <button type="button" id="teamRefreshBtn" class="btn btn-sm">Refresh</button>
+              </div>
             </div>
             <div id="teamList" class="item-list"></div>
             <div id="teamEmpty" class="empty hidden">No team members found yet.</div>
@@ -599,6 +636,18 @@
     </div>
   </div>
 
+  <div id="electAdminsModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>🛡️ Elect Admins</h3>
+      <p>Tick as many team members as you want to grant Admin access.</p>
+      <div id="electAdminsList" class="roster-list"></div>
+      <div class="modal-btns">
+        <button type="button" id="closeElectAdminsBtn" class="btn">Cancel</button>
+        <button type="button" id="saveElectAdminsBtn" class="btn btn-dark">Save Admins</button>
+      </div>
+    </div>
+  </div>
+
   <div id="customShiftModal" class="modal hidden">
     <div class="modal-box">
       <h3>⏰ Custom Shift (24-hour)</h3>
@@ -617,18 +666,18 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONNECTION (Database Users + 2-Way Phone Device Lock)
+    // SUPABASE CONNECTION (Standalone - Zero Vite)
     // =========================================================================
     const SUPABASE_URL = "https://zhtfjvqmxbzeuukcinky.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable__pnqMq2EqdelKoPdT4ELqw_Ds2u8HkI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const TOKEN_KEY = "ul_perfumerie_session_token";
     const DEVICE_KEY = "ul_perfumerie_device_id";
+    const RULE_CACHE_KEY = "ul_perfumerie_allow_unscheduled";
 
     const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
     const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-    // Device Identifier & Phone Info
     function getDeviceId() {
       let id = localStorage.getItem(DEVICE_KEY);
       if (!id || id.length < 16) {
@@ -667,12 +716,15 @@
     let sessionToken = localStorage.getItem(TOKEN_KEY) || null;
     let currentUser = null;
     let myRecords = [], mySchedules = [], stores = [], allRecords = [], team = [];
-    let lastLoc = null, pickedAddress = null, dateRange = "today", tickTimer = null;
+    let pickedAddress = null, dateRange = "today", tickTimer = null;
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
     let currentWeekStart = null, weekGrid = {}, weekDirty = false;
     let editingRosterStoreId = null, pendingCustomCell = null;
+    let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
+    let lastOutOfRange = null;
     let adminMap = null, adminLayer = null, pickerMap = null, pickerPin = null, pickerCircle = null;
+    let oorMap = null, oorLayer = null;
 
     const $ = (id) => document.getElementById(id);
     if (window.location.protocol === "file:") $("fileNotice").classList.remove("hidden");
@@ -747,6 +799,84 @@
     }
 
     // =========================================================================
+    // ALLOW / BLOCK UNSCHEDULED CLOCK IN SYNC (Supabase + Server + LocalStorage)
+    // =========================================================================
+    function stripRuleTag(addr) {
+      return String(addr || "").replace(/\s*\[UNSCHED:(ALLOW|BLOCK)\]\s*/g, "").trim();
+    }
+    function withRuleTag(addr, allow) {
+      const clean = stripRuleTag(addr);
+      const tag = allow ? "[UNSCHED:ALLOW]" : "[UNSCHED:BLOCK]";
+      return clean ? `${clean} ${tag}` : tag;
+    }
+    function syncRuleUI() {
+      const cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
+      if (cb) cb.checked = allowUnscheduledClockIn;
+      if (badge) {
+        badge.className = allowUnscheduledClockIn ? "pill ontime" : "pill late";
+        badge.textContent = allowUnscheduledClockIn ? "Allowed (even without shift)" : "Blocked (shift required)";
+      }
+      localStorage.setItem(RULE_CACHE_KEY, String(allowUnscheduledClockIn));
+      syncClockBtn(myOpenShift());
+    }
+    function readRuleFromStores(storeList) {
+      for (const s of (storeList || [])) {
+        const a = String(s.address || "");
+        if (a.includes("[UNSCHED:BLOCK]")) return false;
+        if (a.includes("[UNSCHED:ALLOW]")) return true;
+      }
+      return null;
+    }
+    async function fetchServerRule() {
+      if (window.location.protocol === "file:") return null;
+      try {
+        const res = await fetch("/api/settings");
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.allowUnscheduledClockIn === "boolean") return data.allowUnscheduledClockIn;
+        }
+      } catch {}
+      return null;
+    }
+    $("allowUnscheduledCheckbox").addEventListener("change", async (e) => {
+      const nextVal = e.target.checked;
+      allowUnscheduledClockIn = nextVal;
+      syncRuleUI();
+      try {
+        if (window.location.protocol !== "file:") {
+          await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken || ""}` },
+            body: JSON.stringify({ allowUnscheduledClockIn: nextVal })
+          }).catch(() => {});
+        }
+        if (stores.length > 0 && isAdmin()) {
+          const primary = stores[0];
+          const t = storeTimes(primary);
+          await rpc("db_save_store", {
+            p_token: sessionToken,
+            p_store_id: primary.id,
+            p: {
+              name: primary.name,
+              address: withRuleTag(primary.address, nextVal),
+              lat: Number(primary.lat),
+              lng: Number(primary.lng),
+              radius_m: Number(primary.radius_m) || 150,
+              open_time: t.open,
+              mid_time: t.mid,
+              close_time: t.close,
+              require_clock_out_radius: !!primary.require_clock_out_radius
+            }
+          });
+          primary.address = withRuleTag(primary.address, nextVal);
+        }
+        toast(nextVal ? "Staff without a shift can now Clock In." : "Clock In blocked when timetable has no shift.", "ok");
+      } catch (err) {
+        showBox("adminBanner", friendlyError(err));
+      }
+    });
+
+    // =========================================================================
     // AUTH (WITH DEVICE ID & PHONE INFO)
     // =========================================================================
     function setAuthMode(mode) {
@@ -755,7 +885,7 @@
       $("nameGroup").classList.toggle("hidden", !up); $("authName").required = up;
       $("authHeading").textContent = up ? "Create staff account" : "Welcome back";
       $("authSubtitle").textContent = up ? "Register on YOUR OWN phone — it will be linked to your account." : "Sign in with your work email and password to record your shift.";
-      $("authSubmit").textContent = up ? "Create Account & Link Phone" : "Sign In";
+      $("authSubmit").textContent = up ? "Create Account" : "Sign In";
       $("authPassword").autocomplete = up ? "new-password" : "current-password";
     }
     $("modeSignIn").addEventListener("click", () => setAuthMode("signin"));
@@ -772,7 +902,7 @@
       dashWeekStart = toDateStr(getMondayOf(new Date()));
       currentWeekStart = dashWeekStart;
       $("weekStartPicker").value = currentWeekStart;
-      applyHeader(); updateClock();
+      applyHeader(); updateClock(); syncRuleUI();
       if (!tickTimer) tickTimer = setInterval(updateClock, 1000);
       reloadAll();
     }
@@ -790,7 +920,8 @@
     function forceLogout() {
       sessionToken = null; currentUser = null;
       localStorage.removeItem(TOKEN_KEY);
-      myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastLoc = null;
+      myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
+      hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
       goMain("clock");
@@ -808,7 +939,7 @@
         toast(authMode === "signup" ? "Account created & phone linked!" : "Welcome back!", "ok");
         enterApp(res.token, res.user);
       } catch (err) { showBox("authMsg", friendlyError(err)); }
-      finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account & Link Phone" : "Sign In"; }
+      finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account" : "Sign In"; }
     });
 
     $("signOutBtn").addEventListener("click", async () => {
@@ -886,15 +1017,22 @@
         currentUser = res.user; stores = res.stores || []; myRecords = res.my_records || [];
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = res.all_records || []; team = res.team || [];
+
+        const storeRule = readRuleFromStores(stores);
+        if (storeRule !== null) {
+          allowUnscheduledClockIn = storeRule;
+        } else {
+          const srvRule = await fetchServerRule();
+          if (srvRule !== null) allowUnscheduledClockIn = srvRule;
+        }
+        syncRuleUI();
+
         if (canManageTimetable() && !weekDirty) applyWeekGrid(res.week_grid_rows || []);
-        applyHeader(); fillStoreSelects(); fillStaffSelects(); showLocStatus(lastLoc);
+        applyHeader(); fillStoreSelects(); fillStaffSelects();
         renderMyView(); renderDashboardTimetables(); renderStores();
         if (isAdmin()) { renderOverview(); renderTeam(); }
         if (canManageTimetable()) renderTimetableGrid();
-        if (!silent && navigator.permissions?.query) {
-          try { const perm = await navigator.permissions.query({ name: "geolocation" }); if (perm.state === "granted") showLocStatus(await getGPS(false)); } catch {}
-        }
-      } catch (err) { if (sessionToken) showBox("clockError", friendlyError(err)); }
+      } catch (err) { if (sessionToken && !silent) showBox("clockError", friendlyError(err)); }
     }
 
     document.querySelectorAll(".dash-week-btn").forEach((btn) => {
@@ -914,7 +1052,7 @@
     }
 
     // =========================================================================
-    // GPS & CLOCK IN / OUT
+    // GPS, OUT-OF-RANGE MAP & CLOCK IN / OUT
     // =========================================================================
     function getGPS(withAddress = true) {
       return new Promise((resolve, reject) => {
@@ -930,7 +1068,7 @@
                 clearTimeout(t); if (res.ok) address = (await res.json()).display_name || null;
               } catch {}
             }
-            const loc = { lat, lng, accuracy, address }; lastLoc = loc; resolve(loc);
+            resolve({ lat, lng, accuracy, address });
           },
           (err) => {
             if (err.code === 1) reject(new Error("Please allow Location access in your browser so we can verify your store."));
@@ -942,19 +1080,77 @@
       });
     }
 
-    function showLocStatus(loc) {
-      const strip = $("locationStrip"), icon = $("locationIcon"), text = $("locationText");
-      if (!loc) { strip.className = "loc-strip"; icon.textContent = "📍"; text.textContent = stores.some((s) => s.is_active) ? "Location will be checked when you tap Clock In." : "Ready to clock in."; return; }
-      const res = checkStores(loc.lat, loc.lng);
-      if (!res.hasStores) { strip.className = "loc-strip ok"; icon.textContent = "✓"; text.textContent = "Location ready!"; }
-      else if (res.inside) { strip.className = "loc-strip ok"; icon.textContent = "✓"; text.innerHTML = `At <strong>${esc(res.inside.name)}</strong> (${fmtDist(res.inside.distance)} away)`; }
-      else { strip.className = "loc-strip far"; icon.textContent = "!"; text.innerHTML = `Too far from <strong>${esc(res.nearest.name)}</strong> (${fmtDist(res.nearest.distance)} — need within ${res.nearest.radius_m} m)`; }
+    function hideOutOfRange() {
+      lastOutOfRange = null;
+      $("outOfRangeBox").classList.add("hidden");
     }
 
-    $("recheckLocBtn").addEventListener("click", async () => {
-      hideBox("clockError"); $("recheckLocBtn").disabled = true; $("recheckLocBtn").textContent = "...";
-      try { showLocStatus(await getGPS(false)); } catch (e) { showBox("clockError", e.message); }
-      finally { $("recheckLocBtn").disabled = false; $("recheckLocBtn").textContent = "Check"; }
+    function showOutOfRange(action, message, loc, refStore) {
+      lastOutOfRange = { action, message, loc, refStore };
+      $("oorTitle").textContent = action === "clock_out" ? "Be at work to Clock Out" : "Be at work to Clock In";
+      $("oorSub").textContent = message;
+      const addrText = loc.address ? loc.address : `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`;
+      const distText = refStore ? `<br/>Nearest store: <strong>${esc(refStore.name)}</strong> · ${fmtDist(refStore.distance)} away (must be within ${refStore.radius_m} m) · Red pin = You · Gold circle = Store range` : "";
+      $("oorMeta").innerHTML = `<strong>Current Location:</strong> ${esc(addrText)} (${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.accuracy ? `, ±${loc.accuracy} m` : ""})${distText}`;
+      $("outOfRangeBox").classList.remove("hidden");
+
+      setTimeout(() => {
+        if (!oorMap) {
+          oorMap = L.map("oorMap").setView([loc.lat, loc.lng], 15);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(oorMap);
+          oorLayer = L.layerGroup().addTo(oorMap);
+        }
+        oorLayer.clearLayers();
+        const bounds = [];
+        for (const s of stores.filter((st) => st.is_active)) {
+          const sLat = Number(s.lat), sLng = Number(s.lng);
+          if (!Number.isFinite(sLat) || !Number.isFinite(sLng)) continue;
+          L.circle([sLat, sLng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .16, weight: 2 }).addTo(oorLayer);
+          L.circleMarker([sLat, sLng], { radius: 8, color: "#fff", weight: 2, fillColor: "#a8823c", fillOpacity: 1 }).bindPopup(`<strong>${esc(s.name)}</strong><br/>Allowed range: ${s.radius_m} m`).addTo(oorLayer);
+          bounds.push([sLat, sLng]);
+        }
+        if (Number.isFinite(loc.accuracy) && loc.accuracy > 0) {
+          L.circle([loc.lat, loc.lng], { radius: Math.min(loc.accuracy, 500), color: "#2563eb", fillColor: "#2563eb", fillOpacity: .12, weight: 1, dashArray: "4 4" }).addTo(oorLayer);
+        }
+        const userMarker = L.circleMarker([loc.lat, loc.lng], { radius: 9, color: "#fff", weight: 2.5, fillColor: "#dc2626", fillOpacity: 1 })
+          .bindPopup(`<strong>Your Current Location</strong><br/>${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.address ? `<br/>${esc(loc.address)}` : ""}`).addTo(oorLayer);
+        userMarker.openPopup();
+        bounds.push([loc.lat, loc.lng]);
+        if (bounds.length > 1) oorMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 17 });
+        else oorMap.setView([loc.lat, loc.lng], 16);
+        oorMap.invalidateSize();
+      }, 60);
+    }
+
+    $("oorRefreshBtn").addEventListener("click", async () => {
+      hideBox("clockError");
+      $("oorRefreshBtn").disabled = true; $("oorRefreshBtn").textContent = "Checking...";
+      try {
+        const loc = await getGPS(true);
+        const prox = checkStores(loc.lat, loc.lng);
+        const open = myOpenShift();
+        if (!open) {
+          if (prox.hasStores && !prox.inside && prox.nearest) {
+            showOutOfRange("clock_in", `You are ${fmtDist(prox.nearest.distance)} away from ${prox.nearest.name} (must be within ${prox.nearest.radius_m} m).`, loc, prox.nearest);
+          } else {
+            hideOutOfRange();
+            toast("You are now at work! Tap Clock In.", "ok");
+          }
+        } else {
+          const origin = stores.find((s) => s.id === open.store_id);
+          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) {
+            const d = distMeters(loc.lat, loc.lng, Number(origin.lat), Number(origin.lng));
+            showOutOfRange("clock_out", `You are ${fmtDist(d)} away from ${origin.name} (must be within ${origin.radius_m} m).`, loc, { ...origin, distance: d });
+          } else {
+            hideOutOfRange();
+            toast("You are now at work! Tap Clock Out.", "ok");
+          }
+        }
+      } catch (e) {
+        showBox("clockError", friendlyError(e));
+      } finally {
+        $("oorRefreshBtn").disabled = false; $("oorRefreshBtn").textContent = "Refresh Location";
+      }
     });
 
     $("toggleNoteBtn").addEventListener("click", () => {
@@ -966,16 +1162,29 @@
     function myOpenShift() { return myRecords.find((r) => !r.clock_out) || null; }
 
     $("clockBtn").addEventListener("click", async () => {
-      hideBox("clockError");
+      hideBox("clockError"); hideOutOfRange();
       $("clockBtn").disabled = true; $("clockBtn").textContent = "Checking your location...";
       try {
         await reloadAll(true);
-        const open = myOpenShift(), loc = await getGPS(true);
-        showLocStatus(loc);
-        const prox = checkStores(loc.lat, loc.lng), now = new Date();
+        const open = myOpenShift(), now = new Date();
+
+        if (!open && !allowUnscheduledClockIn) {
+          const slotCheck = getMyTodaySlot(now);
+          if (!slotCheck) {
+            throw new Error("Clock In blocked: You do not have a shift scheduled on today's timetable.");
+          }
+        }
+
+        const loc = await getGPS(true);
+        const prox = checkStores(loc.lat, loc.lng);
 
         if (!open) {
-          if (prox.hasStores && !prox.inside) throw new Error(`Please move closer to ${prox.nearest.name}. You are ${fmtDist(prox.nearest.distance)} away (must be within ${prox.nearest.radius_m} m).`);
+          if (prox.hasStores && !prox.inside && prox.nearest) {
+            const msg = `You are ${fmtDist(prox.nearest.distance)} away from ${prox.nearest.name} (must be within ${prox.nearest.radius_m} m).`;
+            showOutOfRange("clock_in", msg, loc, prox.nearest);
+            toast("Be at work to Clock In", "err");
+            return;
+          }
           const slot = getMyTodaySlot(now);
           let effectiveIn = now, inAdjusted = false, isLate = false, lateMinutes = 0;
           let schedStart = null, schedEnd = null, schedStore = null, schedId = null;
@@ -1007,7 +1216,13 @@
           else toast(slot ? "Clocked in ON TIME!" : "You're clocked in!", "ok");
         } else {
           const origin = stores.find((s) => s.id === open.store_id);
-          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) throw new Error(`Please return to ${origin.name} to clock out (${fmtDist(prox.nearest.distance)} away).`);
+          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) {
+            const d = distMeters(loc.lat, loc.lng, Number(origin.lat), Number(origin.lng));
+            const msg = `You are ${fmtDist(d)} away from ${origin.name} (must be within ${origin.radius_m} m).`;
+            showOutOfRange("clock_out", msg, loc, { ...origin, distance: d });
+            toast("Be at work to Clock Out", "err");
+            return;
+          }
           let effectiveOut = now, adjusted = false;
           if (open.scheduled_end) {
             const se = new Date(open.scheduled_end), ci = new Date(open.clock_in);
@@ -1028,6 +1243,7 @@
           toast(adjusted ? `Clocked out! Adjusted to ${fmtTime(effectiveOut.toISOString())} per timetable.` : "Shift saved!", "ok");
         }
         $("shiftNote").value = ""; $("noteWrap").classList.add("hidden"); $("toggleNoteBtn").textContent = "+ Add a note (optional)";
+        hideOutOfRange();
         await reloadAll(true);
       } catch (e) { showBox("clockError", friendlyError(e)); }
       finally { $("clockBtn").disabled = false; syncClockBtn(myOpenShift()); }
@@ -1045,9 +1261,16 @@
         btn.className = "btn-clock in"; btn.textContent = "Clock In";
         chip.className = "status-chip"; label.textContent = "Off Shift"; $("elapsedPill").classList.add("hidden");
       }
-      const slot = getMyTodaySlot(), box = $("todaySchedBox");
-      if (slot) { const sn = slot.cover_store_name || slot.store_name; box.textContent = `Today: ${fmtTimeStr(slot.start_time)} – ${fmtTimeStr(slot.end_time)}${sn ? ` · ${sn}` : ""}`; box.classList.remove("hidden"); }
-      else box.classList.add("hidden");
+      const slot = getMyTodaySlot(), box = $("todaySchedBox"), blockedBox = $("todayBlockedBox");
+      if (slot) {
+        const sn = slot.cover_store_name || slot.store_name;
+        box.textContent = `Today: ${fmtTimeStr(slot.start_time)} – ${fmtTimeStr(slot.end_time)}${sn ? ` · ${sn}` : ""}`;
+        box.classList.remove("hidden");
+        blockedBox.classList.add("hidden");
+      } else {
+        box.classList.add("hidden");
+        blockedBox.classList.toggle("hidden", Boolean(open) || allowUnscheduledClockIn);
+      }
     }
 
     function updateClock() {
@@ -1343,6 +1566,32 @@
       try { await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: editingRosterStoreId, p_staff_ids: checked, p_flexible: !!st?.flexible_mode }); $("editStaffModal").classList.add("hidden"); editingRosterStoreId = null; await reloadAll(true); toast("Store staff updated!", "ok"); }
       catch (e) { showBox("adminBanner", friendlyError(e)); } finally { $("saveStaffModalBtn").disabled = false; }
     });
+
+    // Elect Multiple Admins Modal
+    $("electAdminsBtn").addEventListener("click", () => {
+      $("electAdminsList").innerHTML = team.length ? team.map((u) => {
+        const isSelf = u.id === currentUser.id, isAdm = u.role === "admin";
+        return `<label class="roster-item" style="${isSelf ? "opacity:.75;cursor:not-allowed;" : ""}"><input type="checkbox" value="${esc(u.id)}" ${isAdm ? "checked" : ""} ${isSelf ? "disabled" : ""} /><div>${esc(u.full_name)}${isSelf ? " (You)" : ""}<small>${esc(u.email)}</small></div></label>`;
+      }).join("") : `<div class="empty">No team members yet.</div>`;
+      $("electAdminsModal").classList.remove("hidden");
+    });
+    $("closeElectAdminsBtn").addEventListener("click", () => $("electAdminsModal").classList.add("hidden"));
+    $("electAdminsModal").addEventListener("click", (e) => { if (e.target === $("electAdminsModal")) $("electAdminsModal").classList.add("hidden"); });
+    $("saveElectAdminsBtn").addEventListener("click", async () => {
+      const checkedIds = new Set([...document.querySelectorAll("#electAdminsList input:checked")].map((i) => i.value));
+      const changes = team.filter((u) => u.id !== currentUser.id && checkedIds.has(u.id) !== (u.role === "admin"));
+      $("saveElectAdminsBtn").disabled = true;
+      try {
+        for (const u of changes) {
+          await rpc("db_set_role", { p_token: sessionToken, p_target_id: u.id, p_role: checkedIds.has(u.id) ? "admin" : "employee" });
+        }
+        $("electAdminsModal").classList.add("hidden");
+        await reloadAll(true);
+        toast(changes.length ? `Updated roles for ${changes.length} team member${changes.length === 1 ? "" : "s"}!` : "Admin list saved!", "ok");
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      finally { $("saveElectAdminsBtn").disabled = false; }
+    });
+
     async function toggleStoreFlexible(sid) {
       const st = stores.find((s) => s.id === sid); if (!st) return;
       try { await rpc("db_update_store_roster", { p_token: sessionToken, p_store_id: sid, p_staff_ids: st.staff_ids || [], p_flexible: !st.flexible_mode }); st.flexible_mode = !st.flexible_mode; toast(`Flexible mode ${st.flexible_mode ? "ON" : "OFF"}`, "ok"); renderTimetableGrid(); }
@@ -1410,7 +1659,8 @@
       if (!pickerMap) return;
       const lat = parseFloat($("storeLat").value), lng = parseFloat($("storeLng").value), r = Math.max(10, parseInt($("storeRadius").value, 10) || 150);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      if (!pickerPin) pickerPin = L.marker([lat, lng]).addTo(pickerMap); else pickerPin.setLatLng([lat, lng]);
+      if (!pickerPin) pickerPin = L.circleMarker([lat, lng], { radius: 9, color: "#fff", weight: 2.5, fillColor: "#a8823c", fillOpacity: 1 }).addTo(pickerMap);
+      else pickerPin.setLatLng([lat, lng]);
       if (!pickerCircle) pickerCircle = L.circle([lat, lng], { radius: r, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .18, weight: 2 }).addTo(pickerMap);
       else { pickerCircle.setLatLng([lat, lng]); pickerCircle.setRadius(r); }
       if (pan) pickerMap.setView([lat, lng], 16);
@@ -1438,8 +1688,11 @@
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) { showBox("adminBanner", "Tap 'Use Where I Am Now' or click the map first."); return; }
       $("saveStoreBtn").disabled = true;
       try {
-        await rpc("db_save_store", { p_token: sessionToken, p_store_id: $("editStoreId").value || null, p: { name, address: pickedAddress || "", lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
-        toast($("editStoreId").value ? "Store updated!" : "Store saved!", "ok"); clearStoreForm(); await reloadAll(true);
+        const editingId = $("editStoreId").value || null;
+        const isPrimary = (editingId && stores[0]?.id === editingId) || (!editingId && stores.length === 0);
+        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn) : stripRuleTag(pickedAddress || "");
+        await rpc("db_save_store", { p_token: sessionToken, p_store_id: editingId, p: { name, address: addrToSave, lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
+        toast(editingId ? "Store updated!" : "Store saved!", "ok"); clearStoreForm(); await reloadAll(true);
       } catch (err) { showBox("adminBanner", friendlyError(err)); } finally { $("saveStoreBtn").disabled = false; }
     });
     function renderStores() {
@@ -1455,7 +1708,7 @@
       $("editStoreId").value = s.id; $("storeFormTitle").textContent = `Edit ${s.name}`;
       $("storeName").value = s.name; $("storeOpenTime").value = t.open; $("storeMidTime").value = t.mid; $("storeCloseTime").value = t.close;
       $("storeLat").value = s.lat; $("storeLng").value = s.lng; $("storeRadius").value = s.radius_m;
-      $("storeClockOutReq").checked = !!s.require_clock_out_radius; pickedAddress = s.address || null;
+      $("storeClockOutReq").checked = !!s.require_clock_out_radius; pickedAddress = stripRuleTag(s.address || "") || null;
       syncRadiusPresets(); showBox("pickedBadge", "Editing current store pin ✓", true);
       $("saveStoreBtn").textContent = "Update Store"; $("cancelEditBtn").classList.remove("hidden");
       initPickerMap(); updatePickerPin(true); $("storeForm").scrollIntoView({ behavior: "smooth" });
@@ -1465,6 +1718,9 @@
 
     $("teamRefreshBtn").addEventListener("click", async () => { await reloadAll(true); toast("Team refreshed"); });
     function renderTeam() {
+      const adminCount = team.filter((u) => u.role === "admin").length;
+      const staffCount = team.length - adminCount;
+      $("teamSummary").textContent = `${adminCount} Admin${adminCount === 1 ? "" : "s"} · ${staffCount} Staff · Elect as many admins as you want, reset linked phones, or unlock Timetable access.`;
       if (!team.length) { $("teamList").innerHTML = ""; $("teamEmpty").classList.remove("hidden"); return; }
       $("teamEmpty").classList.add("hidden");
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
