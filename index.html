@@ -645,7 +645,7 @@
             <div class="section-head">
               <div>
                 <h2>Your Team</h2>
-                <p id="teamSummary">View each staff's linked phone, reset their device, unlock Timetable, or elect as many admins as you want.</p>
+                <p id="teamSummary">Devices bind automatically. If a staff member uses another device, their account locks until you unlock it here.</p>
               </div>
               <div class="head-actions">
                 <button type="button" id="electAdminsBtn" class="btn btn-gold btn-sm">🛡️ Elect Admins</button>
@@ -785,7 +785,7 @@
     let sessionToken = localStorage.getItem(TOKEN_KEY) || null;
     let currentUser = null;
     let myRecords = [], mySchedules = [], stores = [], allRecords = [], team = [];
-    let employeesDir = [], serverEmpLinks = {}, localEmpLinks = {};
+    let employeesDir = [], serverEmpLinks = {}, localEmpLinks = {}, serverDeviceCaptures = {};
     let salesByEmpDay = {}, salesByNameDay = {};
     let matchedSignupEmp = null, autoFilledNameFromPin = "";
     let editingPosUserId = null;
@@ -1186,11 +1186,51 @@
       sessionToken = null; currentUser = null;
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
-      salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {};
+      salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
       goMain("clock");
+    }
+
+    async function loadServerDeviceCaptures() {
+      if (window.location.protocol === "file:" || !sessionToken) return;
+      try {
+        const res = await fetch("/api/device-captures", { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (res.ok) {
+          const body = await res.json();
+          if (body?.captures && typeof body.captures === "object") {
+            serverDeviceCaptures = body.captures;
+          }
+        }
+      } catch {}
+    }
+
+    async function captureDeviceOnceIfNeeded(token = sessionToken, user = currentUser) {
+      if (window.location.protocol === "file:" || !token || !user?.id || user.role === "admin") return true;
+      const myDevId = getDeviceId();
+      const existing = serverDeviceCaptures[user.id];
+      if (existing && !existing.locked && existing.deviceId && existing.deviceId === myDevId && existing.email) {
+        return true;
+      }
+      try {
+        const res = await fetch("/api/device-captures", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ deviceId: myDevId, deviceInfo: getDeviceInfo() })
+        });
+        const body = await res.json().catch(() => null);
+        if (res.status === 403 && body?.locked) {
+          if (token) rpc("db_logout", { p_token: token }).catch(() => {});
+          forceLogout();
+          showBox("authMsg", body.error || "Another device was detected. Your account is locked until an Admin unlocks your device.");
+          return false;
+        }
+        if (res.ok && body?.capture) {
+          serverDeviceCaptures[user.id] = body.capture;
+        }
+      } catch {}
+      return true;
     }
 
     $("authForm").addEventListener("submit", async (e) => {
@@ -1208,9 +1248,29 @@
           $("authSubmit").textContent = "Creating...";
         }
         const finalName = authMode === "signup" ? (name || verifiedEmp.name) : name;
-        const res = authMode === "signup"
-          ? await rpc("db_register", { p_name: finalName, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo })
-          : await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+        let res;
+        if (authMode === "signup") {
+          res = await rpc("db_register", { p_name: finalName, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+        } else if (window.location.protocol !== "file:") {
+          const loginRes = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, deviceId, deviceInfo })
+          });
+          const loginBody = await loginRes.json().catch(() => null);
+          if (!loginRes.ok) {
+            const err = new Error(loginBody?.error || loginBody?.message || "Sign in failed.");
+            err.code = loginBody?.code;
+            throw err;
+          }
+          res = loginBody;
+        } else {
+          res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+        }
+        if (res?.token && res?.user?.id) {
+          const devOk = await captureDeviceOnceIfNeeded(res.token, res.user);
+          if (!devOk) return;
+        }
         if (authMode === "signup" && verifiedEmp && res?.user?.id) {
           saveLocalEmpLink(res.user.id, verifiedEmp, res.user.email || email);
           if (window.location.protocol !== "file:") {
@@ -1303,7 +1363,18 @@
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = res.all_records || []; team = res.team || [];
 
-        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks()]);
+        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks(), loadServerDeviceCaptures()]);
+        const devOk = await captureDeviceOnceIfNeeded(sessionToken, currentUser);
+        if (!devOk) return;
+        if (isAdmin() && team.length && window.location.protocol !== "file:") {
+          fetch("/api/device-captures/sync-team", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({
+              users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
+            })
+          }).catch(() => {});
+        }
         await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
 
         const storeRule = readRuleFromStores(stores);
@@ -1511,10 +1582,11 @@
             toast("Be at work to Clock Out", "err");
             return;
           }
+          const se = getScheduledEndForRecord(open), ci = new Date(open.clock_in);
           let effectiveOut = now, adjusted = false;
-          if (open.scheduled_end) {
-            const se = new Date(open.scheduled_end), ci = new Date(open.clock_in);
-            if (now > se && se > ci) { effectiveOut = se; adjusted = true; }
+          if (se && now > se && se > ci) {
+            effectiveOut = se;
+            adjusted = true;
           }
           const extra = $("shiftNote").value.trim();
           const finalNote = extra ? (open.note ? `${open.note} • ${extra}` : extra) : (open.note || "");
@@ -1536,6 +1608,63 @@
       } catch (e) { showBox("clockError", friendlyError(e)); }
       finally { $("clockBtn").disabled = false; syncClockBtn(myOpenShift()); }
     });
+
+    function parseShiftTimeOrIso(val, baseDate) {
+      if (!val) return null;
+      const s = String(val).trim();
+      if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)) {
+        const [h, m] = s.split(":").map(Number);
+        return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), h, m, 0, 0);
+      }
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function getScheduledEndForRecord(r) {
+      if (!r || !r.clock_in) return null;
+      const ci = new Date(r.clock_in);
+      if (Number.isNaN(ci.getTime())) return null;
+      if (r.scheduled_end) {
+        const parsed = parseShiftTimeOrIso(r.scheduled_end, ci);
+        if (parsed) {
+          if (parsed <= ci && r.scheduled_start) {
+            const ps = parseShiftTimeOrIso(r.scheduled_start, ci);
+            if (ps && parsed <= ps) parsed.setDate(parsed.getDate() + 1);
+          }
+          return parsed;
+        }
+      }
+      const ds = toDateStr(ci);
+      const uid = r.user_id || currentUser?.id;
+      let slot = null;
+      if (uid) {
+        slot = dashWeekRows.find((row) => row.user_id === uid && row.shift_date === ds) || null;
+      }
+      if (!slot && (!uid || uid === currentUser?.id)) {
+        slot = getMyTodaySlot(ci);
+      }
+      if (slot && slot.end_time) {
+        return buildScheduledWindow(slot, ci).endDt;
+      }
+      return null;
+    }
+
+    function getCountedClockOut(r) {
+      if (!r.clock_out) return { outIso: null, adjusted: false, rawOutIso: r.raw_clock_out || null };
+      let outDt = new Date(r.clock_out);
+      let adjusted = !!r.clock_out_adjusted;
+      const se = getScheduledEndForRecord(r);
+      const ci = new Date(r.clock_in);
+      if (se && se > ci && outDt > se) {
+        outDt = se;
+        adjusted = true;
+      }
+      return {
+        outIso: outDt.toISOString(),
+        adjusted,
+        rawOutIso: adjusted ? (r.raw_clock_out || r.clock_out) : null
+      };
+    }
 
     function syncClockBtn(open) {
       const btn = $("clockBtn"), chip = $("statusChip"), label = $("statusLabel");
@@ -1578,7 +1707,8 @@
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
       let t = 0, w = 0;
       for (const r of myRecords) {
-        const s = new Date(r.clock_in), e = r.clock_out ? new Date(r.clock_out) : now;
+        const co = getCountedClockOut(r);
+        const s = new Date(r.clock_in), e = co.outIso ? new Date(co.outIso) : now;
         const d = Math.max(0, e - s);
         if (sameDay(r.clock_in, now)) t += d;
         if (s >= weekAgo) w += d;
@@ -1599,7 +1729,8 @@
       let totalMs = 0, totalSales = 0, linkedAny = false;
       const seenEmpDays = new Set();
       for (const r of rows) {
-        totalMs += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in));
+        const co = getCountedClockOut(r);
+        totalMs += Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in));
         const info = getShiftDaySales(r);
         if (info.linked) {
           linkedAny = true;
@@ -1613,18 +1744,21 @@
     }
 
     function shiftCardHTML(r, showPerson = false) {
-      const now = new Date(), dur = fmtDur(Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)));
+      const now = new Date();
+      const co = getCountedClockOut(r);
+      const dur = fmtDur(Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in)));
       const mapLink = r.clock_in_lat != null ? `<a href="https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}" target="_blank" rel="noopener">Map</a>` : "";
-      const timeLine = r.clock_out ? `${fmtTime(r.clock_in)} → ${fmtTime(r.clock_out)}` : `${fmtTime(r.clock_in)} → Now`;
+      const timeLine = co.outIso ? `${fmtTime(r.clock_in)} → ${fmtTime(co.outIso)}` : `${fmtTime(r.clock_in)} → Now`;
       const rowCls = r.scheduled_start ? (r.is_late ? "shift-row is-late" : "shift-row is-ontime") : "shift-row";
       const pBadge = r.scheduled_start ? (r.is_late ? `<span class="pill late">Late · ${r.late_minutes}m</span>` : `<span class="pill ontime">On Time</span>`) : "";
-      const adj = [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", r.clock_out_adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("");
-      const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", r.clock_out_adjusted && r.raw_clock_out ? `Actual out: ${fmtTime(r.raw_clock_out)}` : ""].filter(Boolean).join(" · ");
-      const sched = r.scheduled_start && r.scheduled_end ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(r.scheduled_end)}` : "";
+      const adj = [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", co.adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("");
+      const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", co.adjusted && co.rawOutIso ? `Actual out: ${fmtTime(co.rawOutIso)}` : ""].filter(Boolean).join(" · ");
+      const se = getScheduledEndForRecord(r);
+      const sched = r.scheduled_start && (r.scheduled_end || se) ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(se ? se.toISOString() : r.scheduled_end)}` : "";
       const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
       const daySales = getShiftDaySales(r);
       const salesPill = daySales.linked ? `<span class="pill sales">Day Sales: ${esc(fmtRM(daySales.amount))}${daySales.count ? ` (${daySales.count})` : ""}</span>` : "";
-      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div></div>`;
+      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
     }
 
     function renderMyView() {
@@ -1635,11 +1769,12 @@
         posStatus.textContent = `POS Profile: ${myEmp.name}${myEmp.store ? ` (${myEmp.store})` : ""}`;
         posStatus.style.display = "block";
         pinBanner.classList.add("hidden");
-        linkBtn.textContent = "Change PIN";
+        linkBtn.classList.add("hidden");
       } else {
         posStatus.style.display = "none";
         pinBanner.classList.remove("hidden");
         linkBtn.textContent = "Link POS PIN";
+        linkBtn.classList.remove("hidden");
       }
 
       if (!myRecords.length) {
@@ -1797,7 +1932,11 @@
     });
     function renderOverview() {
       const list = filteredAdmin(), now = new Date(); let ms = 0, lateCount = 0;
-      for (const r of list) { ms += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in)); if (r.is_late) lateCount++; }
+      for (const r of list) {
+        const co = getCountedClockOut(r);
+        ms += Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in));
+        if (r.is_late) lateCount++;
+      }
       const activeNow = allRecords.filter((r) => !r.clock_out);
       $("ovActive").textContent = String(activeNow.length); $("ovShifts").textContent = String(list.length);
       $("ovLate").textContent = String(lateCount); $("ovHours").textContent = fmtDur(ms);
@@ -2122,7 +2261,7 @@
     function renderTeam() {
       const adminCount = team.filter((u) => u.role === "admin").length;
       const staffCount = team.length - adminCount;
-      $("teamSummary").textContent = `${adminCount} Admin${adminCount === 1 ? "" : "s"} · ${staffCount} Staff · Elect as many admins as you want, reset linked phones, or unlock Timetable access.`;
+      $("teamSummary").textContent = `${adminCount} Admin${adminCount === 1 ? "" : "s"} · ${staffCount} Staff · Devices bind automatically; locked accounts show an Unlock button.`;
       if (!team.length) { $("teamList").innerHTML = ""; $("teamEmpty").classList.remove("hidden"); return; }
       $("teamEmpty").classList.add("hidden");
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
@@ -2130,10 +2269,17 @@
         const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
         const pos = resolveEmployeeForUser(u.id, u.full_name, u.email);
         const posPill = pos ? `<span class="pill store">POS: ${esc(pos.name)} (#${pos.id})</span>` : `<span class="pill off">POS: Unlinked</span>`;
+        const cap = serverDeviceCaptures[u.id];
+        const isLocked = u.role !== "admin" && Boolean(cap?.locked);
+        const hasDevice = Boolean(u.device_bound || cap?.deviceId);
+        const devLabel = cap?.deviceInfo || u.device_info || "Phone bound";
+        const lockPill = isLocked ? `<span class="pill late">🔒 Locked</span>` : "";
         const phoneLine = u.role === "admin"
           ? "🔓 Multi-device (Admin)"
-          : (u.device_bound ? `📱 ${esc(u.device_info || "Phone linked")}` : "📱 Not linked yet");
-        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right"><button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">${pos ? "POS Link" : "Link POS"}</button>${u.role !== "admin" && u.device_bound ? `<button type="button" class="btn btn-amber btn-sm" onclick="resetUserDevice('${esc(u.id)}')">Reset Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
+          : (isLocked
+            ? `🔒 Device locked${cap?.lockedDeviceInfo ? ` · Attempted: ${esc(cap.lockedDeviceInfo)}` : ""}${hasDevice ? ` · Bound: ${esc(devLabel)}` : ""}`
+            : (hasDevice ? `📱 ${esc(devLabel)} · Auto-bound` : "📱 Auto-binds on next sign-in"));
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${lockPill}${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${!pos ? `<button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">Link POS</button>` : ""}${u.role !== "admin" && isLocked ? `<button type="button" class="btn btn-amber btn-sm" onclick="unlockUserDevice('${esc(u.id)}')">Unlock Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
     }
     window.openAdminPosModal = (uid) => {
@@ -2183,9 +2329,20 @@
       } catch (e) { showBox("adminBanner", friendlyError(e)); }
       finally { $("saveAdminLinkPosBtn").disabled = false; }
     });
-    window.resetUserDevice = async (id) => {
-      const u = team.find((x) => x.id === id); if (!u || !confirm(`Reset linked phone for ${u.full_name}? Their old phone will be logged out and their NEXT login will bind their new phone.`)) return;
-      try { await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id }); toast(`Device reset for ${u.full_name}`, "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
+    window.unlockUserDevice = async (id) => {
+      const u = team.find((x) => x.id === id); if (!u || !confirm(`Unlock device for ${u.full_name}? Their lock will be cleared and their next sign-in will automatically bind their phone.`)) return;
+      try {
+        if (u.device_bound) await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id });
+        if (window.location.protocol !== "file:") {
+          const res = await fetch(`/api/device-captures/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${sessionToken}` }
+          });
+          if (!res.ok) throw new Error("Unable to unlock device.");
+        }
+        delete serverDeviceCaptures[id];
+        toast(`Device unlocked for ${u.full_name}`, "ok"); await reloadAll(true);
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
     window.toggleTimetableAccess = async (id, allow) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(allow ? `Unlock Timetable for ${u.full_name}?` : `Lock Timetable for ${u.full_name}?`)) return;
@@ -2206,11 +2363,13 @@
       if (!rows.length) { toast("No shifts to download", "err"); return; }
       const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
       const body = rows.map((r) => {
-        const hrs = r.clock_out ? (Math.max(0, new Date(r.clock_out) - new Date(r.clock_in)) / 3600000).toFixed(2) : "Working";
+        const co = getCountedClockOut(r);
+        const hrs = co.outIso ? (Math.max(0, new Date(co.outIso) - new Date(r.clock_in)) / 3600000).toFixed(2) : "Working";
         const status = r.scheduled_start ? (r.is_late ? "Late" : "On Time") : "Unscheduled";
         const link = r.clock_in_lat != null ? `https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}` : "";
         const ds = getShiftDaySales(r);
-        return [r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", r.scheduled_end ? fmtTime(r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, r.clock_out ? fmtTime(r.clock_out) : "", r.raw_clock_out ? fmtTime(r.raw_clock_out) : (r.clock_out ? fmtTime(r.clock_out) : ""), r.clock_out_adjusted ? "Yes" : "No", hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(",");
+        const se = getScheduledEndForRecord(r);
+        return [r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", (se || r.scheduled_end) ? fmtTime(se ? se.toISOString() : r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, co.outIso ? fmtTime(co.outIso) : "", co.rawOutIso ? fmtTime(co.rawOutIso) : (co.outIso ? fmtTime(co.outIso) : ""), co.adjusted ? "Yes" : "No", hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(",");
       });
       const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
