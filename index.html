@@ -856,10 +856,20 @@
       const ds = toDateStr(d);
       return mySchedules.find((s) => s.is_active && s.shift_date === ds) || mySchedules.find((s) => s.is_active && !s.shift_date && Number(s.day_of_week) === d.getDay()) || null;
     }
+    function getStoreCoords(s) {
+      if (!s) return null;
+      const rawLat = s.lat ?? s.latitude, rawLng = s.lng ?? s.longitude;
+      if (rawLat == null || rawLng == null || rawLat === "" || rawLng === "") return null;
+      const lat = Number(rawLat), lng = Number(rawLng);
+      return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+    }
     function checkStores(lat, lng) {
-      const active = stores.filter((s) => s.is_active);
+      const active = stores.filter((s) => s.is_active && getStoreCoords(s) !== null);
       if (!active.length) return { hasStores: false, inside: null, nearest: null };
-      const ranked = active.map((s) => ({ ...s, distance: distMeters(lat, lng, Number(s.lat), Number(s.lng)) })).sort((a, b) => a.distance - b.distance);
+      const ranked = active.map((s) => {
+        const c = getStoreCoords(s);
+        return { ...s, lat: c.lat, lng: c.lng, distance: distMeters(lat, lng, c.lat, c.lng) };
+      }).sort((a, b) => a.distance - b.distance);
       return { hasStores: true, inside: ranked.find((s) => s.distance <= Number(s.radius_m)) || null, nearest: ranked[0] };
     }
     function setDirty(flag) { weekDirty = flag; $("unsavedBadge").classList.toggle("hidden", !flag); }
@@ -928,17 +938,18 @@
             body: JSON.stringify({ allowUnscheduledClockIn: nextVal })
           }).catch(() => {});
         }
-        if (stores.length > 0 && isAdmin()) {
-          const primary = stores[0];
+        const primary = stores.find((s) => getStoreCoords(s) !== null);
+        if (primary && isAdmin()) {
           const t = storeTimes(primary);
+          const pc = getStoreCoords(primary);
           await rpc("db_save_store", {
             p_token: sessionToken,
             p_store_id: primary.id,
             p: {
               name: primary.name,
               address: withRuleTag(primary.address, nextVal),
-              lat: Number(primary.lat),
-              lng: Number(primary.lng),
+              lat: pc.lat,
+              lng: pc.lng,
               radius_m: Number(primary.radius_m) || 150,
               open_time: t.open,
               mid_time: t.mid,
@@ -1252,18 +1263,26 @@
         if (authMode === "signup") {
           res = await rpc("db_register", { p_name: finalName, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
         } else if (window.location.protocol !== "file:") {
-          const loginRes = await fetch("/api/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password, deviceId, deviceInfo })
-          });
-          const loginBody = await loginRes.json().catch(() => null);
-          if (!loginRes.ok) {
+          let loginRes = null, loginBody = null;
+          try {
+            loginRes = await fetch("/api/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password, deviceId, deviceInfo })
+            });
+            loginBody = await loginRes.json().catch(() => null);
+          } catch {
+            loginRes = null;
+          }
+          if (!loginRes || loginRes.status === 404 || loginRes.status === 405 || !loginBody) {
+            res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
+          } else if (!loginRes.ok) {
             const err = new Error(loginBody?.error || loginBody?.message || "Sign in failed.");
             err.code = loginBody?.code;
             throw err;
+          } else {
+            res = loginBody;
           }
-          res = loginBody;
         } else {
           res = await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
         }
@@ -1462,8 +1481,9 @@
         oorLayer.clearLayers();
         const bounds = [];
         for (const s of stores.filter((st) => st.is_active)) {
-          const sLat = Number(s.lat), sLng = Number(s.lng);
-          if (!Number.isFinite(sLat) || !Number.isFinite(sLng)) continue;
+          const sc = getStoreCoords(s);
+          if (!sc) continue;
+          const sLat = sc.lat, sLng = sc.lng;
           L.circle([sLat, sLng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .16, weight: 2 }).addTo(oorLayer);
           L.circleMarker([sLat, sLng], { radius: 8, color: "#fff", weight: 2, fillColor: "#a8823c", fillOpacity: 1 }).bindPopup(`<strong>${esc(s.name)}</strong><br/>Allowed range: ${s.radius_m} m`).addTo(oorLayer);
           bounds.push([sLat, sLng]);
@@ -1497,8 +1517,9 @@
           }
         } else {
           const origin = stores.find((s) => s.id === open.store_id);
-          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) {
-            const d = distMeters(loc.lat, loc.lng, Number(origin.lat), Number(origin.lng));
+          const oc = getStoreCoords(origin);
+          if (origin?.require_clock_out_radius && oc && prox.hasStores && !prox.inside) {
+            const d = distMeters(loc.lat, loc.lng, oc.lat, oc.lng);
             showOutOfRange("clock_out", `You are ${fmtDist(d)} away from ${origin.name} (must be within ${origin.radius_m} m).`, loc, { ...origin, distance: d });
           } else {
             hideOutOfRange();
@@ -1575,8 +1596,9 @@
           else toast(slot ? "Clocked in ON TIME!" : "You're clocked in!", "ok");
         } else {
           const origin = stores.find((s) => s.id === open.store_id);
-          if (origin?.require_clock_out_radius && prox.hasStores && !prox.inside) {
-            const d = distMeters(loc.lat, loc.lng, Number(origin.lat), Number(origin.lng));
+          const oc = getStoreCoords(origin);
+          if (origin?.require_clock_out_radius && oc && prox.hasStores && !prox.inside) {
+            const d = distMeters(loc.lat, loc.lng, oc.lat, oc.lng);
             const msg = `You are ${fmtDist(d)} away from ${origin.name} (must be within ${origin.radius_m} m).`;
             showOutOfRange("clock_out", msg, loc, { ...origin, distance: d });
             toast("Be at work to Clock Out", "err");
@@ -1968,7 +1990,8 @@
     function drawAdminMap(rows) {
       if (!adminMap || !adminLayer) return; adminLayer.clearLayers(); const bounds = [];
       for (const s of stores) {
-        const lat = Number(s.lat), lng = Number(s.lng); if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const sc = getStoreCoords(s); if (!sc) continue;
+        const { lat, lng } = sc;
         L.circle([lat, lng], { radius: Number(s.radius_m) || 150, color: "#a8823c", fillColor: "#a8823c", fillOpacity: .16, weight: 2 }).addTo(adminLayer);
         L.circleMarker([lat, lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#a8823c", fillOpacity: 1 }).bindPopup(`<strong>${esc(s.name)}</strong><br/>Range: ${s.radius_m} m`).addTo(adminLayer);
         bounds.push([lat, lng]);
@@ -2240,15 +2263,16 @@
       if (!stores.length) { $("storesList").innerHTML = ""; $("storesEmpty").classList.remove("hidden"); return; }
       $("storesEmpty").classList.add("hidden");
       $("storesList").innerHTML = stores.map((s) => {
-        const t = storeTimes(s);
-        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(s.name)}</span><span class="pill ${s.is_active ? "active" : "off"}">${s.is_active ? "Active" : "Paused"}</span></div><div class="shift-sub">Hours: <strong>${esc(t.full)}</strong> (split ${esc(t.mid)}) · Range: <strong>${s.radius_m} m</strong>${s.require_clock_out_radius ? " · Out checked" : ""} · <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">Open map</a></div></div><div class="shift-right"><button type="button" class="btn btn-sm" onclick="editStore('${esc(s.id)}')">Edit</button><button type="button" class="btn btn-sm" onclick="toggleStore('${esc(s.id)}', ${!s.is_active})">${s.is_active ? "Pause" : "Turn On"}</button><button type="button" class="btn btn-red btn-sm" onclick="removeStore('${esc(s.id)}')">Delete</button></div></div>`;
+        const t = storeTimes(s), sc = getStoreCoords(s);
+        const mapHtml = sc ? ` · <a href="https://www.google.com/maps?q=${sc.lat},${sc.lng}" target="_blank" rel="noopener">Open map</a>` : " · No GPS pin";
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(s.name)}</span><span class="pill ${s.is_active ? "active" : "off"}">${s.is_active ? "Active" : "Paused"}</span></div><div class="shift-sub">Hours: <strong>${esc(t.full)}</strong> (split ${esc(t.mid)}) · Range: <strong>${s.radius_m} m</strong>${s.require_clock_out_radius ? " · Out checked" : ""}${mapHtml}</div></div><div class="shift-right"><button type="button" class="btn btn-sm" onclick="editStore('${esc(s.id)}')">Edit</button><button type="button" class="btn btn-sm" onclick="toggleStore('${esc(s.id)}', ${!s.is_active})">${s.is_active ? "Pause" : "Turn On"}</button><button type="button" class="btn btn-red btn-sm" onclick="removeStore('${esc(s.id)}')">Delete</button></div></div>`;
       }).join("");
     }
     window.editStore = (id) => {
-      const s = stores.find((x) => x.id === id); if (!s) return; const t = storeTimes(s);
+      const s = stores.find((x) => x.id === id); if (!s) return; const t = storeTimes(s), sc = getStoreCoords(s);
       $("editStoreId").value = s.id; $("storeFormTitle").textContent = `Edit ${s.name}`;
       $("storeName").value = s.name; $("storeOpenTime").value = t.open; $("storeMidTime").value = t.mid; $("storeCloseTime").value = t.close;
-      $("storeLat").value = s.lat; $("storeLng").value = s.lng; $("storeRadius").value = s.radius_m;
+      $("storeLat").value = sc ? sc.lat : ""; $("storeLng").value = sc ? sc.lng : ""; $("storeRadius").value = s.radius_m;
       $("storeClockOutReq").checked = !!s.require_clock_out_radius; pickedAddress = stripRuleTag(s.address || "") || null;
       syncRadiusPresets(); showBox("pickedBadge", "Editing current store pin ✓", true);
       $("saveStoreBtn").textContent = "Update Store"; $("cancelEditBtn").classList.remove("hidden");
