@@ -1386,13 +1386,21 @@
         const devOk = await captureDeviceOnceIfNeeded(sessionToken, currentUser);
         if (!devOk) return;
         if (isAdmin() && team.length && window.location.protocol !== "file:") {
-          fetch("/api/device-captures/sync-team", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({
-              users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
-            })
-          }).catch(() => {});
+          try {
+            const syncRes = await fetch("/api/device-captures/sync-team", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({
+                users: team.map((u) => ({ id: u.id, email: u.email, role: u.role, deviceInfo: u.device_info }))
+              })
+            });
+            if (syncRes.ok) {
+              const syncBody = await syncRes.json().catch(() => null);
+              if (syncBody?.captures && typeof syncBody.captures === "object") {
+                serverDeviceCaptures = syncBody.captures;
+              }
+            }
+          } catch {}
         }
         await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
 
@@ -2293,7 +2301,8 @@
         const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
         const pos = resolveEmployeeForUser(u.id, u.full_name, u.email);
         const posPill = pos ? `<span class="pill store">POS: ${esc(pos.name)} (#${pos.id})</span>` : `<span class="pill off">POS: Unlinked</span>`;
-        const cap = serverDeviceCaptures[u.id];
+        const emailKey = (u.email || "").trim().toLowerCase();
+        const cap = serverDeviceCaptures[u.id] || (emailKey ? serverDeviceCaptures[`pending:${emailKey}`] : null);
         const isLocked = u.role !== "admin" && Boolean(cap?.locked);
         const hasDevice = Boolean(u.device_bound || cap?.deviceId);
         const devLabel = cap?.deviceInfo || u.device_info || "Phone bound";
@@ -2358,13 +2367,15 @@
       try {
         if (u.device_bound) await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id });
         if (window.location.protocol !== "file:") {
-          const res = await fetch(`/api/device-captures/${encodeURIComponent(id)}`, {
+          const qs = u.email ? `?email=${encodeURIComponent(u.email)}` : "";
+          const res = await fetch(`/api/device-captures/${encodeURIComponent(id)}${qs}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${sessionToken}` }
           });
           if (!res.ok) throw new Error("Unable to unlock device.");
         }
         delete serverDeviceCaptures[id];
+        if (u.email) delete serverDeviceCaptures[`pending:${u.email.trim().toLowerCase()}`];
         toast(`Device unlocked for ${u.full_name}`, "ok"); await reloadAll(true);
       } catch (e) { showBox("adminBanner", friendlyError(e)); }
     };
