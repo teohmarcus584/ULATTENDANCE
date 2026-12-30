@@ -144,10 +144,20 @@
     .msg.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
     .msg.warn { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); margin-top: 0; margin-bottom: 14px; }
 
-    /* RULE BAR */
+    /* RULE BAR & PIN / SALES */
     .rule-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px; margin-top: 12px; }
     .rule-check { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
     .rule-check input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+    .pin-match { font-size: .78rem; font-weight: 700; margin-top: 6px; padding: 6px 10px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; }
+    .pin-match.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
+    .pin-match.err { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
+    .pin-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 14px; padding: 11px 14px; margin-bottom: 12px; font-size: .83rem; color: var(--gold-dark); font-weight: 600; }
+    .pill.sales { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold-line); font-variant-numeric: tabular-nums; }
+    .total-bar { margin-top: 14px; padding: 14px 16px; border-radius: 15px; background: var(--soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .total-bar-left { font-size: .84rem; color: var(--sub); font-weight: 700; }
+    .total-bar-right { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: .85rem; color: var(--sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .total-figure { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+    .total-sales-figure { font-size: 1.12rem; font-weight: 800; color: var(--gold-dark); }
 
     /* LISTS & PILLS */
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -289,12 +299,12 @@
           <div class="aside-monogram">UL</div>
           <div class="aside-title serif-brand">UL PERFUMERIE</div>
           <div class="aside-sub">Smart Attendance</div>
-          <p class="aside-copy">Daily attendance with GPS store range check, 1-phone anti-fraud lock, strict-coverage timetables, and clear on-time tracking.</p>
+          <p class="aside-copy">Daily attendance with GPS store range check, Employee PIN verification, daily POS sales tracking, and clear on-time schedules.</p>
         </div>
         <div class="aside-features">
           <div class="aside-feature">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-            2-Way Phone Lock (Prevents Buddy Clock-In)
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Employee PIN Verification &amp; POS Sales Sync
           </div>
           <div class="aside-feature">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
@@ -325,9 +335,14 @@
         </div>
 
         <form id="authForm">
+          <div id="pinGroup" class="field hidden">
+            <label for="authPin">Employee PIN (POS ID)</label>
+            <input type="text" id="authPin" inputmode="numeric" maxlength="10" placeholder="Enter your 4-digit employee PIN" autocomplete="one-time-code" />
+            <div id="pinMatchBadge" class="pin-match hidden"></div>
+          </div>
           <div id="nameGroup" class="field hidden">
             <label for="authName">Full Name</label>
-            <input type="text" id="authName" placeholder="e.g., Amy Chen" autocomplete="name" />
+            <input type="text" id="authName" placeholder="Auto-filled from your Employee PIN" autocomplete="name" />
           </div>
           <div class="field">
             <label for="authEmail">Work Email</label>
@@ -343,7 +358,6 @@
           <button type="submit" id="authSubmit" class="btn btn-dark btn-full" style="margin-top:6px;">Sign In</button>
         </form>
 
-        <div id="deviceNote" class="device-note">🔒 <strong>1-Phone Security:</strong> Each staff account is linked to their own phone to stop others from clocking in on their behalf.</div>
         <div id="authMsg" class="msg err hidden"></div>
       </div>
     </div>
@@ -415,6 +429,7 @@
         <div class="stats-row">
           <div class="stat"><small>Today</small><strong id="myToday">0h 00m</strong></div>
           <div class="stat"><small>This Week</small><strong id="myWeek">0h 00m</strong></div>
+          <div class="stat"><small>Today Sales</small><strong id="myTodaySales" style="color:var(--gold-dark);">—</strong></div>
           <div class="stat"><small>Total Shifts</small><strong id="myShiftsCount">0</strong></div>
         </div>
 
@@ -432,14 +447,29 @@
 
         <div class="card">
           <div class="section-head">
-            <h2>My Shifts</h2>
+            <div>
+              <h2>My Shifts &amp; Daily Sales</h2>
+              <p id="myPosStatus" style="display:none;"></p>
+            </div>
             <div class="head-actions">
+              <button type="button" id="linkPinBtn" class="btn btn-gold btn-sm">Link POS PIN</button>
               <button type="button" id="refreshMyBtn" class="btn btn-sm">Refresh</button>
               <button type="button" id="myCsvBtn" class="btn btn-sm">Download Excel</button>
             </div>
           </div>
+          <div id="myPinBanner" class="pin-banner hidden">
+            <span>Enter your 4-digit Employee PIN once to match your POS profile and show your daily sales on every shift.</span>
+            <button type="button" id="bannerLinkPinBtn" class="btn btn-dark btn-sm">Enter Employee PIN</button>
+          </div>
           <div id="myShiftsList" class="item-list"></div>
           <div id="myEmpty" class="empty">No shifts yet. Tap <strong>Clock In</strong> above to start!</div>
+          <div id="myShiftsTotalBar" class="total-bar hidden">
+            <div class="total-bar-left" id="myShiftsTotalMeta">0 shifts</div>
+            <div class="total-bar-right">
+              <span>Total Hours: <strong class="total-figure" id="myTotalHoursFoot">0h 00m</strong></span>
+              <span>Total Sales: <strong class="total-sales-figure" id="myTotalSalesFoot">RM 0.00</strong></span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -509,6 +539,13 @@
 
             <div id="adminList" class="item-list"></div>
             <div id="adminEmpty" class="empty hidden">No attendance records for this filter.</div>
+            <div id="adminTotalBar" class="total-bar hidden">
+              <div class="total-bar-left" id="adminTotalMeta">0 shifts</div>
+              <div class="total-bar-right">
+                <span>Total Hours: <strong class="total-figure" id="adminTotalHoursFoot">0h 00m</strong></span>
+                <span>Total Sales: <strong class="total-sales-figure" id="adminTotalSalesFoot">RM 0.00</strong></span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -520,7 +557,7 @@
               <span id="unsavedBadge" class="pill unsaved hidden">● Unsaved changes</span>
             </div>
 
-            <div class="rule-bar">
+            <div id="unscheduledRuleBar" class="rule-bar hidden">
               <label class="rule-check" for="allowUnscheduledCheckbox">
                 <input type="checkbox" id="allowUnscheduledCheckbox" checked />
                 <span>Allow Clock In if timetable does not have their shift</span>
@@ -664,6 +701,37 @@
     </div>
   </div>
 
+  <div id="linkPinModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Link POS Employee PIN</h3>
+      <p>Enter your 4-digit Employee PIN to match your POS profile and show your daily sales.</p>
+      <div class="field">
+        <label for="modalPinInput">Employee PIN</label>
+        <input type="text" id="modalPinInput" inputmode="numeric" maxlength="10" placeholder="e.g., 1452" autocomplete="one-time-code" />
+        <div id="modalPinBadge" class="pin-match hidden"></div>
+      </div>
+      <div class="modal-btns">
+        <button type="button" id="cancelLinkPinBtn" class="btn">Cancel</button>
+        <button type="button" id="saveLinkPinBtn" class="btn btn-dark">Verify &amp; Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminLinkPosModal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="adminLinkPosTitle">Assign POS Employee</h3>
+      <p>Match this team member to their POS profile for daily sales tracking.</p>
+      <div class="field">
+        <label for="adminLinkPosSelect">Employee Profile</label>
+        <select id="adminLinkPosSelect"><option value="">Auto-match by name</option></select>
+      </div>
+      <div class="modal-btns">
+        <button type="button" id="cancelAdminLinkPosBtn" class="btn">Cancel</button>
+        <button type="button" id="saveAdminLinkPosBtn" class="btn btn-dark">Save Link</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONNECTION (Standalone - Zero Vite)
@@ -674,6 +742,7 @@
     const TOKEN_KEY = "ul_perfumerie_session_token";
     const DEVICE_KEY = "ul_perfumerie_device_id";
     const RULE_CACHE_KEY = "ul_perfumerie_allow_unscheduled";
+    const EMP_LINKS_CACHE_KEY = "ul_perfumerie_emp_links";
 
     const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
     const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -716,6 +785,10 @@
     let sessionToken = localStorage.getItem(TOKEN_KEY) || null;
     let currentUser = null;
     let myRecords = [], mySchedules = [], stores = [], allRecords = [], team = [];
+    let employeesDir = [], serverEmpLinks = {}, localEmpLinks = {};
+    let salesByEmpDay = {}, salesByNameDay = {};
+    let matchedSignupEmp = null, autoFilledNameFromPin = "";
+    let editingPosUserId = null;
     let pickedAddress = null, dateRange = "today", tickTimer = null;
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
@@ -725,6 +798,8 @@
     let lastOutOfRange = null;
     let adminMap = null, adminLayer = null, pickerMap = null, pickerPin = null, pickerCircle = null;
     let oorMap = null, oorLayer = null;
+
+    try { localEmpLinks = JSON.parse(localStorage.getItem(EMP_LINKS_CACHE_KEY) || "{}") || {}; } catch { localEmpLinks = {}; }
 
     const $ = (id) => document.getElementById(id);
     if (window.location.protocol === "file:") $("fileNotice").classList.remove("hidden");
@@ -810,8 +885,10 @@
       return clean ? `${clean} ${tag}` : tag;
     }
     function syncRuleUI() {
-      const cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
-      if (cb) cb.checked = allowUnscheduledClockIn;
+      const bar = $("unscheduledRuleBar"), cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
+      const adm = isAdmin();
+      if (bar) bar.classList.toggle("hidden", !adm);
+      if (cb) { cb.checked = allowUnscheduledClockIn; cb.disabled = !adm; }
       if (badge) {
         badge.className = allowUnscheduledClockIn ? "pill ontime" : "pill late";
         badge.textContent = allowUnscheduledClockIn ? "Allowed (even without shift)" : "Blocked (shift required)";
@@ -839,6 +916,7 @@
       return null;
     }
     $("allowUnscheduledCheckbox").addEventListener("change", async (e) => {
+      if (!isAdmin()) { e.target.checked = allowUnscheduledClockIn; return; }
       const nextVal = e.target.checked;
       allowUnscheduledClockIn = nextVal;
       syncRuleUI();
@@ -877,14 +955,200 @@
     });
 
     // =========================================================================
-    // AUTH (WITH DEVICE ID & PHONE INFO)
+    // EMPLOYEE PIN MATCHING & POS SALES DATA
     // =========================================================================
+    function fmtRM(val) {
+      const n = Number(val) || 0;
+      return `RM ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function normalizeEmpName(s) {
+      return String(s || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+    }
+
+    async function lookupEmployeeByPin(pin) {
+      const clean = String(pin || "").trim();
+      if (!clean || !/^[A-Za-z0-9]{2,16}$/.test(clean)) return null;
+      const { data, error } = await sb.from("employees").select("id,name,is_admin,store").eq("pin", clean).maybeSingle();
+      if (error) return null;
+      return data || null;
+    }
+
+    async function loadEmployeesDirectory() {
+      try {
+        const { data, error } = await sb.from("employees").select("id,name,is_admin,store").order("id", { ascending: true });
+        if (!error && Array.isArray(data)) employeesDir = data;
+      } catch {}
+    }
+
+    async function loadServerEmployeeLinks() {
+      if (window.location.protocol === "file:" || !sessionToken) return;
+      try {
+        const res = await fetch("/api/employee-links", { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (res.ok) {
+          const body = await res.json();
+          if (body?.links && typeof body.links === "object") {
+            serverEmpLinks = body.links;
+            for (const [k, v] of Object.entries(serverEmpLinks)) localEmpLinks[k] = v;
+            localStorage.setItem(EMP_LINKS_CACHE_KEY, JSON.stringify(localEmpLinks));
+          }
+        }
+      } catch {}
+    }
+
+    function saveLocalEmpLink(userId, emp, email = "") {
+      if (!userId || !emp) return;
+      localEmpLinks[userId] = {
+        employeeId: Number(emp.id || emp.employeeId),
+        employeeName: String(emp.name || emp.employeeName),
+        store: emp.store ?? null,
+        email: email || undefined,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(EMP_LINKS_CACHE_KEY, JSON.stringify(localEmpLinks));
+    }
+
+    function resolveEmployeeByName(name) {
+      const target = normalizeEmpName(name);
+      if (!target || !employeesDir.length) return null;
+      const exact = employeesDir.find((e) => normalizeEmpName(e.name) === target);
+      if (exact) return { id: Number(exact.id), name: exact.name, store: exact.store, source: "name" };
+      const words = target.split(" ").filter(Boolean);
+      const tokenMatches = employeesDir.filter((e) => {
+        const en = normalizeEmpName(e.name);
+        return en && (words.includes(en) || (words[0] && en === words[0]));
+      });
+      if (tokenMatches.length === 1) {
+        const m = tokenMatches[0];
+        return { id: Number(m.id), name: m.name, store: m.store, source: "name" };
+      }
+      return null;
+    }
+
+    function resolveEmployeeForUser(userId, fallbackName = "", fallbackEmail = "") {
+      const saved = (userId && (serverEmpLinks[userId] || localEmpLinks[userId]))
+        || (fallbackEmail && Object.values(serverEmpLinks).find((l) => l.email && l.email.toLowerCase() === fallbackEmail.toLowerCase()));
+      if (saved && saved.employeeId) {
+        const dirMatch = employeesDir.find((e) => Number(e.id) === Number(saved.employeeId));
+        return {
+          id: Number(saved.employeeId),
+          name: dirMatch?.name || saved.employeeName || fallbackName,
+          store: dirMatch?.store ?? saved.store ?? null,
+          source: "pin"
+        };
+      }
+      const userObj = team.find((u) => u.id === userId) || (currentUser?.id === userId ? currentUser : null);
+      return resolveEmployeeByName(userObj?.full_name || fallbackName);
+    }
+
+    async function loadSalesForRecords(records) {
+      salesByEmpDay = {};
+      salesByNameDay = {};
+      const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
+      const allDates = (records || []).map((r) => new Date(r.clock_in)).filter((d) => !Number.isNaN(d.getTime()));
+      allDates.push(new Date());
+      const minMs = Math.min(...allDates.map((d) => d.getTime())) - 86400000;
+      const maxMs = Math.max(...allDates.map((d) => d.getTime())) + 86400000;
+      const startIso = new Date(minMs).toISOString();
+      const endIso = new Date(maxMs).toISOString();
+
+      try {
+        const rows = [];
+        for (let page = 0; page < 5; page++) {
+          let q = sb.from("transactions")
+            .select("transaction_id,timestamp,total,employee_id,sales_person_id,sales_person_name,employee_name,refunded,settled")
+            .eq("refunded", false)
+            .gte("timestamp", startIso)
+            .lte("timestamp", endIso)
+            .order("timestamp", { ascending: false })
+            .range(page * 1000, page * 1000 + 999);
+          if (!isAdmin() && myEmp) {
+            q = q.or(`sales_person_id.eq.${myEmp.id},employee_id.eq.${myEmp.id}`);
+          } else if (!isAdmin() && !myEmp) {
+            return;
+          }
+          const { data, error } = await q;
+          if (error || !Array.isArray(data) || !data.length) break;
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
+
+        for (const tx of rows) {
+          if (tx.refunded || tx.settled === false || !tx.timestamp) continue;
+          const ds = toDateStr(new Date(tx.timestamp));
+          const amt = Number(tx.total) || 0;
+          const empId = String(tx.sales_person_id || tx.employee_id || "").trim();
+          const empName = normalizeEmpName(tx.sales_person_name || tx.employee_name || "");
+          if (empId) {
+            const k = `${empId}|${ds}`;
+            if (!salesByEmpDay[k]) salesByEmpDay[k] = { amount: 0, count: 0 };
+            salesByEmpDay[k].amount += amt;
+            salesByEmpDay[k].count += 1;
+          }
+          if (empName) {
+            const nk = `${empName}|${ds}`;
+            if (!salesByNameDay[nk]) salesByNameDay[nk] = { amount: 0, count: 0 };
+            salesByNameDay[nk].amount += amt;
+            salesByNameDay[nk].count += 1;
+          }
+        }
+      } catch {}
+    }
+
+    function getShiftDaySales(r) {
+      const ds = toDateStr(new Date(r.clock_in));
+      const emp = resolveEmployeeForUser(r.user_id, r.employee_name, r.employee_email);
+      if (!emp) return { linked: false, emp: null, dayKey: ds, amount: 0, count: 0 };
+      const byId = salesByEmpDay[`${emp.id}|${ds}`];
+      const byName = salesByNameDay[`${normalizeEmpName(emp.name)}|${ds}`];
+      const hit = byId || byName || { amount: 0, count: 0 };
+      return { linked: true, emp, dayKey: `${emp.id}|${ds}`, amount: hit.amount, count: hit.count };
+    }
+
+    // =========================================================================
+    // AUTH & PIN VERIFICATION
+    // =========================================================================
+    function renderPinBadge(el, emp, pinVal) {
+      if (!el) return;
+      if (!pinVal || pinVal.length < 4) { el.classList.add("hidden"); el.textContent = ""; return; }
+      if (emp) {
+        el.textContent = `✓ Matched: ${emp.name}${emp.store ? ` · ${emp.store}` : ""}`;
+        el.className = "pin-match ok";
+      } else {
+        el.textContent = "PIN not found in employee database";
+        el.className = "pin-match err";
+      }
+      el.classList.remove("hidden");
+    }
+
+    let pinLookupTimer = null;
+    $("authPin").addEventListener("input", () => {
+      const pin = $("authPin").value.trim();
+      matchedSignupEmp = null;
+      clearTimeout(pinLookupTimer);
+      if (pin.length < 4) { renderPinBadge($("pinMatchBadge"), null, pin); return; }
+      pinLookupTimer = setTimeout(async () => {
+        const emp = await lookupEmployeeByPin(pin);
+        if ($("authPin").value.trim() !== pin) return;
+        matchedSignupEmp = emp;
+        renderPinBadge($("pinMatchBadge"), emp, pin);
+        if (emp) {
+          const curName = $("authName").value.trim();
+          if (!curName || curName === autoFilledNameFromPin) {
+            $("authName").value = emp.name;
+            autoFilledNameFromPin = emp.name;
+          }
+        }
+      }, 180);
+    });
+
     function setAuthMode(mode) {
       authMode = mode; const up = mode === "signup"; hideBox("authMsg");
       $("modeSignIn").classList.toggle("active", !up); $("modeSignUp").classList.toggle("active", up);
+      $("pinGroup").classList.toggle("hidden", !up); $("authPin").required = up;
       $("nameGroup").classList.toggle("hidden", !up); $("authName").required = up;
       $("authHeading").textContent = up ? "Create staff account" : "Welcome back";
-      $("authSubtitle").textContent = up ? "Register on YOUR OWN phone — it will be linked to your account." : "Sign in with your work email and password to record your shift.";
+      $("authSubtitle").textContent = up ? "Enter your Employee PIN, work email, and password to link your sales profile." : "Sign in with your work email and password to record your shift.";
       $("authSubmit").textContent = up ? "Create Account" : "Sign In";
       $("authPassword").autocomplete = up ? "new-password" : "current-password";
     }
@@ -915,12 +1179,14 @@
       $("navAdmin").classList.toggle("hidden", !isAdmin());
       $("navTimetable").classList.toggle("hidden", isAdmin() || !canManageTimetable());
       $("clockEditTtBtn").classList.toggle("hidden", !canManageTimetable());
+      $("unscheduledRuleBar").classList.toggle("hidden", !isAdmin());
     }
 
     function forceLogout() {
       sessionToken = null; currentUser = null;
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
+      salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {};
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
@@ -930,13 +1196,32 @@
     $("authForm").addEventListener("submit", async (e) => {
       e.preventDefault(); hideBox("authMsg");
       const name = $("authName").value.trim(), email = $("authEmail").value.trim(), password = $("authPassword").value;
+      const pin = $("authPin").value.trim();
       const deviceId = getDeviceId(), deviceInfo = getDeviceInfo();
-      $("authSubmit").disabled = true; $("authSubmit").textContent = authMode === "signup" ? "Creating..." : "Signing in...";
+      $("authSubmit").disabled = true; $("authSubmit").textContent = authMode === "signup" ? "Verifying PIN..." : "Signing in...";
       try {
+        let verifiedEmp = null;
+        if (authMode === "signup") {
+          if (!pin) throw new Error("Please enter your Employee PIN.");
+          verifiedEmp = await lookupEmployeeByPin(pin);
+          if (!verifiedEmp) throw new Error("Employee PIN does not match the employee database.");
+          $("authSubmit").textContent = "Creating...";
+        }
+        const finalName = authMode === "signup" ? (name || verifiedEmp.name) : name;
         const res = authMode === "signup"
-          ? await rpc("db_register", { p_name: name, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo })
+          ? await rpc("db_register", { p_name: finalName, p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo })
           : await rpc("db_login", { p_email: email, p_password: password, p_device_id: deviceId, p_device_info: deviceInfo });
-        toast(authMode === "signup" ? "Account created & phone linked!" : "Welcome back!", "ok");
+        if (authMode === "signup" && verifiedEmp && res?.user?.id) {
+          saveLocalEmpLink(res.user.id, verifiedEmp, res.user.email || email);
+          if (window.location.protocol !== "file:") {
+            await fetch("/api/employee-links", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${res.token}` },
+              body: JSON.stringify({ pin })
+            }).catch(() => {});
+          }
+        }
+        toast(authMode === "signup" ? `Account created & linked to ${verifiedEmp.name}!` : "Welcome back!", "ok");
         enterApp(res.token, res.user);
       } catch (err) { showBox("authMsg", friendlyError(err)); }
       finally { $("authSubmit").disabled = false; $("authSubmit").textContent = authMode === "signup" ? "Create Account" : "Sign In"; }
@@ -1017,6 +1302,9 @@
         currentUser = res.user; stores = res.stores || []; myRecords = res.my_records || [];
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = res.all_records || []; team = res.team || [];
+
+        await Promise.all([loadEmployeesDirectory(), loadServerEmployeeLinks()]);
+        await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
 
         const storeRule = readRuleFromStores(stores);
         if (storeRule !== null) {
@@ -1296,6 +1584,32 @@
         if (s >= weekAgo) w += d;
       }
       $("myToday").textContent = fmtDur(t); $("myWeek").textContent = fmtDur(w); $("myShiftsCount").textContent = String(myRecords.length);
+      const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
+      if (myEmp) {
+        const todayDs = toDateStr(now);
+        const hit = salesByEmpDay[`${myEmp.id}|${todayDs}`] || salesByNameDay[`${normalizeEmpName(myEmp.name)}|${todayDs}`];
+        $("myTodaySales").textContent = fmtRM(hit ? hit.amount : 0);
+      } else {
+        $("myTodaySales").textContent = "—";
+      }
+    }
+
+    function summarizeRecordsTotals(rows) {
+      const now = new Date();
+      let totalMs = 0, totalSales = 0, linkedAny = false;
+      const seenEmpDays = new Set();
+      for (const r of rows) {
+        totalMs += Math.max(0, (r.clock_out ? new Date(r.clock_out) : now) - new Date(r.clock_in));
+        const info = getShiftDaySales(r);
+        if (info.linked) {
+          linkedAny = true;
+          if (!seenEmpDays.has(info.dayKey)) {
+            seenEmpDays.add(info.dayKey);
+            totalSales += info.amount;
+          }
+        }
+      }
+      return { totalMs, totalSales, uniqueDays: seenEmpDays.size, linkedAny };
     }
 
     function shiftCardHTML(r, showPerson = false) {
@@ -1308,16 +1622,93 @@
       const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", r.clock_out_adjusted && r.raw_clock_out ? `Actual out: ${fmtTime(r.raw_clock_out)}` : ""].filter(Boolean).join(" · ");
       const sched = r.scheduled_start && r.scheduled_end ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(r.scheduled_end)}` : "";
       const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
-      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div></div>`;
+      const daySales = getShiftDaySales(r);
+      const salesPill = daySales.linked ? `<span class="pill sales">Day Sales: ${esc(fmtRM(daySales.amount))}${daySales.count ? ` (${daySales.count})` : ""}</span>` : "";
+      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${r.clock_out ? "done" : "active"}">${r.clock_out ? "Done" : "Working"}</span></div></div>`;
     }
 
     function renderMyView() {
       syncClockBtn(myOpenShift()); updateMyStats();
-      if (!myRecords.length) { $("myShiftsList").innerHTML = ""; $("myEmpty").classList.remove("hidden"); return; }
+      const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
+      const posStatus = $("myPosStatus"), pinBanner = $("myPinBanner"), linkBtn = $("linkPinBtn");
+      if (myEmp) {
+        posStatus.textContent = `POS Profile: ${myEmp.name}${myEmp.store ? ` (${myEmp.store})` : ""}`;
+        posStatus.style.display = "block";
+        pinBanner.classList.add("hidden");
+        linkBtn.textContent = "Change PIN";
+      } else {
+        posStatus.style.display = "none";
+        pinBanner.classList.remove("hidden");
+        linkBtn.textContent = "Link POS PIN";
+      }
+
+      if (!myRecords.length) {
+        $("myShiftsList").innerHTML = "";
+        $("myEmpty").classList.remove("hidden");
+        $("myShiftsTotalBar").classList.add("hidden");
+        return;
+      }
       $("myEmpty").classList.add("hidden");
       $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
+      const totals = summarizeRecordsTotals(myRecords);
+      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${totals.linkedAny ? ` · ${totals.uniqueDays} sales day${totals.uniqueDays === 1 ? "" : "s"}` : ""}`;
+      $("myTotalHoursFoot").textContent = fmtDur(totals.totalMs);
+      $("myTotalSalesFoot").textContent = totals.linkedAny ? fmtRM(totals.totalSales) : "Link PIN to view";
+      $("myShiftsTotalBar").classList.remove("hidden");
     }
     $("refreshMyBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
+
+    function openLinkPinModal() {
+      $("modalPinInput").value = "";
+      renderPinBadge($("modalPinBadge"), null, "");
+      $("linkPinModal").classList.remove("hidden");
+      setTimeout(() => $("modalPinInput").focus(), 50);
+    }
+    $("linkPinBtn").addEventListener("click", openLinkPinModal);
+    $("bannerLinkPinBtn").addEventListener("click", openLinkPinModal);
+    $("cancelLinkPinBtn").addEventListener("click", () => $("linkPinModal").classList.add("hidden"));
+    $("linkPinModal").addEventListener("click", (e) => { if (e.target === $("linkPinModal")) $("linkPinModal").classList.add("hidden"); });
+
+    let modalPinTimer = null;
+    $("modalPinInput").addEventListener("input", () => {
+      const pin = $("modalPinInput").value.trim();
+      clearTimeout(modalPinTimer);
+      if (pin.length < 4) { renderPinBadge($("modalPinBadge"), null, pin); return; }
+      modalPinTimer = setTimeout(async () => {
+        const emp = await lookupEmployeeByPin(pin);
+        if ($("modalPinInput").value.trim() !== pin) return;
+        renderPinBadge($("modalPinBadge"), emp, pin);
+      }, 150);
+    });
+
+    $("saveLinkPinBtn").addEventListener("click", async () => {
+      const pin = $("modalPinInput").value.trim();
+      if (!pin) { toast("Enter your Employee PIN", "err"); return; }
+      $("saveLinkPinBtn").disabled = true; $("saveLinkPinBtn").textContent = "Verifying...";
+      try {
+        const emp = await lookupEmployeeByPin(pin);
+        if (!emp) throw new Error("PIN does not match any employee in the database.");
+        saveLocalEmpLink(currentUser.id, emp, currentUser.email);
+        if (window.location.protocol !== "file:") {
+          const res = await fetch("/api/employee-links", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ pin })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || "Could not save employee link.");
+          }
+        }
+        $("linkPinModal").classList.add("hidden");
+        await reloadAll(true);
+        toast(`Linked to POS profile ${emp.name}!`, "ok");
+      } catch (err) {
+        toast(friendlyError(err), "err");
+      } finally {
+        $("saveLinkPinBtn").disabled = false; $("saveLinkPinBtn").textContent = "Verify & Link";
+      }
+    });
 
     // DASHBOARD TIMETABLE
     function strictCovFromRows(store, dateStr, rows, rosterIds) {
@@ -1414,8 +1805,19 @@
         $("workingNowWrap").classList.remove("hidden");
         $("workingNowChips").innerHTML = activeNow.map((r) => `<span class="working-chip">${esc(r.employee_name)}${r.is_late ? ` · Late ${r.late_minutes}m` : (r.store_name ? ` · ${esc(r.store_name)}` : "")}</span>`).join("");
       } else $("workingNowWrap").classList.add("hidden");
-      if (!list.length) { $("adminList").innerHTML = ""; $("adminEmpty").classList.remove("hidden"); }
-      else { $("adminEmpty").classList.add("hidden"); $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join(""); }
+      if (!list.length) {
+        $("adminList").innerHTML = "";
+        $("adminEmpty").classList.remove("hidden");
+        $("adminTotalBar").classList.add("hidden");
+      } else {
+        $("adminEmpty").classList.add("hidden");
+        $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join("");
+        const totals = summarizeRecordsTotals(list);
+        $("adminTotalMeta").textContent = `${list.length} shift${list.length === 1 ? "" : "s"}${totals.linkedAny ? ` · ${totals.uniqueDays} staff-day${totals.uniqueDays === 1 ? "" : "s"}` : ""}`;
+        $("adminTotalHoursFoot").textContent = fmtDur(totals.totalMs);
+        $("adminTotalSalesFoot").textContent = totals.linkedAny ? fmtRM(totals.totalSales) : "No POS match";
+        $("adminTotalBar").classList.remove("hidden");
+      }
       if (mapOpen && adminMap) drawAdminMap(list);
     }
     function initAdminMap() {
@@ -1726,12 +2128,61 @@
       const counts = {}; for (const r of allRecords) counts[r.user_id] = (counts[r.user_id] || 0) + 1;
       $("teamList").innerHTML = team.map((u) => {
         const self = u.id === currentUser.id, nextRole = u.role === "admin" ? "employee" : "admin", ttOn = !!u.can_manage_timetable;
+        const pos = resolveEmployeeForUser(u.id, u.full_name, u.email);
+        const posPill = pos ? `<span class="pill store">POS: ${esc(pos.name)} (#${pos.id})</span>` : `<span class="pill off">POS: Unlinked</span>`;
         const phoneLine = u.role === "admin"
           ? "🔓 Multi-device (Admin)"
           : (u.device_bound ? `📱 ${esc(u.device_info || "Phone linked")}` : "📱 Not linked yet");
-        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right">${u.role !== "admin" && u.device_bound ? `<button type="button" class="btn btn-amber btn-sm" onclick="resetUserDevice('${esc(u.id)}')">Reset Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
+        return `<div class="shift-row"><div class="shift-left"><div class="shift-title"><span>${esc(u.full_name)}${self ? " (You)" : ""}</span><span class="pill ${u.role === "admin" ? "admin" : "done"}">${u.role === "admin" ? "Admin" : "Staff"}</span>${u.role !== "admin" && ttOn ? `<span class="pill ttmgr">Timetable Access</span>` : ""}${posPill}</div><div class="shift-sub">${esc(u.email)} · ${counts[u.id] || 0} shifts<br/>${phoneLine}</div></div><div class="shift-right"><button type="button" class="btn btn-sm" onclick="openAdminPosModal('${esc(u.id)}')">${pos ? "POS Link" : "Link POS"}</button>${u.role !== "admin" && u.device_bound ? `<button type="button" class="btn btn-amber btn-sm" onclick="resetUserDevice('${esc(u.id)}')">Reset Device</button>` : ""}${u.role !== "admin" ? `<button type="button" class="btn ${ttOn ? "" : "btn-blue"} btn-sm" onclick="toggleTimetableAccess('${esc(u.id)}', ${!ttOn})">${ttOn ? "Lock Timetable" : "Unlock Timetable"}</button>` : ""}<button type="button" class="btn ${u.role === "admin" ? "" : "btn-green-soft"} btn-sm" ${self ? "disabled" : ""} onclick="changeRole('${esc(u.id)}', '${nextRole}')">${u.role === "admin" ? "Make Staff" : "Make Admin"}</button><button type="button" class="btn btn-red btn-sm" ${self ? "disabled" : ""} onclick="removeUser('${esc(u.id)}')">Remove</button></div></div>`;
       }).join("");
     }
+    window.openAdminPosModal = (uid) => {
+      const u = team.find((x) => x.id === uid); if (!u) return;
+      editingPosUserId = uid;
+      $("adminLinkPosTitle").textContent = `POS Profile — ${u.full_name}`;
+      const sel = $("adminLinkPosSelect");
+      sel.innerHTML = `<option value="">Auto-match by name</option>` + employeesDir.map((e) => `<option value="${e.id}">${esc(e.name)}${e.store ? ` (${esc(e.store)})` : ""} · #${e.id}</option>`).join("");
+      const saved = serverEmpLinks[uid] || localEmpLinks[uid];
+      sel.value = saved?.employeeId ? String(saved.employeeId) : "";
+      $("adminLinkPosModal").classList.remove("hidden");
+    };
+    $("cancelAdminLinkPosBtn").addEventListener("click", () => { $("adminLinkPosModal").classList.add("hidden"); editingPosUserId = null; });
+    $("adminLinkPosModal").addEventListener("click", (e) => { if (e.target === $("adminLinkPosModal")) { $("adminLinkPosModal").classList.add("hidden"); editingPosUserId = null; } });
+    $("saveAdminLinkPosBtn").addEventListener("click", async () => {
+      if (!editingPosUserId) return;
+      const u = team.find((x) => x.id === editingPosUserId); if (!u) return;
+      const empId = $("adminLinkPosSelect").value;
+      $("saveAdminLinkPosBtn").disabled = true;
+      try {
+        if (!empId) {
+          delete localEmpLinks[editingPosUserId];
+          localStorage.setItem(EMP_LINKS_CACHE_KEY, JSON.stringify(localEmpLinks));
+          if (window.location.protocol !== "file:") {
+            await fetch("/api/employee-links", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ targetUserId: editingPosUserId, clear: true })
+            });
+          }
+          toast("Reset to auto-match by name", "ok");
+        } else {
+          const emp = employeesDir.find((e) => String(e.id) === empId);
+          if (!emp) throw new Error("Selected employee not found.");
+          saveLocalEmpLink(editingPosUserId, emp, u.email);
+          if (window.location.protocol !== "file:") {
+            await fetch("/api/employee-links", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ targetUserId: editingPosUserId, targetEmail: u.email, employeeId: emp.id, employeeName: emp.name, store: emp.store })
+            });
+          }
+          toast(`Linked ${u.full_name} to POS ${emp.name}!`, "ok");
+        }
+        $("adminLinkPosModal").classList.add("hidden"); editingPosUserId = null;
+        await reloadAll(true);
+      } catch (e) { showBox("adminBanner", friendlyError(e)); }
+      finally { $("saveAdminLinkPosBtn").disabled = false; }
+    });
     window.resetUserDevice = async (id) => {
       const u = team.find((x) => x.id === id); if (!u || !confirm(`Reset linked phone for ${u.full_name}? Their old phone will be logged out and their NEXT login will bind their new phone.`)) return;
       try { await rpc("db_reset_device", { p_token: sessionToken, p_target_id: id }); toast(`Device reset for ${u.full_name}`, "ok"); await reloadAll(true); } catch (e) { showBox("adminBanner", friendlyError(e)); }
@@ -1753,12 +2204,13 @@
     function q(v) { return `"${String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`; }
     function downloadCSV(rows, file) {
       if (!rows.length) { toast("No shifts to download", "err"); return; }
-      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Hours Counted", "Note", "Map Link"];
+      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
       const body = rows.map((r) => {
         const hrs = r.clock_out ? (Math.max(0, new Date(r.clock_out) - new Date(r.clock_in)) / 3600000).toFixed(2) : "Working";
         const status = r.scheduled_start ? (r.is_late ? "Late" : "On Time") : "Unscheduled";
         const link = r.clock_in_lat != null ? `https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}` : "";
-        return [r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", r.scheduled_end ? fmtTime(r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, r.clock_out ? fmtTime(r.clock_out) : "", r.raw_clock_out ? fmtTime(r.raw_clock_out) : (r.clock_out ? fmtTime(r.clock_out) : ""), r.clock_out_adjusted ? "Yes" : "No", hrs, r.note || "", link].map(q).join(",");
+        const ds = getShiftDaySales(r);
+        return [r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", r.scheduled_end ? fmtTime(r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, r.clock_out ? fmtTime(r.clock_out) : "", r.raw_clock_out ? fmtTime(r.raw_clock_out) : (r.clock_out ? fmtTime(r.clock_out) : ""), r.clock_out_adjusted ? "Yes" : "No", hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(",");
       });
       const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
