@@ -202,6 +202,7 @@
     .pill.off { background: #f2f1ed; color: var(--muted); }
     .pill.unsaved { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
     .pill.unclocked { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
+    .pill.break { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-variant-numeric: tabular-nums; }
     .empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: .9rem; }
 
     /* ADMIN TABS & FILTERS */
@@ -2440,7 +2441,9 @@
               clock_out_store_name: near?.name || null, clock_out_distance_m: near?.distance ?? null, note: finalNote
             }
           });
-          toast(adjusted ? `Clocked out! Adjusted to ${fmtTime(effectiveOut.toISOString())} per timetable.` : "Shift saved!", "ok");
+          const outDur = getRecordDurationInfo({ ...open, clock_out: effectiveOut.toISOString(), raw_clock_out: now.toISOString(), clock_out_adjusted: adjusted }, now);
+          const brkNote = outDur.breakHours > 0 ? ` (-${outDur.breakHours}h break deducted · Net ${fmtDur(outDur.netMs)})` : "";
+          toast(adjusted ? `Clocked out! Adjusted to ${fmtTime(effectiveOut.toISOString())}${brkNote}` : `Shift saved!${brkNote}`, "ok");
         }
         $("shiftNote").value = ""; $("noteWrap").classList.add("hidden"); $("toggleNoteBtn").textContent = "+ Add a note (optional)";
         hideOutOfRange();
@@ -2506,6 +2509,62 @@
       };
     }
 
+    function getBreakInfoForRecord(r, grossMs = 0) {
+      if (!r || !r.clock_out || grossMs <= 0) {
+        return { breakHours: 0, breakMs: 0, shiftKind: null, breakLabel: "" };
+      }
+      const ci = new Date(r.clock_in);
+      const ds = !Number.isNaN(ci.getTime()) ? toDateStr(ci) : "";
+      const uid = r.user_id || currentUser?.id;
+
+      let slot = null;
+      if (r.schedule_id) {
+        slot = dashWeekRows.find((row) => row.id === r.schedule_id)
+          || mySchedules.find((row) => row.id === r.schedule_id)
+          || null;
+      }
+      if (!slot && uid && ds) {
+        slot = dashWeekRows.find((row) => row.user_id === uid && row.shift_date === ds) || null;
+      }
+      if (!slot && (!uid || uid === currentUser?.id) && !Number.isNaN(ci.getTime())) {
+        slot = getMyTodaySlot(ci);
+      }
+
+      let shiftKind = null;
+      if (slot?.shift_type === "full") shiftKind = "full";
+      else if (slot?.shift_type === "morning" || slot?.shift_type === "afternoon") shiftKind = "half";
+
+      if (!shiftKind && !Number.isNaN(ci.getTime())) {
+        let schedMs = 0;
+        const ps = r.scheduled_start ? parseShiftTimeOrIso(r.scheduled_start, ci) : (slot?.start_time ? buildScheduledWindow(slot, ci).startDt : null);
+        const pe = r.scheduled_end ? parseShiftTimeOrIso(r.scheduled_end, ci) : (slot?.end_time ? buildScheduledWindow(slot, ci).endDt : getScheduledEndForRecord(r));
+        if (ps && pe) {
+          let endDt = new Date(pe.getTime());
+          if (endDt <= ps) endDt.setDate(endDt.getDate() + 1);
+          schedMs = endDt.getTime() - ps.getTime();
+        }
+        const refMs = schedMs > 0 ? schedMs : grossMs;
+        const refHours = refMs / 3600000;
+        if (refHours >= 9) shiftKind = "full";
+        else if (refHours >= 4) shiftKind = "half";
+      }
+
+      const breakHours = shiftKind === "full" ? 2 : (shiftKind === "half" ? 1 : 0);
+      const breakMs = breakHours > 0 ? Math.min(grossMs, breakHours * 3600000) : 0;
+      const breakLabel = breakHours > 0 ? `-${breakHours}h break` : "";
+      return { breakHours, breakMs, shiftKind, breakLabel };
+    }
+
+    function getRecordDurationInfo(r, now = new Date()) {
+      const co = getCountedClockOut(r);
+      const ciMs = new Date(r.clock_in).getTime();
+      const endMs = co.outIso ? new Date(co.outIso).getTime() : now.getTime();
+      const grossMs = Math.max(0, endMs - ciMs);
+      const brk = getBreakInfoForRecord(r, grossMs);
+      const netMs = Math.max(0, grossMs - brk.breakMs);
+      return { co, grossMs, breakHours: brk.breakHours, breakMs: brk.breakMs, netMs, shiftKind: brk.shiftKind, breakLabel: brk.breakLabel };
+    }
+
     function syncClockBtn(open) {
       const btn = $("clockBtn"), chip = $("statusChip"), label = $("statusLabel");
       btn.disabled = false;
@@ -2566,11 +2625,10 @@
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
       let t = 0, w = 0;
       for (const r of myRecords) {
-        const co = getCountedClockOut(r);
-        const s = new Date(r.clock_in), e = co.outIso ? new Date(co.outIso) : now;
-        const d = Math.max(0, e - s);
-        if (sameDay(r.clock_in, now)) t += d;
-        if (s >= weekAgo) w += d;
+        const durInfo = getRecordDurationInfo(r, now);
+        const s = new Date(r.clock_in);
+        if (sameDay(r.clock_in, now)) t += durInfo.netMs;
+        if (s >= weekAgo) w += durInfo.netMs;
       }
       $("myToday").textContent = fmtDur(t); $("myWeek").textContent = fmtDur(w); $("myShiftsCount").textContent = String(myRecords.length);
       const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
@@ -2610,11 +2668,12 @@
 
     function summarizeRecordsTotals(rows) {
       const now = new Date();
-      let totalMs = 0, totalSales = 0, linkedAny = false;
+      let totalMs = 0, totalBreakMs = 0, totalSales = 0, linkedAny = false;
       const seenEmpDays = new Set();
       for (const r of rows) {
-        const co = getCountedClockOut(r);
-        totalMs += Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in));
+        const durInfo = getRecordDurationInfo(r, now);
+        totalMs += durInfo.netMs;
+        totalBreakMs += durInfo.breakMs;
         const info = getShiftDaySales(r);
         if (info.linked) {
           linkedAny = true;
@@ -2624,25 +2683,28 @@
           }
         }
       }
-      return { totalMs, totalSales, uniqueDays: seenEmpDays.size, linkedAny };
+      return { totalMs, totalBreakMs, totalSales, uniqueDays: seenEmpDays.size, linkedAny };
     }
 
     function shiftCardHTML(r, showPerson = false) {
       const now = new Date();
-      const co = getCountedClockOut(r);
-      const dur = fmtDur(Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in)));
+      const durInfo = getRecordDurationInfo(r, now);
+      const co = durInfo.co;
+      const dur = fmtDur(durInfo.netMs);
       const mapLink = r.clock_in_lat != null ? `<a href="https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}" target="_blank" rel="noopener">Map</a>` : "";
       const timeLine = co.outIso ? `${fmtTime(r.clock_in)} → ${fmtTime(co.outIso)}` : `${fmtTime(r.clock_in)} → Now`;
       const rowCls = r.scheduled_start ? (r.is_late ? "shift-row is-late" : "shift-row is-ontime") : "shift-row";
       const pBadge = r.scheduled_start ? (r.is_late ? `<span class="pill late-lg">LATE · ${r.late_minutes} min</span>` : `<span class="pill ontime">On Time</span>`) : "";
       const adj = [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", co.adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("");
+      const breakPill = durInfo.breakMs > 0 ? `<span class="pill break">${esc(durInfo.breakLabel)}</span>` : "";
+      const breakSub = durInfo.breakMs > 0 ? ` · Gross: ${fmtDur(durInfo.grossMs)} (−${durInfo.breakHours}h break)` : "";
       const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", co.adjusted && co.rawOutIso ? `Actual out: ${fmtTime(co.rawOutIso)}` : ""].filter(Boolean).join(" · ");
       const se = getScheduledEndForRecord(r);
       const sched = r.scheduled_start && (r.scheduled_end || se) ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(se ? se.toISOString() : r.scheduled_end)}` : "";
       const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
       const daySales = getShiftDaySales(r);
       const salesPill = daySales.linked ? `<span class="pill sales">Day Sales: ${esc(fmtRM(daySales.amount))}${daySales.count ? ` (${daySales.count})` : ""}</span>` : "";
-      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
+      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${breakPill}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${esc(breakSub)}${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
     }
 
     function unclockedSalesCardHTML(u, showPerson = false) {
@@ -3120,8 +3182,7 @@
     function renderOverview() {
       const list = filteredAdmin(), now = new Date(); let ms = 0, lateCount = 0;
       for (const r of list) {
-        const co = getCountedClockOut(r);
-        ms += Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in));
+        ms += getRecordDurationInfo(r, now).netMs;
         if (r.is_late) lateCount++;
       }
       const activeByPerson = new Map();
@@ -4786,7 +4847,7 @@
     function q(v) { return `"${String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`; }
     function downloadCSV(rows, file) {
       if (!rows.length) { toast("No shifts to download", "err"); return; }
-      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
+      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Gross Hours", "Break Deducted (h)", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
       const sorted = [...rows].sort((a, b) => {
         const nameA = String(a.employee_name || a.employee_email || "").trim().toLowerCase();
         const nameB = String(b.employee_name || b.employee_email || "").trim().toLowerCase();
@@ -4807,13 +4868,16 @@
           body.push(blankRow);
         }
         prevKey = staffKey;
-        const co = getCountedClockOut(r);
-        const hrs = co.outIso ? (Math.max(0, new Date(co.outIso) - new Date(r.clock_in)) / 3600000).toFixed(2) : "Working";
+        const durInfo = getRecordDurationInfo(r);
+        const co = durInfo.co;
+        const grossHrs = co.outIso ? (durInfo.grossMs / 3600000).toFixed(2) : "Working";
+        const brkHrs = co.outIso ? (durInfo.breakMs / 3600000).toFixed(2) : "0.00";
+        const hrs = co.outIso ? (durInfo.netMs / 3600000).toFixed(2) : "Working";
         const status = r.scheduled_start ? (r.is_late ? "Late" : "On Time") : "Unscheduled";
         const link = r.clock_in_lat != null ? `https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}` : "";
         const ds = getShiftDaySales(r);
         const se = getScheduledEndForRecord(r);
-        body.push([r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", (se || r.scheduled_end) ? fmtTime(se ? se.toISOString() : r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, co.outIso ? fmtTime(co.outIso) : "", co.rawOutIso ? fmtTime(co.rawOutIso) : (co.outIso ? fmtTime(co.outIso) : ""), co.adjusted ? "Yes" : "No", hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(","));
+        body.push([r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", (se || r.scheduled_end) ? fmtTime(se ? se.toISOString() : r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, co.outIso ? fmtTime(co.outIso) : "", co.rawOutIso ? fmtTime(co.rawOutIso) : (co.outIso ? fmtTime(co.outIso) : ""), co.adjusted ? "Yes" : "No", grossHrs, brkHrs, hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(","));
       }
       const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
