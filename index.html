@@ -926,6 +926,7 @@
       <div class="field">
         <label for="editStaffPosSelect">POS Employee Profile</label>
         <select id="editStaffPosSelect"><option value="">Auto-match by name</option></select>
+        <div id="editStaffPosHint" style="font-size:.76rem;margin-top:5px;color:var(--muted);font-weight:600;"></div>
       </div>
       <div class="field">
         <label for="editStaffRole">Role</label>
@@ -4048,9 +4049,28 @@
       $("editStaffName").value = u.full_name || "";
       $("editStaffEmail").value = u.email || "";
       const posSel = $("editStaffPosSelect");
-      posSel.innerHTML = `<option value="">Auto-match by name</option>` + employeesDir.map((e) => `<option value="${e.id}">${esc(e.name)}${e.store ? ` (${esc(e.store)})` : ""} · #${e.id}</option>`).join("");
       const savedPos = serverEmpLinks[uid] || localEmpLinks[uid];
-      posSel.value = savedPos?.employeeId ? String(savedPos.employeeId) : "";
+      const resolvedPos = resolveEmployeeForUser(u.id, u.full_name, u.email);
+      const currentPosId = resolvedPos?.id != null ? String(resolvedPos.id) : (savedPos?.employeeId ? String(savedPos.employeeId) : "");
+      let posOpts = `<option value="">Auto-match by name</option>` + employeesDir.map((e) => `<option value="${e.id}">${esc(e.name)}${e.store ? ` (${esc(e.store)})` : ""} · #${e.id}</option>`).join("");
+      if (currentPosId && !employeesDir.some((e) => String(e.id) === currentPosId)) {
+        const nm = resolvedPos?.name || savedPos?.employeeName || `Employee #${currentPosId}`;
+        const st = resolvedPos?.store || savedPos?.store || "";
+        posOpts += `<option value="${esc(currentPosId)}">${esc(nm)}${st ? ` (${esc(st)})` : ""} · #${esc(currentPosId)}</option>`;
+      }
+      posSel.innerHTML = posOpts;
+      posSel.value = currentPosId;
+      posSel.dataset.initialValue = currentPosId;
+      const hint = $("editStaffPosHint");
+      if (hint) {
+        if (resolvedPos) {
+          hint.style.color = "var(--green-text)";
+          hint.textContent = `✓ Currently linked to ${resolvedPos.name}${resolvedPos.store ? ` (${resolvedPos.store})` : ""} · #${resolvedPos.id}${savedPos?.employeeId ? "" : " (auto-matched)"}`;
+        } else {
+          hint.style.color = "var(--muted)";
+          hint.textContent = "Not linked to a POS profile yet.";
+        }
+      }
       $("editStaffRole").value = u.role === "admin" ? "admin" : "employee";
       $("editStaffRole").disabled = self;
       $("editStaffTtAccess").checked = Boolean(u.can_manage_timetable);
@@ -4102,9 +4122,8 @@
         if (nextRole !== "admin" && nextTt !== Boolean(u.can_manage_timetable)) {
           await rpc("db_set_timetable_access", { p_token: sessionToken, p_target_id: u.id, p_allowed: nextTt });
         }
-        const savedPos = serverEmpLinks[u.id] || localEmpLinks[u.id];
-        const prevEmpId = savedPos?.employeeId ? String(savedPos.employeeId) : "";
-        if (nextEmpId !== prevEmpId) {
+        const initialPosVal = $("editStaffPosSelect").dataset.initialValue ?? "";
+        if (nextEmpId !== initialPosVal) {
           if (!nextEmpId) {
             delete localEmpLinks[u.id];
             localStorage.setItem(EMP_LINKS_CACHE_KEY, JSON.stringify(localEmpLinks));
@@ -4148,9 +4167,17 @@
       editingPosUserId = uid;
       $("adminLinkPosTitle").textContent = `POS Profile — ${u.full_name}`;
       const sel = $("adminLinkPosSelect");
-      sel.innerHTML = `<option value="">Auto-match by name</option>` + employeesDir.map((e) => `<option value="${e.id}">${esc(e.name)}${e.store ? ` (${esc(e.store)})` : ""} · #${e.id}</option>`).join("");
       const saved = serverEmpLinks[uid] || localEmpLinks[uid];
-      sel.value = saved?.employeeId ? String(saved.employeeId) : "";
+      const resolved = resolveEmployeeForUser(u.id, u.full_name, u.email);
+      const currentPosId = resolved?.id != null ? String(resolved.id) : (saved?.employeeId ? String(saved.employeeId) : "");
+      let opts = `<option value="">Auto-match by name</option>` + employeesDir.map((e) => `<option value="${e.id}">${esc(e.name)}${e.store ? ` (${esc(e.store)})` : ""} · #${e.id}</option>`).join("");
+      if (currentPosId && !employeesDir.some((e) => String(e.id) === currentPosId)) {
+        const nm = resolved?.name || saved?.employeeName || `Employee #${currentPosId}`;
+        const st = resolved?.store || saved?.store || "";
+        opts += `<option value="${esc(currentPosId)}">${esc(nm)}${st ? ` (${esc(st)})` : ""} · #${esc(currentPosId)}</option>`;
+      }
+      sel.innerHTML = opts;
+      sel.value = currentPosId;
       $("adminLinkPosModal").classList.remove("hidden");
     };
     $("cancelAdminLinkPosBtn").addEventListener("click", () => { $("adminLinkPosModal").classList.add("hidden"); editingPosUserId = null; });
