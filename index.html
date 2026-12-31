@@ -117,6 +117,13 @@
     .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 12px; text-align: center; box-shadow: var(--shadow); }
     .stat small { display: block; font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
     .stat strong { display: block; margin-top: 4px; font-size: clamp(1.15rem, 3.8vw, 1.48rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-sub { display: block; margin-top: 2px; font-size: .68rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
+    .stat.is-alert { border-color: #fca5a5; background: #fef2f2; }
+    .stat.is-alert small { color: #b91c1c; }
+    .late-offence-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid var(--red); border-radius: 16px; padding: 13px 16px; margin-bottom: 18px; box-shadow: 0 3px 10px rgba(220,38,38,.08); }
+    .late-offence-copy strong { display: block; font-size: .92rem; font-weight: 800; color: #991b1b; }
+    .late-offence-copy span { display: block; margin-top: 2px; font-size: .79rem; font-weight: 600; color: #b91c1c; }
+    .late-offence-num { min-width: 46px; height: 46px; border-radius: 14px; background: var(--red); color: #fff; font-size: 1.3rem; font-weight: 900; display: grid; place-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
     /* FORMS & BUTTONS */
     label { display: block; font-size: .8rem; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
@@ -175,6 +182,7 @@
     .shift-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 15px; border: 1px solid var(--line); background: #fff; flex-wrap: wrap; }
     .shift-row.is-late { background: #fffafa; border-color: var(--red-line); }
     .shift-row.is-ontime { background: #fbfffe; border-color: #d1fae5; }
+    .shift-row.is-unclocked { background: #fffdf5; border-color: var(--gold-line); border-style: dashed; }
     .shift-left { min-width: 190px; flex: 1; }
     .shift-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 700; font-size: .94rem; }
     .shift-sub { color: var(--muted); font-size: .81rem; margin-top: 4px; line-height: 1.5; }
@@ -193,6 +201,7 @@
     .pill.admin { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold-line); }
     .pill.off { background: #f2f1ed; color: var(--muted); }
     .pill.unsaved { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
+    .pill.unclocked { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-line); }
     .empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: .9rem; }
 
     /* ADMIN TABS & FILTERS */
@@ -552,6 +561,15 @@
           <div class="stat"><small>This Week</small><strong id="myWeek">0h 00m</strong></div>
           <div class="stat"><small>Today Sales</small><strong id="myTodaySales" style="color:var(--gold-dark);">—</strong></div>
           <div class="stat"><small>Total Shifts</small><strong id="myShiftsCount">0</strong></div>
+          <div class="stat" id="myLateStatCard"><small>Late Offences</small><strong id="myLateCount" style="color:var(--green);">0</strong><span id="myLateSub" class="stat-sub">On time</span></div>
+        </div>
+
+        <div id="myLateBanner" class="late-offence-banner hidden">
+          <div class="late-offence-copy">
+            <strong id="myLateBannerTitle">Late Offences Recorded</strong>
+            <span id="myLateBannerSub"></span>
+          </div>
+          <div id="myLateBannerBadge" class="late-offence-num">0</div>
         </div>
 
         <div class="card">
@@ -1482,13 +1500,18 @@
         for (let page = 0; page < 10; page++) {
           let q = sb.from("transactions")
             .select("transaction_id,timestamp,total,store,employee_id,sales_person_id,sales_person_name,employee_name,refunded,settled")
-            .eq("refunded", false)
+            .not("refunded", "is", true)
             .gte("timestamp", startIso)
             .lte("timestamp", endIso)
             .order("timestamp", { ascending: false })
             .range(page * 1000, page * 1000 + 999);
           if (!isAdmin() && myEmp) {
-            q = q.or(`sales_person_id.eq.${myEmp.id},employee_id.eq.${myEmp.id}`);
+            const orParts = [`sales_person_id.eq.${myEmp.id}`, `employee_id.eq.${myEmp.id}`];
+            const safeName = String(myEmp.name || "").trim().replace(/[,()"\\]/g, "");
+            if (safeName) {
+              orParts.push(`sales_person_name.ilike."${safeName}"`, `employee_name.ilike."${safeName}"`);
+            }
+            q = q.or(orParts.join(","));
           } else if (!isAdmin() && !myEmp) {
             return;
           }
@@ -1499,7 +1522,7 @@
         }
 
         for (const tx of rows) {
-          if (tx.refunded || tx.settled === false || !tx.timestamp) continue;
+          if (tx.refunded === true || tx.settled === false || !tx.timestamp) continue;
           const txId = tx.transaction_id != null ? String(tx.transaction_id) : "";
           if (txId) {
             if (seenTxIds.has(txId)) continue;
@@ -1511,9 +1534,11 @@
           const ds = toDateStr(txDate);
           const amt = Number(tx.total) || 0;
           const empId = String(tx.sales_person_id || tx.employee_id || "").trim();
-          const empName = normalizeEmpName(tx.sales_person_name || tx.employee_name || "");
-          const storeNorm = String(tx.store || "").trim().toLowerCase();
-          salesTransactions.push({ id: txId, timestamp: tx.timestamp, ms, ds, amount: amt, empId, empName, storeNorm });
+          const empNameRaw = String(tx.sales_person_name || tx.employee_name || "").trim();
+          const empName = normalizeEmpName(empNameRaw);
+          const storeRaw = String(tx.store || "").trim();
+          const storeNorm = storeRaw.toLowerCase();
+          salesTransactions.push({ id: txId, timestamp: tx.timestamp, ms, ds, amount: amt, empId, empName, empNameRaw, storeRaw, storeNorm });
           if (empId) {
             const k = `${empId}|${ds}`;
             if (!salesByEmpDay[k]) salesByEmpDay[k] = { amount: 0, count: 0 };
@@ -1575,14 +1600,92 @@
       return { amount, count, days: days.size, linked: true };
     }
 
+    function computeUnclockedSalesDays({ range = "all", windowObj = null, storeId = "", staffId = "", empOnly = null, shiftRecords = [] } = {}) {
+      const now = new Date();
+      const weekAgoMs = now.getTime() - 7 * 86400000;
+      const monthStartMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const storeObj = storeId ? stores.find((s) => s.id === storeId) : null;
+      let targetEmp = empOnly || null;
+      if (!targetEmp && staffId) {
+        const u = team.find((x) => x.id === staffId);
+        if (!u) return [];
+        targetEmp = resolveEmployeeForUser(u.id, u.full_name, u.email);
+        if (!targetEmp) return [];
+      }
+      const targetEmpId = targetEmp ? String(targetEmp.id).trim() : "";
+      const targetEmpName = targetEmp ? normalizeEmpName(targetEmp.name) : "";
+
+      const clockedKeys = new Set();
+      for (const r of (shiftRecords || [])) {
+        const ds = toDateStr(new Date(r.clock_in));
+        const emp = resolveEmployeeForUser(r.user_id, r.employee_name, r.employee_email);
+        if (emp?.id != null) clockedKeys.add(`id:${String(emp.id).trim()}|${ds}`);
+        if (emp?.name) clockedKeys.add(`nm:${normalizeEmpName(emp.name)}|${ds}`);
+        if (r.employee_name) clockedKeys.add(`nm:${normalizeEmpName(r.employee_name)}|${ds}`);
+      }
+
+      const groups = new Map();
+      for (const tx of salesTransactions) {
+        if (windowObj) {
+          if (windowObj.startMs != null && tx.ms < windowObj.startMs) continue;
+          if (windowObj.endMs != null && tx.ms > windowObj.endMs) continue;
+        } else {
+          if (range === "today" && !sameDay(tx.timestamp, now)) continue;
+          if (range === "week" && tx.ms < weekAgoMs) continue;
+          if (range === "month" && tx.ms < monthStartMs) continue;
+        }
+        if (storeObj && !storeNameMatchesTx(storeObj, tx.storeNorm)) continue;
+        if (targetEmp) {
+          const matchId = targetEmpId && tx.empId === targetEmpId;
+          const matchName = targetEmpName && tx.empName === targetEmpName;
+          if (!matchId && !matchName) continue;
+        }
+        const hasClockIn = (tx.empId && clockedKeys.has(`id:${tx.empId}|${tx.ds}`))
+          || (tx.empName && clockedKeys.has(`nm:${tx.empName}|${tx.ds}`));
+        if (hasClockIn) continue;
+
+        const whoKey = tx.empId ? `id:${tx.empId}` : (tx.empName ? `nm:${tx.empName}` : "unlinked");
+        const gKey = `${whoKey}|${tx.ds}`;
+        let g = groups.get(gKey);
+        if (!g) {
+          const dirMatch = tx.empId ? employeesDir.find((e) => String(e.id) === tx.empId) : null;
+          g = {
+            ds: tx.ds,
+            latestMs: tx.ms,
+            empId: tx.empId,
+            empNameDisplay: tx.empNameRaw || dirMatch?.name || (targetEmp ? targetEmp.name : "POS Sale"),
+            stores: new Set(),
+            amount: 0,
+            count: 0
+          };
+          groups.set(gKey, g);
+        }
+        if (tx.ms > g.latestMs) g.latestMs = tx.ms;
+        if (tx.storeRaw) g.stores.add(tx.storeRaw);
+        g.amount += tx.amount;
+        g.count += 1;
+      }
+      return [...groups.values()]
+        .map((g) => ({ ...g, storeDisplay: [...g.stores].join(", ") }))
+        .sort((a, b) => b.latestMs - a.latestMs);
+    }
+
     function getShiftDaySales(r) {
       const ds = toDateStr(new Date(r.clock_in));
       const emp = resolveEmployeeForUser(r.user_id, r.employee_name, r.employee_email);
       if (!emp) return { linked: false, emp: null, dayKey: ds, amount: 0, count: 0 };
-      const byId = salesByEmpDay[`${emp.id}|${ds}`];
-      const byName = salesByNameDay[`${normalizeEmpName(emp.name)}|${ds}`];
-      const hit = byId || byName || { amount: 0, count: 0 };
-      return { linked: true, emp, dayKey: `${emp.id}|${ds}`, amount: hit.amount, count: hit.count };
+      const targetEmpId = String(emp.id).trim();
+      const targetEmpName = normalizeEmpName(emp.name);
+      let amount = 0, count = 0;
+      for (const tx of salesTransactions) {
+        if (tx.ds !== ds) continue;
+        const matchId = targetEmpId && tx.empId === targetEmpId;
+        const matchName = targetEmpName && tx.empName === targetEmpName;
+        if (!matchId && !matchName) continue;
+        amount += tx.amount;
+        count += 1;
+      }
+      return { linked: true, emp, dayKey: `${emp.id}|${ds}`, amount, count };
     }
 
     // =========================================================================
@@ -2439,6 +2542,26 @@
       }
     }
 
+    function computeLateOffences(records, now = new Date()) {
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      let total = 0, thisMonth = 0, totalMins = 0, monthMins = 0;
+      for (const r of (records || [])) {
+        if (!r.is_late) continue;
+        const lateMin = Math.max(0, Number(r.late_minutes) || 0);
+        total++;
+        totalMins += lateMin;
+        const d = new Date(r.clock_in);
+        if (!Number.isNaN(d.getTime())) {
+          const rk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          if (rk === monthKey) {
+            thisMonth++;
+            monthMins += lateMin;
+          }
+        }
+      }
+      return { total, thisMonth, totalMins, monthMins };
+    }
+
     function updateMyStats(now = new Date()) {
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
       let t = 0, w = 0;
@@ -2452,11 +2575,36 @@
       $("myToday").textContent = fmtDur(t); $("myWeek").textContent = fmtDur(w); $("myShiftsCount").textContent = String(myRecords.length);
       const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
       if (myEmp) {
-        const todayDs = toDateStr(now);
-        const hit = salesByEmpDay[`${myEmp.id}|${todayDs}`] || salesByNameDay[`${normalizeEmpName(myEmp.name)}|${todayDs}`];
-        $("myTodaySales").textContent = fmtRM(hit ? hit.amount : 0);
+        const todaySales = computeSalesSummary({ range: "today", empOnly: myEmp });
+        $("myTodaySales").textContent = fmtRM(todaySales.amount);
       } else {
         $("myTodaySales").textContent = "—";
+      }
+
+      const late = computeLateOffences(myRecords, now);
+      const lateCard = $("myLateStatCard"), lateNum = $("myLateCount"), lateSub = $("myLateSub");
+      const lateBanner = $("myLateBanner");
+      if (lateNum && lateSub && lateCard) {
+        lateNum.textContent = String(late.total);
+        if (late.total > 0) {
+          lateNum.style.color = "var(--red)";
+          lateCard.classList.add("is-alert");
+          lateSub.textContent = `${late.thisMonth} this month · ${late.totalMins} min`;
+        } else {
+          lateNum.style.color = "var(--green)";
+          lateCard.classList.remove("is-alert");
+          lateSub.textContent = "On time";
+        }
+      }
+      if (lateBanner) {
+        if (!isAdmin() && late.total > 0) {
+          $("myLateBannerTitle").textContent = `${late.total} Late Offence${late.total === 1 ? "" : "s"} Recorded`;
+          $("myLateBannerSub").textContent = `${late.thisMonth} this month${late.monthMins ? ` (${late.monthMins} min)` : ""} · ${late.totalMins} min total late`;
+          $("myLateBannerBadge").textContent = String(late.total);
+          lateBanner.classList.remove("hidden");
+        } else {
+          lateBanner.classList.add("hidden");
+        }
       }
     }
 
@@ -2497,6 +2645,14 @@
       return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
     }
 
+    function unclockedSalesCardHTML(u, showPerson = false) {
+      const dt = new Date(u.latestMs);
+      const dateLbl = fmtDate(dt.toISOString());
+      const storePill = u.storeDisplay ? `<span class="pill store">${esc(u.storeDisplay)}</span>` : "";
+      const salesPill = `<span class="pill sales">Day Sales: ${esc(fmtRM(u.amount))}${u.count ? ` (${u.count})` : ""}</span>`;
+      return `<div class="shift-row is-unclocked"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? u.empNameDisplay : dateLbl)}</span>${storePill}<span class="pill unclocked">No Clock-In</span>${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(dateLbl)} · ` : ""}Sales recorded without a clock-in shift · Counted in Total Sales</div></div><div class="shift-right"><span class="dur-badge">—</span><span class="pill off">Sales Only</span></div></div>`;
+    }
+
     function renderMyView() {
       syncClockBtn(myOpenShift()); updateMyStats();
       const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
@@ -2514,21 +2670,27 @@
       }
 
       const mySales = myEmp ? computeSalesSummary({ range: "all", empOnly: myEmp }) : { amount: 0, count: 0, days: 0, linked: false };
-      if (!myRecords.length && !mySales.count) {
+      const unclocked = myEmp ? computeUnclockedSalesDays({ range: "all", empOnly: myEmp, shiftRecords: myRecords }) : [];
+      if (!myRecords.length && !unclocked.length && !mySales.count) {
         $("myShiftsList").innerHTML = "";
         $("myEmpty").classList.remove("hidden");
         $("myShiftsTotalBar").classList.add("hidden");
         return;
       }
-      if (!myRecords.length) {
+      if (!myRecords.length && !unclocked.length) {
         $("myShiftsList").innerHTML = "";
         $("myEmpty").classList.remove("hidden");
       } else {
         $("myEmpty").classList.add("hidden");
-        $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
+        const combined = [
+          ...myRecords.map((r) => ({ ms: new Date(r.clock_in).getTime(), html: shiftCardHTML(r, false) })),
+          ...unclocked.map((u) => ({ ms: u.latestMs, html: unclockedSalesCardHTML(u, false) }))
+        ].sort((a, b) => b.ms - a.ms);
+        $("myShiftsList").innerHTML = combined.map((x) => x.html).join("");
       }
       const totals = summarizeRecordsTotals(myRecords);
-      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${myEmp ? ` · ${mySales.count} sale${mySales.count === 1 ? "" : "s"}` : ""}`;
+      const unclockedNote = unclocked.length ? ` · ${unclocked.length} unclocked sales day${unclocked.length === 1 ? "" : "s"}` : "";
+      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${unclockedNote}${myEmp ? ` · ${mySales.count} sale${mySales.count === 1 ? "" : "s"}` : ""}`;
       $("myTotalHoursFoot").textContent = fmtDur(totals.totalMs);
       $("myTotalSalesFoot").textContent = myEmp ? fmtRM(mySales.amount) : "Link PIN to view";
       $("myShiftsTotalBar").classList.remove("hidden");
@@ -2998,23 +3160,36 @@
       } else $("workingNowWrap").classList.add("hidden");
       const activeWin = getAttDateWindow();
       syncAttDateSliderUI(activeWin);
+      const filterStoreVal = $("filterStore").value;
+      const filterStaffVal = $("filterStaff").value;
       const salesSum = computeSalesSummary({
         windowObj: activeWin,
-        storeId: $("filterStore").value,
-        staffId: $("filterStaff").value
+        storeId: filterStoreVal,
+        staffId: filterStaffVal
       });
-      if (!list.length) {
+      const unclocked = computeUnclockedSalesDays({
+        windowObj: activeWin,
+        storeId: filterStoreVal,
+        staffId: filterStaffVal,
+        shiftRecords: allRecords
+      });
+      if (!list.length && !unclocked.length) {
         $("adminList").innerHTML = "";
         $("adminEmpty").classList.remove("hidden");
       } else {
         $("adminEmpty").classList.add("hidden");
-        $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join("");
+        const combined = [
+          ...list.map((r) => ({ ms: new Date(r.clock_in).getTime(), html: shiftCardHTML(r, true) })),
+          ...unclocked.map((u) => ({ ms: u.latestMs, html: unclockedSalesCardHTML(u, true) }))
+        ].sort((a, b) => b.ms - a.ms);
+        $("adminList").innerHTML = combined.map((x) => x.html).join("");
       }
-      if (!list.length && !salesSum.count) {
+      if (!list.length && !unclocked.length && !salesSum.count) {
         $("adminTotalBar").classList.add("hidden");
       } else {
         const totals = summarizeRecordsTotals(list);
-        $("adminTotalMeta").textContent = `${list.length} shift${list.length === 1 ? "" : "s"}${salesSum.linked ? ` · ${salesSum.count} sale${salesSum.count === 1 ? "" : "s"}` : ""}`;
+        const unclockedNote = unclocked.length ? ` · ${unclocked.length} unclocked sales day${unclocked.length === 1 ? "" : "s"}` : "";
+        $("adminTotalMeta").textContent = `${list.length} shift${list.length === 1 ? "" : "s"}${unclockedNote}${salesSum.linked ? ` · ${salesSum.count} sale${salesSum.count === 1 ? "" : "s"}` : ""}`;
         $("adminTotalHoursFoot").textContent = fmtDur(totals.totalMs);
         $("adminTotalSalesFoot").textContent = salesSum.linked ? fmtRM(salesSum.amount) : "No POS match";
         $("adminTotalBar").classList.remove("hidden");
