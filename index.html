@@ -213,6 +213,20 @@
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .fpill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: .82rem; font-weight: 700; cursor: pointer; }
     .fpill.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .att-date-slider { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 15px; padding: 6px; margin-bottom: 12px; }
+    .att-arrow-btn { width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 1.3rem; line-height: 1; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, border-color .15s; }
+    .att-arrow-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-dark); }
+    .att-arrow-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .att-date-center { flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 11px; padding: 6px 10px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: background .15s, border-color .15s; }
+    .att-date-center:hover { background: #fff; border-color: var(--gold-line); }
+    .att-date-main { font-size: .94rem; font-weight: 800; color: var(--text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .att-date-sub { font-size: .7rem; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.1; }
+    .att-mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .att-mode-btn { padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: .8rem; font-weight: 700; cursor: pointer; font-family: inherit; text-align: center; }
+    .att-mode-btn.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .att-quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .att-year-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; }
+    .att-year-row input { width: 110px; text-align: center; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     @media (max-width: 560px) { .two-col, .three-col { grid-template-columns: 1fr; } }
@@ -632,11 +646,13 @@
               </div>
             </div>
 
-            <div class="filter-pills">
-              <button type="button" class="fpill active" data-range="today">Today</button>
-              <button type="button" class="fpill" data-range="week">This Week</button>
-              <button type="button" class="fpill" data-range="month">This Month</button>
-              <button type="button" class="fpill" data-range="all">All</button>
+            <div class="att-date-slider" id="attDateSlider">
+              <button type="button" id="attPrevPeriodBtn" class="att-arrow-btn" aria-label="Previous date">&lsaquo;</button>
+              <button type="button" id="attCenterDateBtn" class="att-date-center" aria-label="Choose date range">
+                <span id="attDateMain" class="att-date-main">Today</span>
+                <span id="attDateSub" class="att-date-sub">Tap to pick week, month, year or custom</span>
+              </button>
+              <button type="button" id="attNextPeriodBtn" class="att-arrow-btn" aria-label="Next date">&rsaquo;</button>
             </div>
 
             <div class="two-col" style="margin-bottom:16px;">
@@ -945,6 +961,69 @@
     </div>
   </div>
 
+  <div id="attDateModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="attDateModalTitle">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 id="attDateModalTitle">Select Date Period</h3>
+      <p>Choose a single day, week, month, year, custom range, or all records.</p>
+      <div class="att-mode-tabs" id="attModeTabs">
+        <button type="button" class="att-mode-btn active" data-mode="day">Day</button>
+        <button type="button" class="att-mode-btn" data-mode="week">Week</button>
+        <button type="button" class="att-mode-btn" data-mode="month">Month</button>
+        <button type="button" class="att-mode-btn" data-mode="year">Year</button>
+        <button type="button" class="att-mode-btn" data-mode="custom">Custom</button>
+        <button type="button" class="att-mode-btn" data-mode="all">All Time</button>
+      </div>
+      <div id="attModeBodyDay">
+        <div class="field" style="margin-bottom:4px;"><label for="attPickDay">Pick a date</label><input type="date" id="attPickDay" /></div>
+        <div class="att-quick-row">
+          <button type="button" class="btn btn-sm" id="attQuickToday">Today</button>
+          <button type="button" class="btn btn-sm" id="attQuickYesterday">Yesterday</button>
+          <button type="button" class="btn btn-sm" id="attQuick2Days">2 Days Ago</button>
+        </div>
+      </div>
+      <div id="attModeBodyWeek" class="hidden">
+        <div class="field" style="margin-bottom:4px;"><label for="attPickWeek">Pick any day in the week (Mon–Sun)</label><input type="date" id="attPickWeek" /></div>
+        <div id="attWeekPreview" style="font-size:.78rem;color:var(--muted);font-weight:600;margin-top:4px;"></div>
+        <div class="att-quick-row">
+          <button type="button" class="btn btn-sm" id="attQuickThisWeek">This Week</button>
+          <button type="button" class="btn btn-sm" id="attQuickLastWeek">Last Week</button>
+        </div>
+      </div>
+      <div id="attModeBodyMonth" class="hidden">
+        <div class="field" style="margin-bottom:4px;"><label for="attPickMonth">Pick a month</label><input type="month" id="attPickMonth" /></div>
+        <div class="att-quick-row">
+          <button type="button" class="btn btn-sm" id="attQuickThisMonth">This Month</button>
+          <button type="button" class="btn btn-sm" id="attQuickLastMonth">Last Month</button>
+        </div>
+      </div>
+      <div id="attModeBodyYear" class="hidden">
+        <label style="text-align:center;display:block;">Pick a year</label>
+        <div class="att-year-row">
+          <button type="button" id="attYearMinus" class="att-arrow-btn">&lsaquo;</button>
+          <input type="number" id="attPickYear" min="2020" max="2100" step="1" />
+          <button type="button" id="attYearPlus" class="att-arrow-btn">&rsaquo;</button>
+        </div>
+        <div class="att-quick-row" style="justify-content:center;">
+          <button type="button" class="btn btn-sm" id="attQuickThisYear">This Year</button>
+          <button type="button" class="btn btn-sm" id="attQuickLastYear">Last Year</button>
+        </div>
+      </div>
+      <div id="attModeBodyCustom" class="hidden">
+        <div class="two-col">
+          <div class="field"><label for="attPickFrom">From</label><input type="date" id="attPickFrom" /></div>
+          <div class="field"><label for="attPickTo">To</label><input type="date" id="attPickTo" /></div>
+        </div>
+      </div>
+      <div id="attModeBodyAll" class="hidden">
+        <div class="msg" style="background:var(--soft);border:1px solid var(--line);color:var(--sub);margin:0;">Shows all loaded attendance shifts and POS sales records across all dates.</div>
+      </div>
+      <div class="modal-btns">
+        <button type="button" id="attDateCancelBtn" class="btn">Cancel</button>
+        <button type="button" id="attDateApplyBtn" class="btn btn-dark">Apply</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONNECTION (Standalone - Zero Vite)
@@ -1000,10 +1079,16 @@
     let currentUser = null;
     let myRecords = [], mySchedules = [], stores = [], allRecords = [], team = [];
     let employeesDir = [], serverEmpLinks = {}, localEmpLinks = {}, serverDeviceCaptures = {};
-    let salesByEmpDay = {}, salesByNameDay = {};
+    let salesByEmpDay = {}, salesByNameDay = {}, salesTransactions = [];
     let matchedSignupEmp = null, autoFilledNameFromPin = "";
     let editingPosUserId = null;
-    let pickedAddress = null, dateRange = "today", tickTimer = null;
+    let pickedAddress = null, tickTimer = null;
+    let attDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
+    let attModalMode = "day";
+    let salesLoadedMinMs = null;
+    function toDateStrLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
     let currentWeekStart = null, weekGrid = {}, weekDirty = false;
@@ -1373,22 +1458,30 @@
       return resolveEmployeeByName(userObj?.full_name || fallbackName);
     }
 
-    async function loadSalesForRecords(records) {
+    async function loadSalesForRecords(records, extraStartMs = null) {
       salesByEmpDay = {};
       salesByNameDay = {};
+      salesTransactions = [];
       const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
+      const now = new Date();
       const allDates = (records || []).map((r) => new Date(r.clock_in)).filter((d) => !Number.isNaN(d.getTime()));
-      allDates.push(new Date());
-      const minMs = Math.min(...allDates.map((d) => d.getTime())) - 86400000;
-      const maxMs = Math.max(...allDates.map((d) => d.getTime())) + 86400000;
+      allDates.push(now);
+      // Do not restrict sales loading to clock-in session dates; cover at least the past year and any older shift records or selected period.
+      const defaultStart = new Date(now.getFullYear() - 1, now.getMonth(), 1).getTime();
+      const candidates = [defaultStart, ...allDates.map((d) => d.getTime())];
+      if (Number.isFinite(extraStartMs)) candidates.push(extraStartMs);
+      const minMs = Math.min(...candidates) - 86400000;
+      const maxMs = Math.max(now.getTime(), ...allDates.map((d) => d.getTime())) + 86400000;
+      salesLoadedMinMs = minMs;
       const startIso = new Date(minMs).toISOString();
       const endIso = new Date(maxMs).toISOString();
 
       try {
         const rows = [];
-        for (let page = 0; page < 5; page++) {
+        const seenTxIds = new Set();
+        for (let page = 0; page < 10; page++) {
           let q = sb.from("transactions")
-            .select("transaction_id,timestamp,total,employee_id,sales_person_id,sales_person_name,employee_name,refunded,settled")
+            .select("transaction_id,timestamp,total,store,employee_id,sales_person_id,sales_person_name,employee_name,refunded,settled")
             .eq("refunded", false)
             .gte("timestamp", startIso)
             .lte("timestamp", endIso)
@@ -1407,10 +1500,20 @@
 
         for (const tx of rows) {
           if (tx.refunded || tx.settled === false || !tx.timestamp) continue;
-          const ds = toDateStr(new Date(tx.timestamp));
+          const txId = tx.transaction_id != null ? String(tx.transaction_id) : "";
+          if (txId) {
+            if (seenTxIds.has(txId)) continue;
+            seenTxIds.add(txId);
+          }
+          const txDate = new Date(tx.timestamp);
+          const ms = txDate.getTime();
+          if (Number.isNaN(ms)) continue;
+          const ds = toDateStr(txDate);
           const amt = Number(tx.total) || 0;
           const empId = String(tx.sales_person_id || tx.employee_id || "").trim();
           const empName = normalizeEmpName(tx.sales_person_name || tx.employee_name || "");
+          const storeNorm = String(tx.store || "").trim().toLowerCase();
+          salesTransactions.push({ id: txId, timestamp: tx.timestamp, ms, ds, amount: amt, empId, empName, storeNorm });
           if (empId) {
             const k = `${empId}|${ds}`;
             if (!salesByEmpDay[k]) salesByEmpDay[k] = { amount: 0, count: 0 };
@@ -1425,6 +1528,51 @@
           }
         }
       } catch {}
+    }
+
+    function storeNameMatchesTx(storeObj, txStoreNorm) {
+      if (!storeObj) return true;
+      const target = String(storeObj.name || "").trim().toLowerCase();
+      if (!target || !txStoreNorm) return false;
+      return txStoreNorm === target || txStoreNorm.includes(target) || target.includes(txStoreNorm);
+    }
+
+    function computeSalesSummary({ range = "all", windowObj = null, storeId = "", staffId = "", empOnly = null } = {}) {
+      const now = new Date();
+      const weekAgoMs = now.getTime() - 7 * 86400000;
+      const monthStartMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const storeObj = storeId ? stores.find((s) => s.id === storeId) : null;
+      let targetEmp = empOnly || null;
+      if (!targetEmp && staffId) {
+        const u = team.find((x) => x.id === staffId);
+        if (!u) return { amount: 0, count: 0, days: 0, linked: false };
+        targetEmp = resolveEmployeeForUser(u.id, u.full_name, u.email);
+        if (!targetEmp) return { amount: 0, count: 0, days: 0, linked: false };
+      }
+      const targetEmpId = targetEmp ? String(targetEmp.id).trim() : "";
+      const targetEmpName = targetEmp ? normalizeEmpName(targetEmp.name) : "";
+      let amount = 0, count = 0;
+      const days = new Set();
+      for (const tx of salesTransactions) {
+        if (windowObj) {
+          if (windowObj.startMs != null && tx.ms < windowObj.startMs) continue;
+          if (windowObj.endMs != null && tx.ms > windowObj.endMs) continue;
+        } else {
+          if (range === "today" && !sameDay(tx.timestamp, now)) continue;
+          if (range === "week" && tx.ms < weekAgoMs) continue;
+          if (range === "month" && tx.ms < monthStartMs) continue;
+        }
+        if (storeObj && !storeNameMatchesTx(storeObj, tx.storeNorm)) continue;
+        if (targetEmp) {
+          const matchId = targetEmpId && tx.empId === targetEmpId;
+          const matchName = targetEmpName && tx.empName === targetEmpName;
+          if (!matchId && !matchName) continue;
+        }
+        amount += tx.amount;
+        count += 1;
+        days.add(tx.ds);
+      }
+      return { amount, count, days: days.size, linked: true };
     }
 
     function getShiftDaySales(r) {
@@ -1518,7 +1666,7 @@
       sessionToken = null; currentUser = null;
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
-      salesByEmpDay = {}; salesByNameDay = {}; serverEmpLinks = {}; serverDeviceCaptures = {};
+      salesByEmpDay = {}; salesByNameDay = {}; salesTransactions = []; serverEmpLinks = {}; serverDeviceCaptures = {};
       timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false; timetableStoreMode = "unknown";
       reviewState = null; $("reviewTimetableModal")?.classList.add("hidden");
       editingStaffProfileId = null; $("editStaffProfileModal")?.classList.add("hidden");
@@ -2365,18 +2513,24 @@
         linkBtn.classList.remove("hidden");
       }
 
-      if (!myRecords.length) {
+      const mySales = myEmp ? computeSalesSummary({ range: "all", empOnly: myEmp }) : { amount: 0, count: 0, days: 0, linked: false };
+      if (!myRecords.length && !mySales.count) {
         $("myShiftsList").innerHTML = "";
         $("myEmpty").classList.remove("hidden");
         $("myShiftsTotalBar").classList.add("hidden");
         return;
       }
-      $("myEmpty").classList.add("hidden");
-      $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
+      if (!myRecords.length) {
+        $("myShiftsList").innerHTML = "";
+        $("myEmpty").classList.remove("hidden");
+      } else {
+        $("myEmpty").classList.add("hidden");
+        $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
+      }
       const totals = summarizeRecordsTotals(myRecords);
-      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${totals.linkedAny ? ` · ${totals.uniqueDays} sales day${totals.uniqueDays === 1 ? "" : "s"}` : ""}`;
+      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${myEmp ? ` · ${mySales.count} sale${mySales.count === 1 ? "" : "s"}` : ""}`;
       $("myTotalHoursFoot").textContent = fmtDur(totals.totalMs);
-      $("myTotalSalesFoot").textContent = totals.linkedAny ? fmtRM(totals.totalSales) : "Link PIN to view";
+      $("myTotalSalesFoot").textContent = myEmp ? fmtRM(mySales.amount) : "Link PIN to view";
       $("myShiftsTotalBar").classList.remove("hidden");
     }
     $("refreshMyBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
@@ -2592,20 +2746,207 @@
       $("filterStaff").innerHTML = `<option value="">All Staff</option>` + team.map((u) => `<option value="${esc(u.id)}">${esc(u.full_name)}</option>`).join("");
       $("filterStaff").value = cf;
     }
+    function mondayOfLocal(d) {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const dow = (x.getDay() + 6) % 7;
+      x.setDate(x.getDate() - dow);
+      return x;
+    }
+    function startOfDayMs(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime(); }
+    function endOfDayMs(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime(); }
+    function parseYmdLocal(str) {
+      if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return new Date();
+      const [y, m, da] = str.split("-").map(Number);
+      return new Date(y, m - 1, da);
+    }
+    function getAttDateWindow() {
+      const now = new Date();
+      const todayStr = toDateStrLocal(now);
+      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yestStr = toDateStrLocal(yest);
+      const f = attDateFilter;
+      if (f.mode === "day") {
+        const d = parseYmdLocal(f.dateStr || todayStr);
+        const ds = toDateStrLocal(d);
+        const fmt = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+        const label = ds === todayStr ? `Today · ${fmt}` : (ds === yestStr ? `Yesterday · ${fmt}` : fmt);
+        return { mode: "day", label, sub: "Day · Tap for week, month, year or custom", startMs: startOfDayMs(d), endMs: endOfDayMs(d), canPrev: true, canNext: ds < todayStr };
+      }
+      if (f.mode === "week") {
+        const mon = mondayOfLocal(parseYmdLocal(f.dateStr || todayStr));
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        const thisMon = mondayOfLocal(now);
+        const label = `${mon.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${sun.toLocaleDateString(undefined, { month: "short", day: "numeric", year: sun.getFullYear() === now.getFullYear() ? undefined : "numeric" })}`;
+        const isThis = toDateStrLocal(mon) === toDateStrLocal(thisMon);
+        return { mode: "week", label: isThis ? `This Week · ${label}` : label, sub: "Week (Mon–Sun) · Tap to change period", startMs: startOfDayMs(mon), endMs: endOfDayMs(sun), canPrev: true, canNext: startOfDayMs(mon) < startOfDayMs(thisMon) };
+      }
+      if (f.mode === "month") {
+        const raw = f.monthStr || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const [yy, mm] = raw.split("-").map(Number);
+        const first = new Date(yy, (mm || 1) - 1, 1);
+        const last = new Date(yy, (mm || 1), 0);
+        const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        const isThis = yy === now.getFullYear() && mm === (now.getMonth() + 1);
+        return { mode: "month", label: isThis ? `${label} (This Month)` : label, sub: "Month · Tap to change period", startMs: startOfDayMs(first), endMs: endOfDayMs(last), canPrev: true, canNext: yy < now.getFullYear() || (yy === now.getFullYear() && mm < (now.getMonth() + 1)) };
+      }
+      if (f.mode === "year") {
+        const yy = Number(f.yearNum) || now.getFullYear();
+        const first = new Date(yy, 0, 1);
+        const last = new Date(yy, 11, 31);
+        return { mode: "year", label: yy === now.getFullYear() ? `${yy} (This Year)` : String(yy), sub: "Year · Tap to change period", startMs: startOfDayMs(first), endMs: endOfDayMs(last), canPrev: true, canNext: yy < now.getFullYear() };
+      }
+      if (f.mode === "custom") {
+        let d1 = parseYmdLocal(f.fromStr || todayStr);
+        let d2 = parseYmdLocal(f.toStr || todayStr);
+        if (d2 < d1) { const tmp = d1; d1 = d2; d2 = tmp; }
+        const label = `${d1.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d1.getFullYear() === d2.getFullYear() && d1.getFullYear() === now.getFullYear() ? undefined : "numeric" })} – ${d2.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d2.getFullYear() === now.getFullYear() ? undefined : "numeric" })}`;
+        return { mode: "custom", label, sub: "Custom range · Tap to change period", startMs: startOfDayMs(d1), endMs: endOfDayMs(d2), canPrev: true, canNext: endOfDayMs(d2) < endOfDayMs(now) };
+      }
+      return { mode: "all", label: "All Time", sub: "All records · Tap to pick a specific period", startMs: null, endMs: null, canPrev: false, canNext: false };
+    }
+    function syncAttDateSliderUI(win = getAttDateWindow()) {
+      if ($("attDateMain")) $("attDateMain").textContent = win.label;
+      if ($("attDateSub")) $("attDateSub").textContent = win.sub;
+      if ($("attPrevPeriodBtn")) $("attPrevPeriodBtn").disabled = !win.canPrev;
+      if ($("attNextPeriodBtn")) $("attNextPeriodBtn").disabled = !win.canNext;
+    }
+    async function ensureSalesCoverWindow(win) {
+      if (win?.startMs != null && (salesLoadedMinMs == null || win.startMs < salesLoadedMinMs)) {
+        await loadSalesForRecords(allRecords, win.startMs);
+      }
+    }
+    async function shiftAttPeriod(delta) {
+      const f = attDateFilter;
+      const now = new Date();
+      if (f.mode === "day") {
+        const d = parseYmdLocal(f.dateStr || toDateStrLocal(now));
+        d.setDate(d.getDate() + delta);
+        if (delta > 0 && startOfDayMs(d) > startOfDayMs(now)) return;
+        f.dateStr = toDateStrLocal(d);
+      } else if (f.mode === "week") {
+        const d = mondayOfLocal(parseYmdLocal(f.dateStr || toDateStrLocal(now)));
+        d.setDate(d.getDate() + delta * 7);
+        const thisMon = mondayOfLocal(now);
+        if (delta > 0 && startOfDayMs(d) > startOfDayMs(thisMon)) return;
+        f.dateStr = toDateStrLocal(d);
+      } else if (f.mode === "month") {
+        const raw = f.monthStr || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const [yy, mm] = raw.split("-").map(Number);
+        const d = new Date(yy, (mm || 1) - 1 + delta, 1);
+        if (delta > 0 && (d.getFullYear() > now.getFullYear() || (d.getFullYear() === now.getFullYear() && d.getMonth() > now.getMonth()))) return;
+        f.monthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      } else if (f.mode === "year") {
+        const nextY = (Number(f.yearNum) || now.getFullYear()) + delta;
+        if (delta > 0 && nextY > now.getFullYear()) return;
+        f.yearNum = nextY;
+      } else if (f.mode === "custom") {
+        const d1 = parseYmdLocal(f.fromStr || toDateStrLocal(now));
+        const d2 = parseYmdLocal(f.toStr || toDateStrLocal(now));
+        const span = Math.max(1, Math.round((startOfDayMs(d2) - startOfDayMs(d1)) / 86400000) + 1);
+        d1.setDate(d1.getDate() + delta * span);
+        d2.setDate(d2.getDate() + delta * span);
+        if (delta > 0 && startOfDayMs(d1) > startOfDayMs(now)) return;
+        f.fromStr = toDateStrLocal(d1);
+        f.toStr = toDateStrLocal(d2);
+      } else {
+        return;
+      }
+      const win = getAttDateWindow();
+      syncAttDateSliderUI(win);
+      renderOverview();
+      await ensureSalesCoverWindow(win);
+      renderOverview();
+    }
+    function setAttModalMode(mode) {
+      attModalMode = mode;
+      document.querySelectorAll("#attModeTabs .att-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      ["day", "week", "month", "year", "custom", "all"].forEach((m) => {
+        const el = $(`attModeBody${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        if (el) el.classList.toggle("hidden", m !== mode);
+      });
+      updateAttWeekPreview();
+    }
+    function updateAttWeekPreview() {
+      const el = $("attWeekPreview");
+      if (!el) return;
+      const mon = mondayOfLocal(parseYmdLocal($("attPickWeek")?.value || toDateStrLocal(new Date())));
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      el.textContent = `Selected week: ${mon.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} – ${sun.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
+    }
+    function openAttDateModal() {
+      const now = new Date();
+      const todayStr = toDateStrLocal(now);
+      const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const f = attDateFilter;
+      $("attPickDay").value = f.dateStr || todayStr;
+      $("attPickWeek").value = f.dateStr || todayStr;
+      $("attPickMonth").value = f.monthStr || thisMonth;
+      $("attPickYear").value = String(f.yearNum || now.getFullYear());
+      $("attPickFrom").value = f.fromStr || todayStr;
+      $("attPickTo").value = f.toStr || todayStr;
+      setAttModalMode(f.mode || "day");
+      $("attDateModal")?.classList.remove("hidden");
+    }
+    function closeAttDateModal() { $("attDateModal")?.classList.add("hidden"); }
+    function wireAttDateControls() {
+      $("attPrevPeriodBtn")?.addEventListener("click", () => shiftAttPeriod(-1));
+      $("attNextPeriodBtn")?.addEventListener("click", () => shiftAttPeriod(1));
+      $("attCenterDateBtn")?.addEventListener("click", openAttDateModal);
+      $("attDateCancelBtn")?.addEventListener("click", closeAttDateModal);
+      $("attDateModal")?.addEventListener("click", (e) => { if (e.target === $("attDateModal")) closeAttDateModal(); });
+      document.querySelectorAll("#attModeTabs .att-mode-btn").forEach((b) => b.addEventListener("click", () => setAttModalMode(b.dataset.mode)));
+      $("attPickWeek")?.addEventListener("input", updateAttWeekPreview);
+      $("attQuickToday")?.addEventListener("click", () => { $("attPickDay").value = toDateStrLocal(new Date()); });
+      $("attQuickYesterday")?.addEventListener("click", () => { const d = new Date(); d.setDate(d.getDate() - 1); $("attPickDay").value = toDateStrLocal(d); });
+      $("attQuick2Days")?.addEventListener("click", () => { const d = new Date(); d.setDate(d.getDate() - 2); $("attPickDay").value = toDateStrLocal(d); });
+      $("attQuickThisWeek")?.addEventListener("click", () => { $("attPickWeek").value = toDateStrLocal(mondayOfLocal(new Date())); updateAttWeekPreview(); });
+      $("attQuickLastWeek")?.addEventListener("click", () => { const d = mondayOfLocal(new Date()); d.setDate(d.getDate() - 7); $("attPickWeek").value = toDateStrLocal(d); updateAttWeekPreview(); });
+      $("attQuickThisMonth")?.addEventListener("click", () => { const n = new Date(); $("attPickMonth").value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; });
+      $("attQuickLastMonth")?.addEventListener("click", () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth() - 1, 1); $("attPickMonth").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; });
+      $("attYearMinus")?.addEventListener("click", () => { $("attPickYear").value = String(Math.max(2020, (parseInt($("attPickYear").value, 10) || new Date().getFullYear()) - 1)); });
+      $("attYearPlus")?.addEventListener("click", () => { $("attPickYear").value = String(Math.min(2100, (parseInt($("attPickYear").value, 10) || new Date().getFullYear()) + 1)); });
+      $("attQuickThisYear")?.addEventListener("click", () => { $("attPickYear").value = String(new Date().getFullYear()); });
+      $("attQuickLastYear")?.addEventListener("click", () => { $("attPickYear").value = String(new Date().getFullYear() - 1); });
+      $("attDateApplyBtn")?.addEventListener("click", async () => {
+        const now = new Date();
+        const todayStr = toDateStrLocal(now);
+        attDateFilter.mode = attModalMode;
+        if (attModalMode === "day") {
+          attDateFilter.dateStr = $("attPickDay").value || todayStr;
+        } else if (attModalMode === "week") {
+          attDateFilter.dateStr = toDateStrLocal(mondayOfLocal(parseYmdLocal($("attPickWeek").value || todayStr)));
+        } else if (attModalMode === "month") {
+          attDateFilter.monthStr = $("attPickMonth").value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        } else if (attModalMode === "year") {
+          attDateFilter.yearNum = parseInt($("attPickYear").value, 10) || now.getFullYear();
+        } else if (attModalMode === "custom") {
+          let fStr = $("attPickFrom").value || todayStr;
+          let tStr = $("attPickTo").value || todayStr;
+          if (tStr < fStr) { const tmp = fStr; fStr = tStr; tStr = tmp; }
+          attDateFilter.fromStr = fStr;
+          attDateFilter.toStr = tStr;
+        }
+        closeAttDateModal();
+        const win = getAttDateWindow();
+        syncAttDateSliderUI(win);
+        renderOverview();
+        await ensureSalesCoverWindow(win);
+        renderOverview();
+      });
+    }
+    wireAttDateControls();
     function filteredAdmin() {
-      const now = new Date(), sv = $("filterStore").value, stv = $("filterStaff").value;
-      const weekAgo = new Date(now.getTime() - 7 * 86400000), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const sv = $("filterStore").value, stv = $("filterStaff").value;
+      const win = getAttDateWindow();
       return allRecords.filter((r) => {
-        const d = new Date(r.clock_in);
-        if (dateRange === "today" && !sameDay(r.clock_in, now)) return false;
-        if (dateRange === "week" && d < weekAgo) return false;
-        if (dateRange === "month" && d < monthStart) return false;
+        const ms = new Date(r.clock_in).getTime();
+        if (win.startMs != null && ms < win.startMs) return false;
+        if (win.endMs != null && ms > win.endMs) return false;
         if (sv && r.store_id !== sv) return false;
         if (stv && r.user_id !== stv) return false;
         return true;
       });
     }
-    document.querySelectorAll(".fpill").forEach((b) => b.addEventListener("click", () => { dateRange = b.dataset.range; document.querySelectorAll(".fpill").forEach((x) => x.classList.toggle("active", x === b)); renderOverview(); }));
     $("filterStore").addEventListener("change", renderOverview);
     $("filterStaff").addEventListener("change", renderOverview);
     $("adminRefreshBtn").addEventListener("click", async () => { await reloadAll(true); toast("Updated"); });
@@ -2655,17 +2996,27 @@
           </div>`;
         }).join("");
       } else $("workingNowWrap").classList.add("hidden");
+      const activeWin = getAttDateWindow();
+      syncAttDateSliderUI(activeWin);
+      const salesSum = computeSalesSummary({
+        windowObj: activeWin,
+        storeId: $("filterStore").value,
+        staffId: $("filterStaff").value
+      });
       if (!list.length) {
         $("adminList").innerHTML = "";
         $("adminEmpty").classList.remove("hidden");
-        $("adminTotalBar").classList.add("hidden");
       } else {
         $("adminEmpty").classList.add("hidden");
         $("adminList").innerHTML = list.map((r) => shiftCardHTML(r, true)).join("");
+      }
+      if (!list.length && !salesSum.count) {
+        $("adminTotalBar").classList.add("hidden");
+      } else {
         const totals = summarizeRecordsTotals(list);
-        $("adminTotalMeta").textContent = `${list.length} shift${list.length === 1 ? "" : "s"}${totals.linkedAny ? ` · ${totals.uniqueDays} staff-day${totals.uniqueDays === 1 ? "" : "s"}` : ""}`;
+        $("adminTotalMeta").textContent = `${list.length} shift${list.length === 1 ? "" : "s"}${salesSum.linked ? ` · ${salesSum.count} sale${salesSum.count === 1 ? "" : "s"}` : ""}`;
         $("adminTotalHoursFoot").textContent = fmtDur(totals.totalMs);
-        $("adminTotalSalesFoot").textContent = totals.linkedAny ? fmtRM(totals.totalSales) : "No POS match";
+        $("adminTotalSalesFoot").textContent = salesSum.linked ? fmtRM(salesSum.amount) : "No POS match";
         $("adminTotalBar").classList.remove("hidden");
       }
       if (mapOpen && adminMap) drawAdminMap(list);
