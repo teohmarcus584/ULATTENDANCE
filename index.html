@@ -202,12 +202,14 @@
     .working-now { margin-bottom: 16px; padding: 14px 16px; background: var(--green-soft); border: 1px solid var(--green-line); border-radius: 16px; }
     .working-now-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: .88rem; font-weight: 800; color: var(--green-text); }
     .working-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-    .working-card { background: #fff; border: 1px solid var(--green-line); border-radius: 13px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 3px rgba(18,18,20,.04); }
+    .working-card { background: #fff; border: 1px solid var(--green-line); border-radius: 14px; padding: 13px 14px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 4px rgba(18,18,20,.05); }
     .working-card.is-late { background: #fffafa; border: 1.5px solid #ef4444; }
-    .working-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .working-card-name { font-size: .94rem; font-weight: 800; color: var(--text); }
-    .working-card-meta { font-size: .78rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-    .working-card-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .working-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .working-card-name { font-size: .92rem; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .working-card-badges { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .working-card-in { font-size: .78rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .working-card-dur { margin-top: auto; padding-top: 9px; border-top: 1px solid rgba(18,18,20,.07); text-align: center; font-size: 1.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--green-text); }
+    .working-card.is-late .working-card-dur { border-top-color: rgba(220,38,38,.18); color: #991b1b; }
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .fpill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: .82rem; font-weight: 700; cursor: pointer; }
     .fpill.active { background: var(--dark); color: #fff; border-color: var(--dark); }
@@ -2584,7 +2586,16 @@
         ms += Math.max(0, (co.outIso ? new Date(co.outIso) : now) - new Date(r.clock_in));
         if (r.is_late) lateCount++;
       }
-      const activeNow = allRecords.filter((r) => !r.clock_out);
+      const activeByPerson = new Map();
+      for (const r of allRecords) {
+        if (r.clock_out) continue;
+        const key = String(r.user_id || r.employee_email || r.employee_name || r.id || "").trim().toLowerCase();
+        const prev = activeByPerson.get(key);
+        if (!prev || new Date(r.clock_in).getTime() < new Date(prev.clock_in).getTime()) {
+          activeByPerson.set(key, r);
+        }
+      }
+      const activeNow = [...activeByPerson.values()];
       $("ovActive").textContent = String(activeNow.length); $("ovShifts").textContent = String(list.length);
       $("ovLate").textContent = String(lateCount); $("ovHours").textContent = fmtDur(ms);
       if (activeNow.length) {
@@ -2601,11 +2612,11 @@
               <span class="working-card-name">${esc(r.employee_name)}</span>
               ${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}
             </div>
-            <div class="working-card-badges">${lateBadge}</div>
-            <div class="working-card-meta">
-              <span>In ${esc(fmtTime(r.clock_in))}</span>
-              <strong>${esc(dur)}</strong>
+            <div class="working-card-badges">
+              ${lateBadge}
+              <span class="working-card-in">In ${esc(fmtTime(r.clock_in))}</span>
             </div>
+            <div class="working-card-dur">${esc(dur)}</div>
           </div>`;
         }).join("");
       } else $("workingNowWrap").classList.add("hidden");
