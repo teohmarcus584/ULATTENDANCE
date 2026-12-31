@@ -1837,13 +1837,47 @@
       applyWeekGrid(shouldShowDraft ? (prop.rows || []) : currentWeekLiveRows);
     }
 
+    function dedupeAttendanceRecords(rows) {
+      if (!Array.isArray(rows) || !rows.length) return [];
+      const seenIds = new Set();
+      const openByUser = new Map();
+      const seenClosedSig = new Set();
+      const out = [];
+      for (const r of rows) {
+        if (!r || typeof r !== "object") continue;
+        if (r.id != null) {
+          const idKey = String(r.id);
+          if (seenIds.has(idKey)) continue;
+          seenIds.add(idKey);
+        }
+        const userKey = String(r.user_id || r.employee_email || r.employee_name || "").trim().toLowerCase();
+        if (!r.clock_out && userKey) {
+          const prevIdx = openByUser.get(userKey);
+          if (prevIdx !== undefined) {
+            const prev = out[prevIdx];
+            if (new Date(r.clock_in).getTime() < new Date(prev.clock_in).getTime()) {
+              out[prevIdx] = r;
+            }
+            continue;
+          }
+          openByUser.set(userKey, out.length);
+        } else if (r.clock_out && userKey) {
+          const sig = `${userKey}|${r.clock_in || ""}|${r.clock_out || ""}|${r.raw_clock_in || ""}`;
+          if (seenClosedSig.has(sig)) continue;
+          seenClosedSig.add(sig);
+        }
+        out.push(r);
+      }
+      return out;
+    }
+
     async function reloadAll(silent = false) {
       if (!sessionToken) return;
       try {
         const res = await rpc("db_load_all", { p_token: sessionToken, p_dash_week: dashWeekStart, p_edit_week: currentWeekStart });
-        currentUser = res.user; stores = res.stores || []; myRecords = res.my_records || [];
+        currentUser = res.user; stores = res.stores || []; myRecords = dedupeAttendanceRecords(res.my_records || []);
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
-        allRecords = res.all_records || []; team = res.team || [];
+        allRecords = dedupeAttendanceRecords(res.all_records || []); team = res.team || [];
 
         const [srvSettings] = await Promise.all([
           fetchServerSettings(),
