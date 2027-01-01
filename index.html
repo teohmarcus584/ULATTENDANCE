@@ -184,6 +184,12 @@
     .rule-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--soft); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px; margin-top: 12px; }
     .rules-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; margin-top: 12px; }
     .rule-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: var(--soft); border: 1px solid var(--line); padding: 11px 14px; border-radius: 14px; }
+    .rule-item.rule-item-wide { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 9px; }
+    .rule-item-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .rule-controls-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .rule-num-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--sub); }
+    .rule-num-input { width: 74px !important; padding: 5px 8px !important; border-radius: 9px !important; border: 1.5px solid var(--line) !important; background: #fff; font-size: .86rem !important; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+    .rule-num-input:disabled { opacity: .55; cursor: not-allowed; }
     .rule-check { display: inline-flex; align-items: flex-start; gap: 9px; margin: 0; font-size: .85rem; font-weight: 700; color: var(--text); cursor: pointer; line-height: 1.35; }
     .rule-check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
     .rule-status-text { font-size: .75rem; font-weight: 700; white-space: nowrap; padding-top: 2px; }
@@ -329,7 +335,10 @@
     .week-table td { padding: 6px 5px; border-bottom: 1px solid #f2f0ea; vertical-align: middle; text-align: center; }
     .week-table td.today-col { background: #fffcf5; }
     .week-table td.staff-cell { font-weight: 700; font-size: .84rem; background: #fffdf7; padding: 10px 14px 10px 16px; text-align: left; white-space: nowrap; }
-    .week-table td.hours-total-col { font-size: .76rem; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; background: #faf9f6; padding: 6px 10px; border-left: 1px solid var(--line); }
+    .week-table td.hours-total-col { font-size: .75rem; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; background: #faf9f6; padding: 6px 10px; border-left: 1px solid var(--line); line-height: 1.3; }
+    .week-table td.hours-total-col.is-over { background: #fef2f2; color: #991b1b; font-weight: 800; }
+    .week-table td.hours-total-col.is-ot { background: #fffbeb; color: #92400e; font-weight: 800; }
+    .hours-sub-note { display: block; font-size: .64rem; font-weight: 700; opacity: .88; margin-top: 2px; }
     .tt-slot { width: 100%; min-height: 46px; padding: 5px 6px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform .12s, border-color .15s, background .15s; text-align: center; }
     .tt-slot:hover { border-color: var(--gold); transform: translateY(-1px); }
     .tt-slot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -788,7 +797,31 @@
                 </label>
                 <span id="allowDoubleShiftBadge" class="rule-status-text warn">1 staff only</span>
               </div>
+              <div class="rule-item rule-item-wide">
+                <div class="rule-item-row">
+                  <label class="rule-check" for="limitWeeklyHoursCheckbox">
+                    <input type="checkbox" id="limitWeeklyHoursCheckbox" />
+                    <span>Limit weekly hours per staff (net hours = shift minus break)</span>
+                  </label>
+                  <span id="weeklyHoursLimitBadge" class="rule-status-text ok">No weekly cap</span>
+                </div>
+                <div class="rule-item-row">
+                  <div class="rule-controls-group">
+                    <label class="rule-num-wrap" for="maxWeeklyHoursInput">
+                      Max hours / week:
+                      <input type="number" id="maxWeeklyHoursInput" class="rule-num-input" min="1" max="168" step="0.5" value="44" />
+                      <span>hrs</span>
+                    </label>
+                    <label class="rule-check" for="allowOvertimeCheckbox">
+                      <input type="checkbox" id="allowOvertimeCheckbox" />
+                      <span>Allow Overtime (OT) above limit</span>
+                    </label>
+                  </div>
+                  <span style="font-size:.73rem;color:var(--muted);font-weight:600;">Breaks deducted: Full/≥9h = −2h · Half/≥4h = −1h</span>
+                </div>
+              </div>
             </div>
+            <div id="ttRuleReadOnlyBar" class="msg hidden" style="margin-top:10px;background:var(--soft);border:1px solid var(--line);color:var(--sub);font-size:.82rem;"></div>
 
             <div class="week-bar">
               <div class="week-bar-left">
@@ -923,6 +956,7 @@
     <div class="modal-box">
       <h3 id="shiftModalTitle">Assign Shift</h3>
       <p id="shiftModalMeta">Pick a preset shift or enter custom hours / cover another store.</p>
+      <div id="shiftModalWeeklyInfo" class="msg hidden" style="margin-top:0;margin-bottom:10px;font-size:.79rem;background:var(--soft);border:1px solid var(--line);color:var(--sub);"></div>
       <div id="shiftModalConflict" class="msg err hidden" style="margin-top:0;margin-bottom:12px;"></div>
       <div class="tt-preset-grid">
         <button type="button" id="presetMorningBtn" class="tt-preset-btn p-morning"><strong>Morning</strong><span id="presetMorningTime">10:00 – 16:00</span></button>
@@ -1233,6 +1267,9 @@
     const DEVICE_KEY = "ul_perfumerie_device_id";
     const RULE_CACHE_KEY = "ul_perfumerie_allow_unscheduled";
     const DOUBLE_SHIFT_CACHE_KEY = "ul_perfumerie_allow_double_shift";
+    const WEEKLY_LIMIT_CACHE_KEY = "ul_perfumerie_limit_weekly_hours";
+    const MAX_WEEKLY_HOURS_CACHE_KEY = "ul_perfumerie_max_weekly_hours";
+    const ALLOW_OT_CACHE_KEY = "ul_perfumerie_allow_overtime";
     const EMP_LINKS_CACHE_KEY = "ul_perfumerie_emp_links";
 
     const DEFAULT_LAT = 5.4141, DEFAULT_LNG = 100.3288;
@@ -1299,8 +1336,16 @@
     let myUnclockedOpen = false, pvUnclockedOpen = false;
     let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false;
     let clockActionBusy = false, clockConfirmResolver = null;
+    function sanitizeMaxWeeklyHoursClient(val, fallback = 44) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 1 || n > 168) return fallback;
+      return Math.round(n * 100) / 100;
+    }
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
     let allowDoubleShift = localStorage.getItem(DOUBLE_SHIFT_CACHE_KEY) === "true";
+    let limitWeeklyHours = localStorage.getItem(WEEKLY_LIMIT_CACHE_KEY) === "true";
+    let maxWeeklyHours = sanitizeMaxWeeklyHoursClient(localStorage.getItem(MAX_WEEKLY_HOURS_CACHE_KEY), 44);
+    let allowOvertime = localStorage.getItem(ALLOW_OT_CACHE_KEY) === "true";
     let lastOutOfRange = null;
     let adminMap = null, adminLayer = null, pickerMap = null, pickerPin = null, pickerCircle = null;
     let oorMap = null, oorLayer = null;
@@ -1424,15 +1469,28 @@
       return String(addr || "")
         .replace(/\s*\[UNSCHED:(ALLOW|BLOCK)\]\s*/gi, " ")
         .replace(/\s*\[DBLSHIFT:(ALLOW|BLOCK)\]\s*/gi, " ")
+        .replace(/\s*\[WKLIM:(ON|OFF)(?::[0-9.]+)?\]\s*/gi, " ")
+        .replace(/\s*\[OT:(ALLOW|BLOCK)\]\s*/gi, " ")
         .replace(/\s*\[DEVLOCK:[^\]]*\]\s*/gi, " ")
         .trim();
     }
-    function withRuleTag(addr, allow, preserveSourceAddr = addr, dblShift = allowDoubleShift) {
+    function withRuleTag(
+      addr,
+      allow,
+      preserveSourceAddr = addr,
+      dblShift = allowDoubleShift,
+      wkLim = limitWeeklyHours,
+      wkMax = maxWeeklyHours,
+      otAllow = allowOvertime
+    ) {
       const clean = stripRuleTag(addr);
       const tag = allow ? "[UNSCHED:ALLOW]" : "[UNSCHED:BLOCK]";
       const dblTag = dblShift ? "[DBLSHIFT:ALLOW]" : "[DBLSHIFT:BLOCK]";
+      const cleanMax = sanitizeMaxWeeklyHoursClient(wkMax, 44);
+      const wkTag = `[WKLIM:${wkLim ? "ON" : "OFF"}:${cleanMax}]`;
+      const otTag = otAllow ? "[OT:ALLOW]" : "[OT:BLOCK]";
       const devTag = extractDevLockTag(preserveSourceAddr);
-      return [clean, tag, dblTag, devTag].filter(Boolean).join(" ");
+      return [clean, tag, dblTag, wkTag, otTag, devTag].filter(Boolean).join(" ");
     }
     function isClientDeviceMismatch(msg) {
       if (!msg) return false;
@@ -1481,7 +1539,11 @@
     function syncRuleUI() {
       const bar = $("unscheduledRuleBar"), cb = $("allowUnscheduledCheckbox"), badge = $("allowUnscheduledBadge");
       const dblCb = $("allowDoubleShiftCheckbox"), dblBadge = $("allowDoubleShiftBadge");
+      const wkCb = $("limitWeeklyHoursCheckbox"), wkInput = $("maxWeeklyHoursInput"), otCb = $("allowOvertimeCheckbox"), wkBadge = $("weeklyHoursLimitBadge");
+      const roBar = $("ttRuleReadOnlyBar");
       const adm = isAdmin();
+      maxWeeklyHours = sanitizeMaxWeeklyHoursClient(maxWeeklyHours, 44);
+
       if (bar) bar.classList.toggle("hidden", !adm);
       if (cb) { cb.checked = allowUnscheduledClockIn; cb.disabled = !adm; }
       if (badge) {
@@ -1491,10 +1553,39 @@
       if (dblCb) { dblCb.checked = allowDoubleShift; dblCb.disabled = !adm; }
       if (dblBadge) {
         dblBadge.className = `rule-status-text ${allowDoubleShift ? "ok" : "warn"}`;
-        dblBadge.textContent = allowDoubleShift ? "Double shifts allowed" : "1 staff per shop (no overlap)";
+        dblBadge.textContent = allowDoubleShift ? "Double shifts allowed" : "1 staff only";
       }
+      if (wkCb) { wkCb.checked = limitWeeklyHours; wkCb.disabled = !adm; }
+      if (wkInput) {
+        if (document.activeElement !== wkInput) wkInput.value = String(maxWeeklyHours);
+        wkInput.disabled = !adm || !limitWeeklyHours;
+      }
+      if (otCb) {
+        otCb.checked = allowOvertime;
+        otCb.disabled = !adm || !limitWeeklyHours;
+      }
+      if (wkBadge) {
+        if (!limitWeeklyHours) {
+          wkBadge.className = "rule-status-text ok";
+          wkBadge.textContent = "No weekly cap";
+        } else if (allowOvertime) {
+          wkBadge.className = "rule-status-text warn";
+          wkBadge.textContent = `Max ${maxWeeklyHours}h/wk net · OT allowed`;
+        } else {
+          wkBadge.className = "rule-status-text err";
+          wkBadge.textContent = `Strict max ${maxWeeklyHours}h/wk net · No OT`;
+        }
+      }
+      if (roBar) {
+        roBar.classList.add("hidden");
+        roBar.innerHTML = "";
+      }
+
       localStorage.setItem(RULE_CACHE_KEY, String(allowUnscheduledClockIn));
       localStorage.setItem(DOUBLE_SHIFT_CACHE_KEY, String(allowDoubleShift));
+      localStorage.setItem(WEEKLY_LIMIT_CACHE_KEY, String(limitWeeklyHours));
+      localStorage.setItem(MAX_WEEKLY_HOURS_CACHE_KEY, String(maxWeeklyHours));
+      localStorage.setItem(ALLOW_OT_CACHE_KEY, String(allowOvertime));
       syncClockBtn(myOpenShift());
     }
     function readRuleFromStores(storeList) {
@@ -1513,6 +1604,26 @@
       }
       return null;
     }
+    function readWeeklyLimitFromStores(storeList) {
+      for (const s of (storeList || [])) {
+        const m = String(s.address || "").match(/\[WKLIM:(ON|OFF)(?::([0-9.]+))?\]/i);
+        if (m) {
+          return {
+            enabled: m[1].toUpperCase() === "ON",
+            maxHours: sanitizeMaxWeeklyHoursClient(m[2], 44)
+          };
+        }
+      }
+      return null;
+    }
+    function readOvertimeRuleFromStores(storeList) {
+      for (const s of (storeList || [])) {
+        const a = String(s.address || "");
+        if (/\[OT:ALLOW\]/i.test(a)) return true;
+        if (/\[OT:BLOCK\]/i.test(a)) return false;
+      }
+      return null;
+    }
     async function fetchServerSettings() {
       if (window.location.protocol === "file:") return null;
       try {
@@ -1521,12 +1632,18 @@
       } catch {}
       return null;
     }
-    async function saveRuleToPrimaryStore(nextUnsched, nextDbl) {
+    async function saveRuleToPrimaryStore(
+      nextUnsched = allowUnscheduledClockIn,
+      nextDbl = allowDoubleShift,
+      nextWkLim = limitWeeklyHours,
+      nextMaxHrs = maxWeeklyHours,
+      nextOt = allowOvertime
+    ) {
       const primary = stores.find((s) => getStoreCoords(s) !== null);
       if (!primary || !isAdmin()) return;
       const t = storeTimes(primary);
       const pc = getStoreCoords(primary);
-      const nextAddr = withRuleTag(primary.address, nextUnsched, primary.address, nextDbl);
+      const nextAddr = withRuleTag(primary.address, nextUnsched, primary.address, nextDbl, nextWkLim, nextMaxHrs, nextOt);
       await rpc("db_save_store", {
         p_token: sessionToken,
         p_store_id: primary.id,
@@ -1544,25 +1661,35 @@
       });
       primary.address = nextAddr;
     }
+    async function persistAdminSettings(patch, toastMsg) {
+      try {
+        if (window.location.protocol !== "file:") {
+          const res = await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken || ""}` },
+            body: JSON.stringify(patch)
+          }).catch(() => null);
+          if (res && !res.ok) {
+            const b = await res.json().catch(() => null);
+            if (b?.error) throw new Error(b.error);
+          }
+        }
+        await saveRuleToPrimaryStore(allowUnscheduledClockIn, allowDoubleShift, limitWeeklyHours, maxWeeklyHours, allowOvertime);
+        if (toastMsg) toast(toastMsg, "ok");
+      } catch (err) {
+        showBox("ttBanner", friendlyError(err));
+        showBox("adminBanner", friendlyError(err));
+      }
+    }
     $("allowUnscheduledCheckbox").addEventListener("change", async (e) => {
       if (!isAdmin()) { e.target.checked = allowUnscheduledClockIn; return; }
       const nextVal = e.target.checked;
       allowUnscheduledClockIn = nextVal;
       syncRuleUI();
-      try {
-        if (window.location.protocol !== "file:") {
-          await fetch("/api/settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken || ""}` },
-            body: JSON.stringify({ allowUnscheduledClockIn: nextVal })
-          }).catch(() => {});
-        }
-        await saveRuleToPrimaryStore(nextVal, allowDoubleShift);
-        toast(nextVal ? "Staff without a shift can now Clock In." : "Clock In blocked when timetable has no shift.", "ok");
-      } catch (err) {
-        showBox("ttBanner", friendlyError(err));
-        showBox("adminBanner", friendlyError(err));
-      }
+      await persistAdminSettings(
+        { allowUnscheduledClockIn: nextVal },
+        nextVal ? "Staff without a shift can now Clock In." : "Clock In blocked when timetable has no shift."
+      );
     });
     $("allowDoubleShiftCheckbox").addEventListener("change", async (e) => {
       if (!isAdmin()) { e.target.checked = allowDoubleShift; return; }
@@ -1570,20 +1697,60 @@
       allowDoubleShift = nextVal;
       syncRuleUI();
       renderTimetableGrid();
-      try {
-        if (window.location.protocol !== "file:") {
-          await fetch("/api/settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken || ""}` },
-            body: JSON.stringify({ allowDoubleShift: nextVal })
-          }).catch(() => {});
-        }
-        await saveRuleToPrimaryStore(allowUnscheduledClockIn, nextVal);
-        toast(nextVal ? "Double shifts allowed in the same shop." : "Single-staff rule active: overlapping times are blocked.", "ok");
-      } catch (err) {
-        showBox("ttBanner", friendlyError(err));
-        showBox("adminBanner", friendlyError(err));
+      await persistAdminSettings(
+        { allowDoubleShift: nextVal },
+        nextVal ? "Double shifts allowed in the same shop." : "Single-staff rule active: overlapping times are blocked."
+      );
+    });
+    $("limitWeeklyHoursCheckbox").addEventListener("change", async (e) => {
+      if (!isAdmin()) { e.target.checked = limitWeeklyHours; return; }
+      limitWeeklyHours = e.target.checked;
+      maxWeeklyHours = sanitizeMaxWeeklyHoursClient($("maxWeeklyHoursInput")?.value, maxWeeklyHours || 44);
+      syncRuleUI();
+      renderTimetableGrid();
+      if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) renderReviewTimetableModal();
+      await persistAdminSettings(
+        { limitWeeklyHours, maxWeeklyHours, allowOvertime },
+        limitWeeklyHours
+          ? `Weekly limit active: ${maxWeeklyHours}h/wk net (${allowOvertime ? "OT allowed" : "OT blocked"}).`
+          : "Weekly hours limit turned off."
+      );
+    });
+    $("maxWeeklyHoursInput").addEventListener("input", (e) => {
+      if (!isAdmin()) return;
+      const n = Number(e.target.value);
+      if (Number.isFinite(n) && n >= 1 && n <= 168) {
+        maxWeeklyHours = sanitizeMaxWeeklyHoursClient(n, maxWeeklyHours);
+        syncRuleUI();
+        renderTimetableGrid();
+        if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) renderReviewTimetableModal();
       }
+    });
+    $("maxWeeklyHoursInput").addEventListener("change", async (e) => {
+      if (!isAdmin()) { e.target.value = String(maxWeeklyHours); return; }
+      const cleaned = sanitizeMaxWeeklyHoursClient(e.target.value, 44);
+      maxWeeklyHours = cleaned;
+      e.target.value = String(cleaned);
+      syncRuleUI();
+      renderTimetableGrid();
+      if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) renderReviewTimetableModal();
+      await persistAdminSettings(
+        { maxWeeklyHours: cleaned },
+        `Weekly max hours set to ${cleaned}h/wk net (after break).`
+      );
+    });
+    $("allowOvertimeCheckbox").addEventListener("change", async (e) => {
+      if (!isAdmin()) { e.target.checked = allowOvertime; return; }
+      allowOvertime = e.target.checked;
+      syncRuleUI();
+      renderTimetableGrid();
+      if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) renderReviewTimetableModal();
+      await persistAdminSettings(
+        { allowOvertime },
+        allowOvertime
+          ? `Overtime allowed above ${maxWeeklyHours}h/wk.`
+          : `Overtime blocked: staff cannot exceed ${maxWeeklyHours}h/wk net.`
+      );
     });
 
     // =========================================================================
@@ -2509,12 +2676,30 @@
         } else if (typeof srvSettings?.allowDoubleShift === "boolean") {
           allowDoubleShift = srvSettings.allowDoubleShift;
         }
+        const wkStoreRule = readWeeklyLimitFromStores(stores);
+        if (wkStoreRule !== null) {
+          limitWeeklyHours = wkStoreRule.enabled;
+          maxWeeklyHours = wkStoreRule.maxHours;
+        } else {
+          if (typeof srvSettings?.limitWeeklyHours === "boolean") limitWeeklyHours = srvSettings.limitWeeklyHours;
+          if (srvSettings?.maxWeeklyHours != null) maxWeeklyHours = sanitizeMaxWeeklyHoursClient(srvSettings.maxWeeklyHours, maxWeeklyHours);
+        }
+        const otStoreRule = readOvertimeRuleFromStores(stores);
+        if (otStoreRule !== null) {
+          allowOvertime = otStoreRule;
+        } else if (typeof srvSettings?.allowOvertime === "boolean") {
+          allowOvertime = srvSettings.allowOvertime;
+        }
         if (isAdmin() && window.location.protocol !== "file:" && srvSettings &&
-            (srvSettings.allowUnscheduledClockIn !== allowUnscheduledClockIn || srvSettings.allowDoubleShift !== allowDoubleShift)) {
+            (srvSettings.allowUnscheduledClockIn !== allowUnscheduledClockIn ||
+             srvSettings.allowDoubleShift !== allowDoubleShift ||
+             srvSettings.limitWeeklyHours !== limitWeeklyHours ||
+             sanitizeMaxWeeklyHoursClient(srvSettings.maxWeeklyHours, 44) !== maxWeeklyHours ||
+             srvSettings.allowOvertime !== allowOvertime)) {
           fetch("/api/settings", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-            body: JSON.stringify({ allowUnscheduledClockIn, allowDoubleShift })
+            body: JSON.stringify({ allowUnscheduledClockIn, allowDoubleShift, limitWeeklyHours, maxWeeklyHours, allowOvertime })
           }).catch(() => {});
         }
         syncRuleUI();
@@ -3864,6 +4049,88 @@
       if (e <= s) e += 1440;
       return Math.max(0, e - s);
     }
+    function shiftBreakMinutesForCell(c) {
+      const gross = shiftMinutesDuration(c);
+      if (gross <= 0) return 0;
+      const t = String(c?.type || "").toLowerCase();
+      let brk = 0;
+      if (t === "full") brk = 120;
+      else if (t === "morning" || t === "afternoon") brk = 60;
+      else if (gross >= 540) brk = 120;
+      else if (gross >= 240) brk = 60;
+      return Math.min(gross, brk);
+    }
+    function shiftNetMinutesForCell(c) {
+      const gross = shiftMinutesDuration(c);
+      if (gross <= 0) return 0;
+      return Math.max(0, gross - shiftBreakMinutesForCell(c));
+    }
+    function fmtHoursCompact(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      const h = m / 60;
+      return m % 60 === 0 ? `${h}h` : `${+(h.toFixed(2))}h`;
+    }
+    function computeStaffWeeklyStats(gridObj = weekGrid) {
+      const statsMap = new Map();
+      for (const [k, c] of Object.entries(gridObj || {})) {
+        if (!c) continue;
+        const parts = k.split("|");
+        const uid = parts[1];
+        if (!uid) continue;
+        const gross = shiftMinutesDuration(c);
+        const brk = shiftBreakMinutesForCell(c);
+        const net = Math.max(0, gross - brk);
+        const cur = statsMap.get(uid) || { days: 0, grossMins: 0, breakMins: 0, netMins: 0 };
+        cur.days += 1;
+        cur.grossMins += gross;
+        cur.breakMins += brk;
+        cur.netMins += net;
+        statsMap.set(uid, cur);
+      }
+      return statsMap;
+    }
+    function analyzeWeeklyHoursLimits(gridObj = weekGrid) {
+      const statsMap = computeStaffWeeklyStats(gridObj);
+      const maxMins = Math.round(sanitizeMaxWeeklyHoursClient(maxWeeklyHours, 44) * 60);
+      const overLimitUsers = new Set();
+      let firstViolation = "";
+      if (limitWeeklyHours && maxMins > 0) {
+        for (const [uid, st] of statsMap.entries()) {
+          if (st.netMins > maxMins) {
+            overLimitUsers.add(uid);
+            if (!firstViolation) {
+              const overMins = st.netMins - maxMins;
+              firstViolation = isAdmin()
+                ? `${staffNameById(uid)} has ${fmtHoursCompact(st.netMins)} net this week (${fmtHoursCompact(st.grossMins)} − ${fmtHoursCompact(st.breakMins)} break), exceeding the ${fmtHoursCompact(maxMins)}/wk limit by ${fmtHoursCompact(overMins)}. Overtime is not allowed.`
+                : `${staffNameById(uid)} exceeds the weekly hours limit. Overtime is not allowed.`;
+            }
+          }
+        }
+      }
+      return { statsMap, maxMins, overLimitUsers, firstViolation };
+    }
+    function evaluateCandidateWeeklyLimit(target, candidateCell) {
+      const activeGrid = target.mode === "review" && reviewState ? reviewState.grid : weekGrid;
+      const projGrid = { ...(activeGrid || {}) };
+      const key = `${target.store.id}|${target.uid}|${target.ds}`;
+      if (!candidateCell) delete projGrid[key];
+      else projGrid[key] = candidateCell;
+      const statsMap = computeStaffWeeklyStats(projGrid);
+      const st = statsMap.get(target.uid) || { days: 0, grossMins: 0, breakMins: 0, netMins: 0 };
+      const candGross = candidateCell ? shiftMinutesDuration(candidateCell) : 0;
+      const candBreak = candidateCell ? shiftBreakMinutesForCell(candidateCell) : 0;
+      const candNet = Math.max(0, candGross - candBreak);
+      const maxMins = Math.round(sanitizeMaxWeeklyHoursClient(maxWeeklyHours, 44) * 60);
+      const exceeds = Boolean(limitWeeklyHours && maxMins > 0 && st.netMins > maxMins);
+      const blocked = Boolean(exceeds && !allowOvertime && candidateCell);
+      const overMins = exceeds ? Math.max(0, st.netMins - maxMins) : 0;
+      return {
+        candGross, candBreak, candNet,
+        projDays: st.days, projGross: st.grossMins, projBreak: st.breakMins, projNet: st.netMins,
+        maxMins, exceeds, blocked, overMins,
+        staffName: staffNameById(target.uid)
+      };
+    }
     function staffNameById(uid) {
       if (uid === currentUser?.id) return currentUser.full_name || "You";
       return team.find((u) => u.id === uid)?.full_name || "Staff";
@@ -3953,7 +4220,11 @@
       const saveBtn = $("saveWeekBtn");
       const subEl = $("ttEditorSub");
       const hasLive = currentWeekLiveRows.length > 0;
-      const ruleNote = allowDoubleShift ? "Double shifts allowed." : "One staff per shop at a time (no overlapping hours).";
+      const dblNote = allowDoubleShift ? "Double shifts allowed." : "One staff per shop at a time.";
+      const wkNote = isAdmin() && limitWeeklyHours
+        ? ` Weekly cap: ${maxWeeklyHours}h net (${allowOvertime ? "OT allowed" : "OT blocked"}).`
+        : "";
+      const ruleNote = dblNote + wkNote;
       if (subEl) {
         subEl.textContent = isAdmin()
           ? `Tap any cell to assign or adjust a shift. ${ruleNote}`
@@ -4109,12 +4380,16 @@
       const { conflictCellKeys, overlapDayMap, firstConflict } = !allowDoubleShift
         ? analyzeTimetableConflicts(rows)
         : { conflictCellKeys: new Set(), overlapDayMap: new Map(), firstConflict: "" };
+      const { statsMap: revStatsMap, maxMins: revMaxMins, firstViolation: revLimitViolation } = analyzeWeeklyHoursLimits(st.grid);
 
       const errBox = $("reviewModalError");
       if (errBox) {
-        if (firstConflict) {
+        const errs = [];
+        if (firstConflict) errs.push(firstConflict);
+        if (limitWeeklyHours && !allowOvertime && revLimitViolation) errs.push(revLimitViolation);
+        if (errs.length) {
           errBox.classList.remove("hidden");
-          errBox.textContent = firstConflict;
+          errBox.textContent = errs.join(" · ");
         } else {
           errBox.classList.add("hidden");
           errBox.textContent = "";
@@ -4224,12 +4499,14 @@
           th.innerHTML = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${ds === todayStr ? `<span class="today-tag">TODAY</span>` : ""}`;
           htr.appendChild(th);
         });
+        const totalTh = document.createElement("th"); totalTh.textContent = "Weekly (Net)"; htr.appendChild(totalTh);
         thead.appendChild(htr); table.appendChild(thead);
 
         const tbody = document.createElement("tbody");
         for (const u of roster) {
           const tr = document.createElement("tr");
           const tn = document.createElement("td"); tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
+          let storeDays = 0, storeNetMins = 0, storeGrossMins = 0, storeBreakMins = 0;
           dates.forEach((d) => {
             const ds = toDateStr(d);
             const cellKey = `${store.id}|${u.id}|${ds}`;
@@ -4248,6 +4525,10 @@
               cls.push("s-off");
               inner = `<span class="tt-slot-name">Off</span>`;
             } else {
+              storeDays++;
+              storeGrossMins += shiftMinutesDuration(c);
+              storeBreakMins += shiftBreakMinutesForCell(c);
+              storeNetMins += shiftNetMinutesForCell(c);
               const kind = c.type || "custom";
               const title = kind === "morning" ? "Morning" : (kind === "afternoon" ? "Afternoon" : (kind === "full" ? "Full Day" : (c.coverStoreName ? `Cover · ${c.coverStoreName}` : "Custom")));
               cls.push(`s-${kind}`);
@@ -4279,6 +4560,20 @@
             td.appendChild(btn);
             tr.appendChild(td);
           });
+          const wkAll = revStatsMap.get(u.id) || { days: storeDays, grossMins: storeGrossMins, breakMins: storeBreakMins, netMins: storeNetMins };
+          const isOver = Boolean(limitWeeklyHours && revMaxMins > 0 && wkAll.netMins > revMaxMins);
+          const overMins = isOver ? wkAll.netMins - revMaxMins : 0;
+          const totalTd = document.createElement("td");
+          totalTd.className = `hours-total-col${isOver ? (allowOvertime ? " is-ot" : " is-over") : ""}`;
+          const mainTxt = storeDays ? `${storeDays}d · ${fmtHoursCompact(storeNetMins)}` : "0h";
+          const notes = [];
+          if (storeBreakMins > 0) notes.push(`−${fmtHoursCompact(storeBreakMins)} brk`);
+          if (wkAll.netMins !== storeNetMins) notes.push(`All: ${fmtHoursCompact(wkAll.netMins)}`);
+          if (isOver) notes.push(allowOvertime ? `+${fmtHoursCompact(overMins)} OT` : `OVER +${fmtHoursCompact(overMins)}`);
+          else if (limitWeeklyHours && revMaxMins > 0 && wkAll.netMins > 0) notes.push(`/ ${fmtHoursCompact(revMaxMins)}`);
+          totalTd.innerHTML = `${esc(mainTxt)}${notes.length ? `<span class="hours-sub-note">${esc(notes.join(" · "))}</span>` : ""}`;
+          totalTd.title = `Week Net: ${fmtHoursCompact(wkAll.netMins)} (Gross ${fmtHoursCompact(wkAll.grossMins)} − Break ${fmtHoursCompact(wkAll.breakMins)})`;
+          tr.appendChild(totalTd);
           tbody.appendChild(tr);
         }
 
@@ -4301,6 +4596,10 @@
           }
           sumTr.appendChild(td);
         });
+        const endSumTd = document.createElement("td");
+        endSumTd.className = "hours-total-col";
+        endSumTd.textContent = `${coveredCount}/7`;
+        sumTr.appendChild(endSumTd);
         tbody.appendChild(sumTr);
         table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); content.appendChild(card);
       }
@@ -4454,6 +4753,15 @@
             return;
           }
         }
+        if (limitWeeklyHours && !allowOvertime) {
+          const { firstViolation } = analyzeWeeklyHoursLimits(reviewState.grid);
+          if (firstViolation) {
+            const errBox = $("reviewModalError");
+            if (errBox) { errBox.classList.remove("hidden"); errBox.textContent = firstViolation; }
+            toast("Cannot approve: weekly hours limit exceeded (OT not allowed).", "err");
+            return;
+          }
+        }
         const reviewNote = ($("reviewModalNoteInput")?.value || "").trim();
         const appBtn = $("reviewModalApproveBtn"), rejBtn = $("reviewModalRejectBtn");
         if (appBtn) { appBtn.disabled = true; appBtn.textContent = "Publishing..."; }
@@ -4545,6 +4853,15 @@
           return;
         }
       }
+      if (limitWeeklyHours && !allowOvertime) {
+        const { firstViolation } = analyzeWeeklyHoursLimits(weekGrid);
+        if (firstViolation) {
+          showBox("ttBanner", firstViolation);
+          showBox("adminBanner", firstViolation);
+          toast("Cannot approve: weekly hours limit exceeded (OT not allowed).", "err");
+          return;
+        }
+      }
       const btn = $("approveWeekBtn"), rejBtn = $("rejectWeekBtn");
       const reviewNote = ($("ttReviewNoteInput")?.value || "").trim();
       hideBox("adminBanner"); hideBox("ttBanner");
@@ -4604,8 +4921,12 @@
       const { conflictCellKeys, overlapDayMap, firstConflict } = allowDoubleShift
         ? { conflictCellKeys: new Set(), overlapDayMap: new Map(), firstConflict: "" }
         : analyzeTimetableConflicts(editorRows);
-      if (firstConflict && !allowDoubleShift) {
-        showBox("ttBanner", `Overlap detected: ${firstConflict}`);
+      const { statsMap: weekStatsMap, maxMins: weekMaxMins, firstViolation: weekLimitViolation } = analyzeWeeklyHoursLimits(weekGrid);
+      const bannerMsgs = [];
+      if (firstConflict && !allowDoubleShift) bannerMsgs.push(`Overlap detected: ${firstConflict}`);
+      if (limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
+      if (bannerMsgs.length) {
+        showBox("ttBanner", bannerMsgs.join(" · "));
       } else {
         hideBox("ttBanner");
       }
@@ -4661,14 +4982,17 @@
           th.innerHTML = `${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${ds === todayStr ? `<span class="today-tag">TODAY</span>` : ""}`;
           htr.appendChild(th);
         });
-        const totalTh = document.createElement("th"); totalTh.textContent = "Weekly"; htr.appendChild(totalTh);
+        const showWeeklyNet = isAdmin();
+        if (showWeeklyNet) {
+          const totalTh = document.createElement("th"); totalTh.textContent = "Weekly (Net)"; htr.appendChild(totalTh);
+        }
         thead.appendChild(htr); table.appendChild(thead);
 
         const tbody = document.createElement("tbody");
         for (const u of roster) {
           const tr = document.createElement("tr"), tn = document.createElement("td");
           tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
-          let shiftDays = 0, shiftMins = 0;
+          let shiftDays = 0, shiftNetMins = 0, shiftGrossMins = 0, shiftBreakMins = 0;
 
           dates.forEach((d) => {
             const ds = toDateStr(d), c = getCell(store.id, u.id, ds), td = document.createElement("td");
@@ -4682,7 +5006,9 @@
               btn.innerHTML = `<span class="tt-slot-name">Off</span>`;
             } else {
               shiftDays++;
-              shiftMins += shiftMinutesDuration(c);
+              shiftGrossMins += shiftMinutesDuration(c);
+              shiftBreakMins += shiftBreakMinutesForCell(c);
+              shiftNetMins += shiftNetMinutesForCell(c);
               const kind = c.type || "custom";
               const title = kind === "morning" ? "Morning" : (kind === "afternoon" ? "Afternoon" : (kind === "full" ? "Full Day" : (c.coverStoreName ? `Cover · ${c.coverStoreName}` : "Custom")));
               const timeStr = `${hhmm(c.start)}–${hhmm(c.end)}`;
@@ -4694,11 +5020,22 @@
             td.appendChild(btn); tr.appendChild(td);
           });
 
-          const totalTd = document.createElement("td");
-          totalTd.className = "hours-total-col";
-          const hrsStr = shiftMins % 60 === 0 ? `${shiftMins / 60}h` : `${(shiftMins / 60).toFixed(1)}h`;
-          totalTd.textContent = shiftDays ? `${shiftDays}d · ${hrsStr}` : "0h";
-          tr.appendChild(totalTd);
+          if (showWeeklyNet) {
+            const wkAll = weekStatsMap.get(u.id) || { days: shiftDays, grossMins: shiftGrossMins, breakMins: shiftBreakMins, netMins: shiftNetMins };
+            const isOver = Boolean(limitWeeklyHours && weekMaxMins > 0 && wkAll.netMins > weekMaxMins);
+            const overMins = isOver ? wkAll.netMins - weekMaxMins : 0;
+            const totalTd = document.createElement("td");
+            totalTd.className = `hours-total-col${isOver ? (allowOvertime ? " is-ot" : " is-over") : ""}`;
+            const mainTxt = shiftDays ? `${shiftDays}d · ${fmtHoursCompact(shiftNetMins)}` : "0h";
+            const notes = [];
+            if (shiftBreakMins > 0) notes.push(`−${fmtHoursCompact(shiftBreakMins)} brk`);
+            if (wkAll.netMins !== shiftNetMins) notes.push(`All: ${fmtHoursCompact(wkAll.netMins)}`);
+            if (isOver) notes.push(allowOvertime ? `+${fmtHoursCompact(overMins)} OT` : `OVER +${fmtHoursCompact(overMins)}`);
+            else if (limitWeeklyHours && weekMaxMins > 0 && wkAll.netMins > 0) notes.push(`/ ${fmtHoursCompact(weekMaxMins)}`);
+            totalTd.innerHTML = `${esc(mainTxt)}${notes.length ? `<span class="hours-sub-note">${esc(notes.join(" · "))}</span>` : ""}`;
+            totalTd.title = `Week Net: ${fmtHoursCompact(wkAll.netMins)} (Gross ${fmtHoursCompact(wkAll.grossMins)} − Break ${fmtHoursCompact(wkAll.breakMins)})`;
+            tr.appendChild(totalTd);
+          }
           tbody.appendChild(tr);
         }
 
@@ -4723,10 +5060,12 @@
           }
           sumTr.appendChild(td);
         });
-        const endSumTd = document.createElement("td");
-        endSumTd.className = "hours-total-col";
-        endSumTd.textContent = `${coveredCount}/7`;
-        sumTr.appendChild(endSumTd);
+        if (showWeeklyNet) {
+          const endSumTd = document.createElement("td");
+          endSumTd.className = "hours-total-col";
+          endSumTd.textContent = `${coveredCount}/7`;
+          sumTr.appendChild(endSumTd);
+        }
 
         tbody.appendChild(sumTr); table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
       }
@@ -4742,6 +5081,15 @@
           showBox("ttBanner", firstConflict);
           showBox("adminBanner", firstConflict);
           toast("Cannot save: overlapping staff shifts in the same shop.", "err");
+          return;
+        }
+      }
+      if (limitWeeklyHours && !allowOvertime) {
+        const { firstViolation } = analyzeWeeklyHoursLimits(weekGrid);
+        if (firstViolation) {
+          showBox("ttBanner", firstViolation);
+          showBox("adminBanner", firstViolation);
+          toast("Cannot save: weekly hours limit exceeded (OT not allowed).", "err");
           return;
         }
       }
@@ -4848,7 +5196,11 @@
         applyWeekGrid(shifted);
         setDirty(true);
         renderTimetableGrid();
-        toast(`Copied ${shifted.length} shift${shifted.length === 1 ? "" : "s"} from previous week!`, "ok");
+        if (limitWeeklyHours && !allowOvertime && analyzeWeeklyHoursLimits(weekGrid).firstViolation) {
+          toast(isAdmin() ? `Copied ${shifted.length} shifts — some staff exceed ${maxWeeklyHours}h/wk net limit (OT not allowed).` : `Copied ${shifted.length} shifts — some staff exceed the weekly hours limit (OT not allowed).`, "err");
+        } else {
+          toast(`Copied ${shifted.length} shift${shifted.length === 1 ? "" : "s"} from previous week!`, "ok");
+        }
       } catch (e) {
         toast(friendlyError(e), "err");
       }
@@ -4902,11 +5254,33 @@
       finally { $("saveElectAdminsBtn").disabled = false; }
     });
 
+    function getModalCandidateCell() {
+      if (!pendingCustomCell) return null;
+      const start = $("customStartTime").value, end = $("customEndTime").value;
+      if (!start || !end) return null;
+      const cid = $("customStoreSelect").value, cst = cid ? stores.find((s) => s.id === cid) : null;
+      const t = storeTimes(pendingCustomCell.store);
+      let type = "custom";
+      if (!cst) {
+        if (hhmm(start) === t.open && hhmm(end) === t.mid) type = "morning";
+        else if (hhmm(start) === t.mid && hhmm(end) === t.close) type = "afternoon";
+        else if (hhmm(start) === t.open && hhmm(end) === t.close) type = "full";
+      }
+      return {
+        type,
+        start,
+        end,
+        coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "",
+        coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : ""
+      };
+    }
     function checkModalCandidateOverlap() {
       const box = $("shiftModalConflict");
+      const wkInfoBox = $("shiftModalWeeklyInfo");
       if (!box) return;
-      if (!pendingCustomCell || allowDoubleShift) {
+      if (!pendingCustomCell) {
         box.classList.add("hidden"); box.textContent = "";
+        if (wkInfoBox) { wkInfoBox.classList.add("hidden"); wkInfoBox.textContent = ""; }
         return;
       }
       const { store, uid, ds } = pendingCustomCell;
@@ -4915,21 +5289,56 @@
       const effSid = cst ? cst.id : store.id;
       const effName = cst ? cst.name : store.name;
       const start = $("customStartTime").value, end = $("customEndTime").value;
-      if (!start || !end) { box.classList.add("hidden"); return; }
-      const sMin = toMins(start); let eMin = toMins(end);
-      if (eMin <= sMin) eMin += 1440;
-      const activeGrid = pendingCustomCell.mode === "review" && reviewState ? reviewState.grid : weekGrid;
-      const rows = buildEditorRowsPayload(activeGrid).filter((r) => !(r.store_id === store.id && r.user_id === uid && r.shift_date === ds));
-      const conflict = rows.find((r) => {
-        const rSid = shiftEffectiveStoreId(r.store_id, r.cover_store_id, r.cover_store_name);
-        if (rSid !== effSid || r.shift_date !== ds) return false;
-        const rs = toMins(r.start_time); let re = toMins(r.end_time);
-        if (re <= rs) re += 1440;
-        return sMin < re && rs < eMin;
-      });
-      if (conflict) {
+      const msgs = [];
+
+      if (start && end && !allowDoubleShift) {
+        const sMin = toMins(start); let eMin = toMins(end);
+        if (eMin <= sMin) eMin += 1440;
+        const activeGrid = pendingCustomCell.mode === "review" && reviewState ? reviewState.grid : weekGrid;
+        const rows = buildEditorRowsPayload(activeGrid).filter((r) => !(r.store_id === store.id && r.user_id === uid && r.shift_date === ds));
+        const conflict = rows.find((r) => {
+          const rSid = shiftEffectiveStoreId(r.store_id, r.cover_store_id, r.cover_store_name);
+          if (rSid !== effSid || r.shift_date !== ds) return false;
+          const rs = toMins(r.start_time); let re = toMins(r.end_time);
+          if (re <= rs) re += 1440;
+          return sMin < re && rs < eMin;
+        });
+        if (conflict) {
+          msgs.push(`Overlap in ${effName}: ${staffNameById(conflict.user_id)} already works ${hhmm(conflict.start_time)}–${hhmm(conflict.end_time)} on this day.`);
+        }
+      }
+
+      const candCell = getModalCandidateCell();
+      const wkCheck = evaluateCandidateWeeklyLimit(pendingCustomCell, candCell);
+      const adm = isAdmin();
+      if (wkInfoBox) {
+        if (adm && candCell) {
+          const shiftDesc = `This shift: ${fmtHoursCompact(wkCheck.candGross)} gross${wkCheck.candBreak > 0 ? ` − ${fmtHoursCompact(wkCheck.candBreak)} break` : ""} = ${fmtHoursCompact(wkCheck.candNet)} net`;
+          const capDesc = limitWeeklyHours
+            ? `Week net: ${fmtHoursCompact(wkCheck.projNet)} / ${fmtHoursCompact(wkCheck.maxMins)}${wkCheck.exceeds ? (allowOvertime ? ` (+${fmtHoursCompact(wkCheck.overMins)} OT)` : ` (OVER +${fmtHoursCompact(wkCheck.overMins)})`) : ""}`
+            : `Week net total: ${fmtHoursCompact(wkCheck.projNet)}`;
+          wkInfoBox.classList.remove("hidden");
+          wkInfoBox.textContent = `${shiftDesc} · ${capDesc}`;
+          wkInfoBox.className = `msg ${wkCheck.blocked ? "err" : (wkCheck.exceeds ? "warn" : "")}`;
+          if (!wkCheck.exceeds) {
+            wkInfoBox.style.cssText = "margin-top:0;margin-bottom:10px;font-size:.79rem;background:var(--soft);border:1px solid var(--line);color:var(--sub);";
+          } else {
+            wkInfoBox.style.cssText = "margin-top:0;margin-bottom:10px;font-size:.79rem;";
+          }
+        } else {
+          wkInfoBox.classList.add("hidden"); wkInfoBox.textContent = "";
+        }
+      }
+
+      if (wkCheck.blocked) {
+        msgs.push(adm
+          ? `Exceeds weekly limit: ${wkCheck.staffName} would have ${fmtHoursCompact(wkCheck.projNet)} net (max ${fmtHoursCompact(wkCheck.maxMins)}/wk, ${fmtHoursCompact(wkCheck.overMins)} over). Overtime is not allowed.`
+          : `Exceeds weekly hours limit for ${wkCheck.staffName}. Overtime is not allowed.`);
+      }
+
+      if (msgs.length) {
         box.classList.remove("hidden");
-        box.textContent = `Overlap in ${effName}: ${staffNameById(conflict.user_id)} already works ${hhmm(conflict.start_time)}–${hhmm(conflict.end_time)} on this day.`;
+        box.textContent = msgs.join(" ");
       } else {
         box.classList.add("hidden"); box.textContent = "";
       }
@@ -4954,9 +5363,15 @@
       const dLabel = isNaN(dObj.getTime()) ? ds : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
       $("shiftModalTitle").textContent = `${mode === "review" ? "Adjust Shift" : "Assign Shift"} — ${staffNameById(uid)}`;
       $("shiftModalMeta").textContent = `${store.name} · ${dLabel}${mode === "review" ? " (Review Modal)" : ""}`;
-      $("presetMorningTime").textContent = t.morning;
-      $("presetAfternoonTime").textContent = t.afternoon;
-      $("presetFullTime").textContent = t.full;
+      if (isAdmin()) {
+        $("presetMorningTime").textContent = `${t.morning} (${fmtHoursCompact(shiftNetMinutesForCell({ type: "morning", start: t.open, end: t.mid }))} net)`;
+        $("presetAfternoonTime").textContent = `${t.afternoon} (${fmtHoursCompact(shiftNetMinutesForCell({ type: "afternoon", start: t.mid, end: t.close }))} net)`;
+        $("presetFullTime").textContent = `${t.full} (${fmtHoursCompact(shiftNetMinutesForCell({ type: "full", start: t.open, end: t.close }))} net)`;
+      } else {
+        $("presetMorningTime").textContent = t.morning;
+        $("presetAfternoonTime").textContent = t.afternoon;
+        $("presetFullTime").textContent = t.full;
+      }
       $("customStoreSelect").value = existing?.coverStoreId || "";
       $("customStartTime").value = existing?.start || t.open;
       $("customEndTime").value = existing?.end || t.close;
@@ -4967,10 +5382,23 @@
       if (!pendingCustomCell) return;
       const { store } = pendingCustomCell;
       const t = storeTimes(store);
-      if (kind === "off") applyShiftToTarget(pendingCustomCell, null);
-      else if (kind === "morning") applyShiftToTarget(pendingCustomCell, { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" });
-      else if (kind === "afternoon") applyShiftToTarget(pendingCustomCell, { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" });
-      else if (kind === "full") applyShiftToTarget(pendingCustomCell, { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" });
+      let nextObj = null;
+      if (kind === "morning") nextObj = { type: "morning", start: t.open, end: t.mid, coverStoreId: "", coverStoreName: "" };
+      else if (kind === "afternoon") nextObj = { type: "afternoon", start: t.mid, end: t.close, coverStoreId: "", coverStoreName: "" };
+      else if (kind === "full") nextObj = { type: "full", start: t.open, end: t.close, coverStoreId: "", coverStoreName: "" };
+
+      if (nextObj) {
+        const wkCheck = evaluateCandidateWeeklyLimit(pendingCustomCell, nextObj);
+        if (wkCheck.blocked) {
+          $("customStoreSelect").value = "";
+          $("customStartTime").value = nextObj.start;
+          $("customEndTime").value = nextObj.end;
+          checkModalCandidateOverlap();
+          toast(isAdmin() ? `${wkCheck.staffName} cannot exceed ${fmtHoursCompact(wkCheck.maxMins)}/wk net (OT not allowed).` : `${wkCheck.staffName} exceeds the weekly hours limit (OT not allowed).`, "err");
+          return;
+        }
+      }
+      applyShiftToTarget(pendingCustomCell, nextObj);
       $("customShiftModal").classList.add("hidden");
       pendingCustomCell = null;
     }
@@ -4989,7 +5417,14 @@
       if (!pendingCustomCell) return; const start = $("customStartTime").value, end = $("customEndTime").value;
       if (!start || !end) { toast("Enter both times", "err"); return; }
       const cid = $("customStoreSelect").value, cst = cid ? stores.find((s) => s.id === cid) : null;
-      applyShiftToTarget(pendingCustomCell, { type: "custom", start, end, coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "", coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : "" });
+      const nextObj = { type: "custom", start, end, coverStoreId: cst && cst.id !== pendingCustomCell.store.id ? cst.id : "", coverStoreName: cst && cst.id !== pendingCustomCell.store.id ? cst.name : "" };
+      const wkCheck = evaluateCandidateWeeklyLimit(pendingCustomCell, nextObj);
+      if (wkCheck.blocked) {
+        checkModalCandidateOverlap();
+        toast(isAdmin() ? `${wkCheck.staffName} cannot exceed ${fmtHoursCompact(wkCheck.maxMins)}/wk net (OT not allowed).` : `${wkCheck.staffName} exceeds the weekly hours limit (OT not allowed).`, "err");
+        return;
+      }
+      applyShiftToTarget(pendingCustomCell, nextObj);
       $("customShiftModal").classList.add("hidden"); pendingCustomCell = null;
     });
     $("cancelCustomBtn").addEventListener("click", () => { $("customShiftModal").classList.add("hidden"); pendingCustomCell = null; });
@@ -5106,7 +5541,7 @@
         const editingId = $("editStoreId").value || null;
         const editingStore = editingId ? stores.find((x) => x.id === editingId) : null;
         const isPrimary = (editingId && stores[0]?.id === editingId) || (!editingId && stores.length === 0);
-        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn, editingStore?.address, allowDoubleShift) : stripRuleTag(pickedAddress || "");
+        const addrToSave = isPrimary ? withRuleTag(pickedAddress || "", allowUnscheduledClockIn, editingStore?.address, allowDoubleShift, limitWeeklyHours, maxWeeklyHours, allowOvertime) : stripRuleTag(pickedAddress || "");
         await rpc("db_save_store", { p_token: sessionToken, p_store_id: editingId, p: { name, address: addrToSave, lat, lng, radius_m: parseInt($("storeRadius").value, 10) || 150, open_time: $("storeOpenTime").value, mid_time: $("storeMidTime").value, close_time: $("storeCloseTime").value, require_clock_out_radius: $("storeClockOutReq").checked } });
         toast(editingId ? "Store updated!" : "Store saved!", "ok"); closeStoreForm(); await reloadAll(true);
       } catch (err) { showBox("adminBanner", friendlyError(err)); } finally { $("saveStoreBtn").disabled = false; }
