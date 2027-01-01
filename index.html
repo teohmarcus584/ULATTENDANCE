@@ -81,8 +81,23 @@
     @media (max-width: 520px) { .card { padding: 16px 14px; border-radius: 18px; } .page { padding: 14px 10px 48px; } }
 
     /* CLOCK HERO */
-    .clock-hero { background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 18px; }
+    .clock-hero { background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 18px; transition: border-color .2s, box-shadow .2s; }
+    .clock-hero.is-flash-red { border: 2.5px solid #dc2626; animation: clockHeroRingFlash 1.1s ease-in-out infinite; }
     .clock-top { background: radial-gradient(circle at 80% 10%, rgba(168,130,60,.34), transparent 50%), linear-gradient(155deg, #121214 0%, #24221f 100%); color: #fff; text-align: center; padding: 30px 20px 26px; }
+    .clock-top.is-flash-red { animation: clockFlashRed 1.1s ease-in-out infinite; }
+    .clock-top.is-flash-red .big-time { color: #fee2e2; text-shadow: 0 0 22px rgba(248, 113, 113, 0.78); }
+    .clock-top.is-flash-red .big-date { color: #fecaca; }
+    @keyframes clockFlashRed {
+      0%, 100% { background: radial-gradient(circle at 50% 25%, rgba(220, 38, 38, .72), transparent 65%), linear-gradient(155deg, #2a0606 0%, #5c0b0b 100%); }
+      50% { background: radial-gradient(circle at 50% 25%, rgba(239, 68, 68, .95), transparent 70%), linear-gradient(155deg, #7f1d1d 0%, #b91c1c 100%); }
+    }
+    @keyframes clockHeroRingFlash {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45), var(--shadow-lg); }
+      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, .18), 0 18px 46px rgba(185, 28, 28, .38); }
+    }
+    .clock-late-warn { margin: 16px auto 0; max-width: 560px; padding: 15px 18px; border-radius: 16px; background: rgba(69, 10, 10, .86); border: 2px solid #fca5a5; box-shadow: 0 8px 22px rgba(0, 0, 0, .28); text-align: center; }
+    .clock-late-warn-title { font-size: clamp(1.18rem, 4.2vw, 1.56rem); font-weight: 900; letter-spacing: -.01em; color: #ffffff; line-height: 1.2; text-transform: uppercase; }
+    .clock-late-warn-msg { margin-top: 6px; font-size: clamp(.9rem, 2.6vw, 1.02rem); font-weight: 700; color: #fee2e2; line-height: 1.45; }
     .status-chip { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.1); color: #e7e5e4; margin-bottom: 12px; }
     .status-chip.on { background: rgba(16,185,129,.22); color: #6ee7b7; }
     .status-chip.late { background: rgba(220,38,38,.42); color: #fee2e2; border: 1.5px solid rgba(252,165,165,.75); font-size: .88rem; font-weight: 800; padding: 7px 16px; }
@@ -120,10 +135,16 @@
     .stat-sub { display: block; margin-top: 2px; font-size: .68rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
     .stat.is-alert { border-color: #fca5a5; background: #fef2f2; }
     .stat.is-alert small { color: #b91c1c; }
+    .stat.is-severe { border: 2px solid #dc2626; background: #fef2f2; box-shadow: 0 4px 14px rgba(220,38,38,.15); }
+    .stat.is-severe strong { font-size: clamp(1.5rem, 4.6vw, 1.95rem); font-weight: 900; color: #dc2626; }
     .late-offence-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid var(--red); border-radius: 16px; padding: 13px 16px; margin-bottom: 18px; box-shadow: 0 3px 10px rgba(220,38,38,.08); }
     .late-offence-copy strong { display: block; font-size: .92rem; font-weight: 800; color: #991b1b; }
     .late-offence-copy span { display: block; margin-top: 2px; font-size: .79rem; font-weight: 600; color: #b91c1c; }
     .late-offence-num { min-width: 46px; height: 46px; border-radius: 14px; background: var(--red); color: #fff; font-size: 1.3rem; font-weight: 900; display: grid; place-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .late-offence-banner.is-severe { background: #fef2f2; border: 2px solid #dc2626; border-left: 6px solid #b91c1c; padding: 16px 18px; box-shadow: 0 8px 22px rgba(220,38,38,.16); }
+    .late-offence-banner.is-severe .late-offence-copy strong { font-size: clamp(1.16rem, 3.8vw, 1.48rem); font-weight: 900; color: #7f1d1d; line-height: 1.2; text-transform: uppercase; }
+    .late-offence-banner.is-severe .late-offence-copy span { margin-top: 6px; font-size: clamp(.88rem, 2.5vw, .98rem); font-weight: 700; color: #991b1b; line-height: 1.45; }
+    .late-offence-banner.is-severe .late-offence-num { min-width: 56px; height: 56px; font-size: 1.65rem; background: #b91c1c; box-shadow: 0 4px 12px rgba(185,28,28,.3); }
 
     /* FORMS & BUTTONS */
     label { display: block; font-size: .8rem; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
@@ -550,14 +571,18 @@
     <main class="page">
       <!-- STAFF DASHBOARD -->
       <section id="clockView" class="narrow">
-        <div class="clock-hero">
-          <div class="clock-top">
+        <div id="clockHero" class="clock-hero">
+          <div id="clockTop" class="clock-top">
             <div id="statusChip" class="status-chip"><span class="pulse-dot"></span><span id="statusLabel">Off Shift</span></div>
             <div id="liveClock" class="big-time">--:--:--</div>
             <div id="liveDate" class="big-date">Loading...</div>
             <div id="todaySchedBox" class="today-sched-box hidden"></div>
             <div id="todayBlockedBox" class="today-blocked-box hidden">No shift on today's timetable · Clock In requires a scheduled shift</div>
             <div id="elapsedPill" class="elapsed-pill hidden"><span id="elapsedLabel">Working for</span> <strong id="elapsedTime">00:00:00</strong></div>
+            <div id="clockLateWarnBox" class="clock-late-warn hidden">
+              <div id="clockLateWarnTitle" class="clock-late-warn-title"></div>
+              <div id="clockLateWarnMsg" class="clock-late-warn-msg"></div>
+            </div>
           </div>
 
           <div class="clock-body">
@@ -1101,13 +1126,17 @@
       </div>
 
       <div class="preview-modal-body">
-        <div class="clock-hero">
-          <div class="clock-top">
+        <div id="pvClockHero" class="clock-hero">
+          <div id="pvClockTop" class="clock-top">
             <div id="pvStatusChip" class="status-chip"><span class="pulse-dot"></span><span id="pvStatusLabel">Off Shift</span></div>
             <div id="pvLiveClock" class="big-time">--:--:--</div>
             <div id="pvLiveDate" class="big-date">Loading...</div>
             <div id="pvTodaySchedBox" class="today-sched-box hidden"></div>
             <div id="pvElapsedPill" class="elapsed-pill hidden"><span id="pvElapsedLabel">Working for</span> <strong id="pvElapsedTime">00:00:00</strong></div>
+            <div id="pvClockLateWarnBox" class="clock-late-warn hidden">
+              <div id="pvClockLateWarnTitle" class="clock-late-warn-title"></div>
+              <div id="pvClockLateWarnMsg" class="clock-late-warn-msg"></div>
+            </div>
           </div>
           <div class="clock-body">
             <button type="button" id="pvClockBtn" class="btn-clock in" disabled>Clock In</button>
@@ -1320,6 +1349,17 @@
     function fmtDur(ms) { const mins = Math.floor(Math.max(0, ms) / 60000); return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`; }
     function fmtTimer(ms) { const s = Math.floor(Math.max(0, ms) / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":"); }
     function sameDay(iso, d) { const a = new Date(iso); return a.getFullYear() === d.getFullYear() && a.getMonth() === d.getMonth() && a.getDate() === d.getDate(); }
+    function ordinalLabel(n) {
+      const num = Math.max(0, Math.floor(Number(n) || 0));
+      const m100 = num % 100;
+      if (m100 >= 11 && m100 <= 13) return `${num}th`;
+      switch (num % 10) {
+        case 1: return `${num}st`;
+        case 2: return `${num}nd`;
+        case 3: return `${num}rd`;
+        default: return `${num}th`;
+      }
+    }
     function distMeters(a, b, c, d) { const R = 6371000, r = (x) => (x * Math.PI) / 180; const k = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return Math.round(R * 2 * Math.atan2(Math.sqrt(k), Math.sqrt(1 - k))); }
     function fmtDist(m) { return m == null || !Number.isFinite(m) ? "" : (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`); }
     function buildScheduledWindow(slot, base = new Date()) {
@@ -2707,6 +2747,7 @@
           }
           const st = prox.inside;
           $("clockBtn").textContent = "Clocking you in...";
+          let justClockedInLate = false;
           await rpc("db_clock_in", {
             p_token: sessionToken,
             p: {
@@ -2717,9 +2758,24 @@
               scheduled_store_name: schedStore, is_late: isLate, late_minutes: lateMinutes, note: $("shiftNote").value.trim()
             }
           });
-          if (isLate) toast(`Clocked in LATE (${lateMinutes}m late)`, "err");
+          if (isLate) {
+            justClockedInLate = true;
+            const projectedCount = computeLateOffences(myRecords, now).thisMonth + 1;
+            if (!isAdmin() && projectedCount >= 2) {
+              const ord = ordinalLabel(projectedCount);
+              toast(`Clocked in LATE (${lateMinutes}m) — ${ord} offence! Please come on time. Repeated offences will be notified to HR.`, "err");
+            } else {
+              toast(`Clocked in LATE (${lateMinutes}m late)`, "err");
+            }
+          }
           else if (inAdjusted) toast(`Early clock-in adjusted to ${fmtTime(effectiveIn.toISOString())}!`, "ok");
           else toast(slot ? "Clocked in ON TIME!" : "You're clocked in!", "ok");
+          if (justClockedInLate) {
+            $("shiftNote").value = ""; $("noteWrap").classList.add("hidden"); $("toggleNoteBtn").textContent = "+ Add a note (optional)";
+            hideOutOfRange();
+            await reloadAll(true);
+            return;
+          }
         } else {
           const origin = stores.find((s) => s.id === open.store_id);
           const oc = getStoreCoords(origin);
@@ -2872,6 +2928,26 @@
       return { co, grossMs, breakHours: brk.breakHours, breakMs: brk.breakMs, netMs, shiftKind: brk.shiftKind, breakLabel: brk.breakLabel };
     }
 
+    function syncClockHeroLateAlert({ heroEl, topEl, boxEl, titleEl, msgEl, open, records, role, now = new Date() }) {
+      const isStaff = role !== "admin";
+      const late = computeLateOffences(records, now);
+      const severe = isStaff && late.thisMonth >= 2;
+      const flash = Boolean(open) && severe;
+      if (heroEl) heroEl.classList.toggle("is-flash-red", flash);
+      if (topEl) topEl.classList.toggle("is-flash-red", flash);
+      if (boxEl && titleEl && msgEl) {
+        if (flash) {
+          const ord = ordinalLabel(late.thisMonth);
+          titleEl.textContent = `${ord.toUpperCase()} LATE OFFENCE — PLEASE COME ON TIME`;
+          msgEl.textContent = `This is the ${ord} offence. Please come on time — repeated offence will be notified to HR and further actions will be taken.`;
+          boxEl.classList.remove("hidden");
+        } else {
+          boxEl.classList.add("hidden");
+        }
+      }
+      return late;
+    }
+
     function syncClockBtn(open) {
       const btn = $("clockBtn"), chip = $("statusChip"), label = $("statusLabel");
       btn.disabled = false;
@@ -2884,6 +2960,16 @@
         btn.className = "btn-clock in"; btn.textContent = "Clock In";
         chip.className = "status-chip"; label.textContent = "Off Shift"; $("elapsedPill").classList.add("hidden");
       }
+      syncClockHeroLateAlert({
+        heroEl: $("clockHero"),
+        topEl: $("clockTop"),
+        boxEl: $("clockLateWarnBox"),
+        titleEl: $("clockLateWarnTitle"),
+        msgEl: $("clockLateWarnMsg"),
+        open,
+        records: myRecords,
+        role: currentUser?.role
+      });
       const slot = getMyTodaySlot(), box = $("todaySchedBox"), blockedBox = $("todayBlockedBox");
       if (slot) {
         const sn = slot.cover_store_name || slot.store_name;
@@ -2948,29 +3034,49 @@
         $("myTodaySales").textContent = "—";
       }
 
-      const late = computeLateOffences(myRecords, now);
+      const late = syncClockHeroLateAlert({
+        heroEl: $("clockHero"),
+        topEl: $("clockTop"),
+        boxEl: $("clockLateWarnBox"),
+        titleEl: $("clockLateWarnTitle"),
+        msgEl: $("clockLateWarnMsg"),
+        open: myOpenShift(),
+        records: myRecords,
+        role: currentUser?.role,
+        now
+      });
       const monthLabel = now.toLocaleDateString(undefined, { month: "short", year: "numeric" });
       const lateCard = $("myLateStatCard"), lateNum = $("myLateCount"), lateSub = $("myLateSub");
       const lateBanner = $("myLateBanner");
+      const isSevere = !isAdmin() && late.thisMonth >= 2;
       if (lateNum && lateSub && lateCard) {
         lateNum.textContent = String(late.thisMonth);
         if (late.thisMonth > 0) {
           lateNum.style.color = "var(--red)";
           lateCard.classList.add("is-alert");
+          lateCard.classList.toggle("is-severe", isSevere);
           lateSub.textContent = `${monthLabel} · ${late.monthMins} min`;
         } else {
           lateNum.style.color = "var(--green)";
-          lateCard.classList.remove("is-alert");
+          lateCard.classList.remove("is-alert", "is-severe");
           lateSub.textContent = `${monthLabel} · On time`;
         }
       }
       if (lateBanner) {
         if (!isAdmin() && late.thisMonth > 0) {
-          $("myLateBannerTitle").textContent = `${late.thisMonth} Late Offence${late.thisMonth === 1 ? "" : "s"} (${monthLabel})`;
-          $("myLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+          lateBanner.classList.toggle("is-severe", isSevere);
+          if (isSevere) {
+            const ord = ordinalLabel(late.thisMonth);
+            $("myLateBannerTitle").textContent = `${ord.toUpperCase()} LATE OFFENCE — PLEASE COME ON TIME`;
+            $("myLateBannerSub").textContent = `This is the ${ord} offence (${monthLabel} · ${late.monthMins} min late). Repeated offence will be notified to HR and further actions will be taken.`;
+          } else {
+            $("myLateBannerTitle").textContent = `1 Late Offence (${monthLabel})`;
+            $("myLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+          }
           $("myLateBannerBadge").textContent = String(late.thisMonth);
           lateBanner.classList.remove("hidden");
         } else {
+          lateBanner.classList.remove("is-severe");
           lateBanner.classList.add("hidden");
         }
       }
@@ -5113,25 +5219,45 @@
         $("pvTodaySales").textContent = "—";
       }
 
-      const late = computeLateOffences(staffRecords, now);
+      const late = syncClockHeroLateAlert({
+        heroEl: $("pvClockHero"),
+        topEl: $("pvClockTop"),
+        boxEl: $("pvClockLateWarnBox"),
+        titleEl: $("pvClockLateWarnTitle"),
+        msgEl: $("pvClockLateWarnMsg"),
+        open,
+        records: staffRecords,
+        role: u.role,
+        now
+      });
       const monthLabel = now.toLocaleDateString(undefined, { month: "short", year: "numeric" });
       const lateCard = $("pvLateStatCard"), lateNum = $("pvLateCount"), lateSub = $("pvLateSub"), lateBanner = $("pvLateBanner");
+      const isSevere = u.role !== "admin" && late.thisMonth >= 2;
       lateNum.textContent = String(late.thisMonth);
       if (late.thisMonth > 0) {
         lateNum.style.color = "var(--red)";
         lateCard.classList.add("is-alert");
+        lateCard.classList.toggle("is-severe", isSevere);
         lateSub.textContent = `${monthLabel} · ${late.monthMins} min`;
       } else {
         lateNum.style.color = "var(--green)";
-        lateCard.classList.remove("is-alert");
+        lateCard.classList.remove("is-alert", "is-severe");
         lateSub.textContent = `${monthLabel} · On time`;
       }
       if (u.role !== "admin" && late.thisMonth > 0) {
-        $("pvLateBannerTitle").textContent = `${late.thisMonth} Late Offence${late.thisMonth === 1 ? "" : "s"} (${monthLabel})`;
-        $("pvLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+        lateBanner.classList.toggle("is-severe", isSevere);
+        if (isSevere) {
+          const ord = ordinalLabel(late.thisMonth);
+          $("pvLateBannerTitle").textContent = `${ord.toUpperCase()} LATE OFFENCE — PLEASE COME ON TIME`;
+          $("pvLateBannerSub").textContent = `This is the ${ord} offence (${monthLabel} · ${late.monthMins} min late). Repeated offence will be notified to HR and further actions will be taken.`;
+        } else {
+          $("pvLateBannerTitle").textContent = `1 Late Offence (${monthLabel})`;
+          $("pvLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+        }
         $("pvLateBannerBadge").textContent = String(late.thisMonth);
         lateBanner.classList.remove("hidden");
       } else {
+        lateBanner.classList.remove("is-severe");
         lateBanner.classList.add("hidden");
       }
 
