@@ -1336,6 +1336,10 @@
     let myUnclockedOpen = false, pvUnclockedOpen = false;
     let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false;
     let clockActionBusy = false, clockConfirmResolver = null;
+    const AUTO_CLOCKOUT_PENALTY_MINS = 30;
+    const AUTO_CLOCKOUT_NOTE_TAG = "Auto clocked out at 12:00 AM (-30m penalty)";
+    let autoCloseInFlight = false;
+    const autoClosedAttemptIds = new Set();
     function sanitizeMaxWeeklyHoursClient(val, fallback = 44) {
       const n = Number(val);
       if (!Number.isFinite(n) || n < 1 || n > 168) return fallback;
@@ -2269,6 +2273,7 @@
       myUnclockedOpen = false; pvUnclockedOpen = false;
       ttOnlyMineClock = false; ttOnlyMineAdmin = false; ttOnlyMinePv = false;
       clockActionBusy = false; resolveClockConfirm(false);
+      autoCloseInFlight = false; autoClosedAttemptIds.clear();
       const _td = toDateStrLocal(new Date());
       myDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       pvDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
@@ -2608,6 +2613,96 @@
       applyWeekGrid(shouldShowDraft ? (prop.rows || []) : currentWeekLiveRows);
     }
 
+    function getShiftMidnightCutoff(clockInIso) {
+      const ci = new Date(clockInIso);
+      if (Number.isNaN(ci.getTime())) return null;
+      return new Date(ci.getFullYear(), ci.getMonth(), ci.getDate() + 1, 0, 0, 0, 0);
+    }
+    function hasAutoClockOutPenaltyTag(r) {
+      return /auto\s*clock(?:ed)?\s*out.*-?\s*30\s*m/i.test(String(r?.note || ""));
+    }
+    function isExpiredUnclosedShift(r, now = new Date()) {
+      if (!r || r.clock_out || !r.clock_in) return false;
+      const cutoff = getShiftMidnightCutoff(r.clock_in);
+      if (!cutoff || now < cutoff) return false;
+      const se = typeof getScheduledEndForRecord === "function" ? getScheduledEndForRecord(r) : null;
+      if (se && se > cutoff) return false;
+      return true;
+    }
+    function isRecordOpenShift(r, now = new Date()) {
+      return Boolean(r && !r.clock_out && !isExpiredUnclosedShift(r, now));
+    }
+    function isAutoClockOutRecord(r, now = new Date()) {
+      if (!r || !r.clock_in) return false;
+      return hasAutoClockOutPenaltyTag(r) || isExpiredUnclosedShift(r, now);
+    }
+    function buildAutoClockOutPayload(r) {
+      if (!r || !r.clock_in) return null;
+      const ci = new Date(r.clock_in);
+      const cutoff = getShiftMidnightCutoff(r.clock_in);
+      if (Number.isNaN(ci.getTime()) || !cutoff) return null;
+      const se = typeof getScheduledEndForRecord === "function" ? getScheduledEndForRecord(r) : null;
+      let effectiveOut = cutoff;
+      if (se && se > ci && se <= cutoff) {
+        effectiveOut = se;
+      }
+      const existingNote = String(r.note || "").trim();
+      const finalNote = hasAutoClockOutPenaltyTag(r)
+        ? existingNote
+        : (existingNote ? `${existingNote} • ${AUTO_CLOCKOUT_NOTE_TAG}` : AUTO_CLOCKOUT_NOTE_TAG);
+      return {
+        clock_out: effectiveOut.toISOString(),
+        raw_clock_out: cutoff.toISOString(),
+        clock_out_adjusted: true,
+        clock_out_lat: r.clock_in_lat ?? null,
+        clock_out_lng: r.clock_in_lng ?? null,
+        clock_out_accuracy: null,
+        clock_out_address: null,
+        clock_out_store_name: r.store_name || null,
+        clock_out_distance_m: null,
+        note: finalNote
+      };
+    }
+    async function autoCloseExpiredOpenShifts(now = new Date(), showOwnToast = false) {
+      if (!sessionToken || !currentUser || autoCloseInFlight) return false;
+      const pool = [];
+      const seen = new Set();
+      for (const r of [...myRecords, ...allRecords]) {
+        if (!r || !r.id || r.clock_out) continue;
+        const idKey = String(r.id);
+        if (seen.has(idKey) || autoClosedAttemptIds.has(idKey)) continue;
+        if (!isExpiredUnclosedShift(r, now)) continue;
+        if (!isAdmin() && r.user_id && r.user_id !== currentUser.id) continue;
+        seen.add(idKey);
+        pool.push(r);
+      }
+      if (!pool.length) return false;
+      autoCloseInFlight = true;
+      let anyClosed = false, closedOwn = false;
+      try {
+        for (const r of pool) {
+          const idKey = String(r.id);
+          autoClosedAttemptIds.add(idKey);
+          const payload = buildAutoClockOutPayload(r);
+          if (!payload) continue;
+          try {
+            await rpc("db_clock_out", { p_token: sessionToken, p_record_id: r.id, p: payload });
+            for (const target of [...myRecords, ...allRecords]) {
+              if (String(target?.id) === idKey) Object.assign(target, payload);
+            }
+            anyClosed = true;
+            if (!r.user_id || r.user_id === currentUser.id) closedOwn = true;
+          } catch {}
+        }
+        if (showOwnToast && closedOwn) {
+          toast("Forgot to clock out: previous shift auto-closed at 12:00 AM (-30m penalty).", "err");
+        }
+      } finally {
+        autoCloseInFlight = false;
+      }
+      return anyClosed;
+    }
+
     function dedupeAttendanceRecords(rows) {
       if (!Array.isArray(rows) || !rows.length) return [];
       const seenIds = new Set();
@@ -2622,7 +2717,7 @@
           seenIds.add(idKey);
         }
         const userKey = String(r.user_id || r.employee_email || r.employee_name || "").trim().toLowerCase();
-        if (!r.clock_out && userKey) {
+        if (isRecordOpenShift(r) && userKey) {
           const prevIdx = openByUser.get(userKey);
           if (prevIdx !== undefined) {
             const prev = deduped[prevIdx];
@@ -2728,6 +2823,7 @@
         currentUser = res.user; stores = res.stores || []; myRecords = dedupeAttendanceRecords(res.my_records || []);
         mySchedules = res.my_schedules || []; dashWeekRows = res.dash_week_rows || [];
         allRecords = dedupeAttendanceRecords(res.all_records || []); team = res.team || [];
+        await autoCloseExpiredOpenShifts(new Date(), !silent);
 
         const [srvSettings] = await Promise.all([
           fetchServerSettings(),
@@ -2975,7 +3071,7 @@
       if (!h) $("shiftNote").focus();
     });
 
-    function myOpenShift() { return myRecords.find((r) => !r.clock_out) || null; }
+    function myOpenShift() { return myRecords.find((r) => isRecordOpenShift(r)) || null; }
 
     function resolveClockConfirm(val) {
       const fn = clockConfirmResolver;
@@ -3188,8 +3284,16 @@
       return null;
     }
 
-    function getCountedClockOut(r) {
-      if (!r.clock_out) return { outIso: null, adjusted: false, rawOutIso: r.raw_clock_out || null };
+    function getCountedClockOut(r, now = new Date()) {
+      if (!r || !r.clock_out) {
+        if (r && isExpiredUnclosedShift(r, now)) {
+          const payload = buildAutoClockOutPayload(r);
+          if (payload) {
+            return { outIso: payload.clock_out, adjusted: true, rawOutIso: payload.raw_clock_out, autoClockedOut: true };
+          }
+        }
+        return { outIso: null, adjusted: false, rawOutIso: r?.raw_clock_out || null, autoClockedOut: false };
+      }
       let outDt = new Date(r.clock_out);
       let adjusted = !!r.clock_out_adjusted;
       const se = getScheduledEndForRecord(r);
@@ -3201,12 +3305,13 @@
       return {
         outIso: outDt.toISOString(),
         adjusted,
-        rawOutIso: adjusted ? (r.raw_clock_out || r.clock_out) : null
+        rawOutIso: adjusted ? (r.raw_clock_out || r.clock_out) : null,
+        autoClockedOut: hasAutoClockOutPenaltyTag(r)
       };
     }
 
-    function getBreakInfoForRecord(r, grossMs = 0) {
-      if (!r || !r.clock_out || grossMs <= 0) {
+    function getBreakInfoForRecord(r, grossMs = 0, now = new Date()) {
+      if (!r || (!r.clock_out && !isAutoClockOutRecord(r, now)) || grossMs <= 0) {
         return { breakHours: 0, breakMs: 0, shiftKind: null, breakLabel: "" };
       }
       const ci = new Date(r.clock_in);
@@ -3252,13 +3357,27 @@
     }
 
     function getRecordDurationInfo(r, now = new Date()) {
-      const co = getCountedClockOut(r);
+      const co = getCountedClockOut(r, now);
       const ciMs = new Date(r.clock_in).getTime();
       const endMs = co.outIso ? new Date(co.outIso).getTime() : now.getTime();
       const grossMs = Math.max(0, endMs - ciMs);
-      const brk = getBreakInfoForRecord(r, grossMs);
-      const netMs = Math.max(0, grossMs - brk.breakMs);
-      return { co, grossMs, breakHours: brk.breakHours, breakMs: brk.breakMs, netMs, shiftKind: brk.shiftKind, breakLabel: brk.breakLabel };
+      const brk = getBreakInfoForRecord(r, grossMs, now);
+      const afterBreakMs = Math.max(0, grossMs - brk.breakMs);
+      const autoClockedOut = Boolean(co.autoClockedOut || isAutoClockOutRecord(r, now));
+      const penaltyMs = autoClockedOut ? Math.min(afterBreakMs, AUTO_CLOCKOUT_PENALTY_MINS * 60000) : 0;
+      const netMs = Math.max(0, afterBreakMs - penaltyMs);
+      return {
+        co,
+        grossMs,
+        breakHours: brk.breakHours,
+        breakMs: brk.breakMs,
+        penaltyMinutes: penaltyMs > 0 ? AUTO_CLOCKOUT_PENALTY_MINS : 0,
+        penaltyMs,
+        autoClockedOut,
+        netMs,
+        shiftKind: brk.shiftKind,
+        breakLabel: brk.breakLabel
+      };
     }
 
     function syncClockHeroLateAlert({ heroEl, topEl, boxEl, titleEl, msgEl, open, records, role, now = new Date() }) {
@@ -3318,6 +3437,20 @@
       const now = new Date();
       $("liveClock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       $("liveDate").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      if (!autoCloseInFlight) {
+        const hasPendingExpired = [...myRecords, ...allRecords].some((r) =>
+          r?.id && !autoClosedAttemptIds.has(String(r.id)) && isExpiredUnclosedShift(r, now)
+          && (isAdmin() || !r.user_id || r.user_id === currentUser?.id)
+        );
+        if (hasPendingExpired) {
+          autoCloseExpiredOpenShifts(now, true).then((changed) => {
+            if (changed) {
+              renderMyView();
+              if (isAdmin()) renderOverview();
+            }
+          });
+        }
+      }
       const open = myOpenShift();
       if (open) {
         const diff = now - new Date(open.clock_in);
@@ -3446,14 +3579,19 @@
       const pBadge = r.scheduled_start ? (r.is_late ? `<span class="pill late-lg">LATE · ${r.late_minutes} min</span>` : `<span class="pill ontime">On Time</span>`) : "";
       const adj = showPerson ? [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", co.adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("") : "";
       const breakPill = durInfo.breakMs > 0 ? `<span class="pill break">${esc(durInfo.breakLabel)}</span>` : "";
-      const breakSub = durInfo.breakMs > 0 ? ` · Gross: ${fmtDur(durInfo.grossMs)} (−${durInfo.breakHours}h break)` : "";
+      const penaltyPill = durInfo.penaltyMs > 0 ? `<span class="pill late">-${durInfo.penaltyMinutes}m Auto Out</span>` : "";
+      const dedParts = [
+        durInfo.breakMs > 0 ? `−${durInfo.breakHours}h break` : "",
+        durInfo.penaltyMs > 0 ? `−${durInfo.penaltyMinutes}m auto clock-out` : ""
+      ].filter(Boolean);
+      const breakSub = dedParts.length ? ` · Gross: ${fmtDur(durInfo.grossMs)} (${dedParts.join(", ")})` : "";
       const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", co.adjusted && co.rawOutIso ? `Actual out: ${fmtTime(co.rawOutIso)}` : ""].filter(Boolean).join(" · ");
       const se = getScheduledEndForRecord(r);
       const sched = r.scheduled_start && (r.scheduled_end || se) ? ` · Shift: ${fmtTime(r.scheduled_start)}–${fmtTime(se ? se.toISOString() : r.scheduled_end)}` : "";
       const wrong = r.scheduled_store_name && r.store_name && r.scheduled_store_name !== r.store_name ? ` · Scheduled: ${esc(r.scheduled_store_name)}` : "";
       const daySales = getShiftDaySales(r);
       const salesPill = daySales.linked ? `<span class="pill sales">Day Sales: ${esc(fmtRM(daySales.amount))}${daySales.count ? ` (${daySales.count})` : ""}</span>` : "";
-      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${breakPill}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${esc(breakSub)}${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
+      return `<div class="${rowCls}"><div class="shift-left"><div class="shift-title"><span>${esc(showPerson ? r.employee_name : fmtDate(r.clock_in))}</span>${r.store_name ? `<span class="pill store">${esc(r.store_name)}</span>` : ""}${pBadge}${adj}${breakPill}${penaltyPill}${salesPill}</div><div class="shift-sub">${showPerson ? `${esc(fmtDate(r.clock_in))} · ` : ""}<strong>${esc(timeLine)}</strong>${esc(breakSub)}${raws ? ` · ${esc(raws)}` : ""}${esc(sched)}${wrong}${r.note ? ` · ${esc(r.note)}` : ""}${mapLink ? ` · ${mapLink}` : ""}</div></div><div class="shift-right"><span class="dur-badge">${esc(dur)}</span><span class="pill ${co.outIso ? "done" : "active"}">${co.outIso ? "Done" : "Working"}</span></div></div>`;
     }
 
     function unclockedSalesCardHTML(u, showPerson = false) {
@@ -4020,7 +4158,7 @@
       }
       const activeByPerson = new Map();
       for (const r of allRecords) {
-        if (r.clock_out) continue;
+        if (!isRecordOpenShift(r, now)) continue;
         const key = String(r.user_id || r.employee_email || r.employee_name || r.id || "").trim().toLowerCase();
         const prev = activeByPerson.get(key);
         if (!prev || new Date(r.clock_in).getTime() < new Date(prev.clock_in).getTime()) {
@@ -5737,7 +5875,7 @@
       $("pvLiveClock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       $("pvLiveDate").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
       const staffRecords = getStaffPreviewRecords(previewStaffId);
-      const open = staffRecords.find((r) => !r.clock_out) || null;
+      const open = staffRecords.find((r) => isRecordOpenShift(r, now)) || null;
       if (open) {
         const diff = now - new Date(open.clock_in);
         if (diff < 0) { $("pvElapsedLabel").textContent = "Shift starts at"; $("pvElapsedTime").textContent = fmtTime(open.clock_in); }
@@ -5756,7 +5894,7 @@
       if (!u) return;
       const now = new Date();
       const staffRecords = getStaffPreviewRecords(u.id);
-      const open = staffRecords.find((r) => !r.clock_out) || null;
+      const open = staffRecords.find((r) => isRecordOpenShift(r, now)) || null;
       const emp = resolveEmployeeForUser(u.id, u.full_name, u.email);
       const roleLabel = u.role === "admin" ? "Admin" : (u.can_manage_timetable ? "Staff · Timetable" : "Staff");
 
@@ -6207,7 +6345,7 @@
     function q(v) { return `"${String(v ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`; }
     function downloadCSV(rows, file) {
       if (!rows.length) { toast("No shifts to download", "err"); return; }
-      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Gross Hours", "Break Deducted (h)", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
+      const head = ["Name", "Email", "Date", "Store", "Scheduled Start", "Scheduled End", "Clock In (Counted)", "Clock In (Actual)", "In Adjusted?", "Status", "Late Minutes", "Clock Out (Counted)", "Clock Out (Actual)", "Out Adjusted?", "Gross Hours", "Break Deducted (h)", "Auto Out Penalty (h)", "Hours Counted", "Day Sales (RM)", "Note", "Map Link"];
       const sorted = [...rows].sort((a, b) => {
         const nameA = String(a.employee_name || a.employee_email || "").trim().toLowerCase();
         const nameB = String(b.employee_name || b.employee_email || "").trim().toLowerCase();
@@ -6232,12 +6370,13 @@
         const co = durInfo.co;
         const grossHrs = co.outIso ? (durInfo.grossMs / 3600000).toFixed(2) : "Working";
         const brkHrs = co.outIso ? (durInfo.breakMs / 3600000).toFixed(2) : "0.00";
+        const penHrs = co.outIso ? (durInfo.penaltyMs / 3600000).toFixed(2) : "0.00";
         const hrs = co.outIso ? (durInfo.netMs / 3600000).toFixed(2) : "Working";
         const status = r.scheduled_start ? (r.is_late ? "Late" : "On Time") : "Unscheduled";
         const link = r.clock_in_lat != null ? `https://www.google.com/maps?q=${r.clock_in_lat},${r.clock_in_lng}` : "";
         const ds = getShiftDaySales(r);
         const se = getScheduledEndForRecord(r);
-        body.push([r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", (se || r.scheduled_end) ? fmtTime(se ? se.toISOString() : r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, co.outIso ? fmtTime(co.outIso) : "", co.rawOutIso ? fmtTime(co.rawOutIso) : (co.outIso ? fmtTime(co.outIso) : ""), co.adjusted ? "Yes" : "No", grossHrs, brkHrs, hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(","));
+        body.push([r.employee_name, r.employee_email, new Date(r.clock_in).toLocaleDateString(), r.store_name || "", r.scheduled_start ? fmtTime(r.scheduled_start) : "", (se || r.scheduled_end) ? fmtTime(se ? se.toISOString() : r.scheduled_end) : "", fmtTime(r.clock_in), r.raw_clock_in ? fmtTime(r.raw_clock_in) : fmtTime(r.clock_in), r.clock_in_adjusted ? "Yes" : "No", status, r.late_minutes || 0, co.outIso ? fmtTime(co.outIso) : "", co.rawOutIso ? fmtTime(co.rawOutIso) : (co.outIso ? fmtTime(co.outIso) : ""), co.adjusted ? "Yes" : "No", grossHrs, brkHrs, penHrs, hrs, ds.linked ? ds.amount.toFixed(2) : "", r.note || "", link].map(q).join(","));
       }
       const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
