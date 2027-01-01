@@ -1278,8 +1278,8 @@
     <div class="modal-box" style="max-width:680px;">
       <div class="section-head" style="margin-bottom:8px;">
         <div>
-          <h3 id="sqlModalTitle">⚡ Supabase SQL Update — Timetable Requests</h3>
-          <p style="font-size:.82rem;color:var(--muted);margin-top:2px;">Run this script once in your <strong>Supabase Dashboard → SQL Editor</strong> to enable persistent staff timetable requests directly in your PostgreSQL database.</p>
+          <h3 id="sqlModalTitle">⚡ Supabase SQL Update — Timetable Proposals</h3>
+          <p style="font-size:.82rem;color:var(--muted);margin-top:2px;">Run this script once in your <strong>Supabase Dashboard → SQL Editor</strong> to allow regular staff to view proposal status and submit only their own row directly in <code>timetable_proposals</code>.</p>
         </div>
         <button type="button" id="sqlModalCloseCross" class="review-close-btn" aria-label="Close SQL modal">&times;</button>
       </div>
@@ -1389,124 +1389,207 @@
     }
 
     const SUPABASE_TIMETABLE_REQUESTS_SQL = `-- =========================================================================
--- UL PERFUMERIE: TIMETABLE REQUESTS SCHEMA & RPCs FOR SUPABASE
--- Run this in Supabase Dashboard -> SQL Editor -> New Query -> Run
+-- UL PERFUMERIE: ENABLE STAFF SUBMISSIONS ON TIMETABLE PROPOSALS
+-- Run this once in Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- =========================================================================
 
-CREATE TABLE IF NOT EXISTS public.timetable_requests (
-  id TEXT PRIMARY KEY,
-  week_start DATE NOT NULL,
-  user_id UUID NOT NULL,
-  user_name TEXT NOT NULL,
-  user_email TEXT,
-  status TEXT NOT NULL DEFAULT 'pending_manager',
-  rows JSONB NOT NULL DEFAULT '[]'::jsonb,
-  note TEXT DEFAULT '',
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  reviewed_by_id UUID,
-  reviewed_by_name TEXT,
-  reviewed_at TIMESTAMPTZ,
-  review_note TEXT DEFAULT ''
-);
+DROP FUNCTION IF EXISTS public.db_list_timetable_proposals(TEXT);
 
-ALTER TABLE public.timetable_requests ENABLE ROW LEVEL SECURITY;
-
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'timetable_requests' AND policyname = 'Allow read timetable_requests') THEN
-    CREATE POLICY "Allow read timetable_requests" ON public.timetable_requests FOR SELECT USING (true);
-  END IF;
-END $$;
-
-CREATE OR REPLACE FUNCTION public.db_submit_timetable_request(p_token TEXT, p_week_start TEXT, p_rows JSONB, p_note TEXT DEFAULT '')
-RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+CREATE OR REPLACE FUNCTION public.db_list_timetable_proposals(p_token TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 DECLARE
-  v_user_id UUID; v_user_name TEXT; v_user_email TEXT; v_req_id TEXT; v_result JSONB;
+  v_user_id UUID;
+  v_proposals JSONB;
 BEGIN
-  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Staff'), u.email
-  INTO v_user_id, v_user_name, v_user_email
-  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
-  WHERE s.token = p_token LIMIT 1;
-  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
-  v_req_id := p_week_start || '__' || v_user_id::text;
-  INSERT INTO public.timetable_requests (
-    id, week_start, user_id, user_name, user_email, status, rows, note, submitted_at,
+  SELECT s.user_id
+  INTO v_user_id
+  FROM public.app_sessions s
+  JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token
+    AND (s.expires_at IS NULL OR s.expires_at > now())
+  LIMIT 1;
+
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Please sign in again.';
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_object_agg(
+      p.week_start,
+      jsonb_build_object(
+        'weekStart', p.week_start,
+        'status', p.status,
+        'isAmendment', COALESCE(p.is_amendment, false),
+        'rows', COALESCE(p.rows, '[]'::jsonb),
+        'submittedById', COALESCE(p.submitted_by_id, ''),
+        'submittedByName', COALESCE(p.submitted_by_name, 'Staff'),
+        'submittedByEmail', COALESCE(p.submitted_by_email, ''),
+        'submittedAt', p.submitted_at,
+        'reviewedById', COALESCE(p.reviewed_by_id, ''),
+        'reviewedByName', COALESCE(p.reviewed_by_name, ''),
+        'reviewedAt', p.reviewed_at,
+        'reviewNote', COALESCE(p.review_note, '')
+      )
+    ),
+    '{}'::jsonb
+  )
+  INTO v_proposals
+  FROM public.timetable_proposals p;
+
+  RETURN jsonb_build_object('proposals', v_proposals);
+END;
+$$;
+
+DROP FUNCTION IF EXISTS public.db_submit_timetable_proposal(TEXT, TEXT, BOOLEAN, JSONB);
+
+CREATE OR REPLACE FUNCTION public.db_submit_timetable_proposal(
+  p_token TEXT,
+  p_week_start TEXT,
+  p_is_amendment BOOLEAN DEFAULT false,
+  p_rows JSONB DEFAULT '[]'::jsonb
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_user_name TEXT;
+  v_user_email TEXT;
+  v_role TEXT;
+  v_can_tt BOOLEAN;
+  v_is_manager BOOLEAN;
+  v_prev_status TEXT;
+  v_prev_rows JSONB;
+  v_my_rows JSONB;
+  v_other_rows JSONB;
+  v_final_rows JSONB;
+  v_is_amendment BOOLEAN;
+  v_result JSONB;
+BEGIN
+  SELECT
+    s.user_id,
+    COALESCE(u.full_name, u.email, 'Staff'),
+    COALESCE(u.email, ''),
+    u.role,
+    COALESCE(u.can_manage_timetable, false)
+  INTO v_user_id, v_user_name, v_user_email, v_role, v_can_tt
+  FROM public.app_sessions s
+  JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token
+    AND (s.expires_at IS NULL OR s.expires_at > now())
+  LIMIT 1;
+
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Please sign in again.';
+  END IF;
+
+  IF p_week_start IS NULL OR btrim(p_week_start) = '' THEN
+    RAISE EXCEPTION 'Valid week start date is required.';
+  END IF;
+
+  v_is_manager := (v_role = 'admin' OR v_can_tt = true);
+
+  SELECT p.status, p.rows
+  INTO v_prev_status, v_prev_rows
+  FROM public.timetable_proposals p
+  WHERE p.week_start = p_week_start
+  LIMIT 1;
+
+  IF v_is_manager THEN
+    v_final_rows := COALESCE(p_rows, '[]'::jsonb);
+  ELSE
+    SELECT COALESCE(jsonb_agg(elem), '[]'::jsonb)
+    INTO v_my_rows
+    FROM jsonb_array_elements(COALESCE(p_rows, '[]'::jsonb)) AS elem
+    WHERE elem->>'user_id' = v_user_id::text;
+
+    IF v_prev_status IN ('pending', 'rejected') AND v_prev_rows IS NOT NULL THEN
+      SELECT COALESCE(jsonb_agg(elem), '[]'::jsonb)
+      INTO v_other_rows
+      FROM jsonb_array_elements(v_prev_rows) AS elem
+      WHERE COALESCE(elem->>'user_id', '') <> v_user_id::text;
+    ELSE
+      SELECT COALESCE(
+        jsonb_agg(
+          jsonb_build_object(
+            'user_id', sc.user_id::text,
+            'store_id', sc.store_id::text,
+            'store_name', COALESCE(sc.store_name, ''),
+            'cover_store_id', COALESCE(sc.cover_store_id::text, ''),
+            'cover_store_name', COALESCE(sc.cover_store_name, ''),
+            'shift_date', sc.shift_date::text,
+            'day_of_week', sc.day_of_week,
+            'shift_type', COALESCE(sc.shift_type, 'custom'),
+            'start_time', to_char(sc.start_time, 'HH24:MI'),
+            'end_time', to_char(sc.end_time, 'HH24:MI'),
+            'grace_minutes', COALESCE(sc.grace_minutes, 0)
+          )
+        ),
+        '[]'::jsonb
+      )
+      INTO v_other_rows
+      FROM public.schedules sc
+      WHERE sc.week_start = p_week_start::date
+        AND sc.user_id <> v_user_id;
+    END IF;
+
+    v_final_rows := v_other_rows || v_my_rows;
+  END IF;
+
+  v_is_amendment := COALESCE(p_is_amendment, false) OR COALESCE(v_prev_status, '') = 'approved';
+
+  INSERT INTO public.timetable_proposals (
+    week_start, status, is_amendment, rows,
+    submitted_by_id, submitted_by_name, submitted_by_email, submitted_at,
     reviewed_by_id, reviewed_by_name, reviewed_at, review_note
   ) VALUES (
-    v_req_id, p_week_start::date, v_user_id, v_user_name, v_user_email, 'pending_manager',
-    COALESCE((SELECT jsonb_agg(elem) FROM jsonb_array_elements(COALESCE(p_rows, '[]'::jsonb)) AS elem WHERE elem->>'user_id' = v_user_id::text), '[]'::jsonb),
-    COALESCE(p_note, ''), now(), NULL, NULL, NULL, ''
-  ) ON CONFLICT (id) DO UPDATE SET
-    rows = EXCLUDED.rows, note = EXCLUDED.note, status = 'pending_manager', submitted_at = now(),
-    reviewed_by_id = NULL, reviewed_by_name = NULL, reviewed_at = NULL, review_note = '';
-  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
-  INTO v_result FROM public.timetable_requests r WHERE r.id = v_req_id;
-  RETURN jsonb_build_object('ok', true, 'request', v_result);
-END; $$;
+    p_week_start, 'pending', v_is_amendment, v_final_rows,
+    v_user_id::text, v_user_name, v_user_email, now(),
+    NULL, NULL, NULL, ''
+  )
+  ON CONFLICT (week_start) DO UPDATE SET
+    status = 'pending',
+    is_amendment = EXCLUDED.is_amendment,
+    rows = EXCLUDED.rows,
+    submitted_by_id = EXCLUDED.submitted_by_id,
+    submitted_by_name = EXCLUDED.submitted_by_name,
+    submitted_by_email = EXCLUDED.submitted_by_email,
+    submitted_at = now(),
+    reviewed_by_id = NULL,
+    reviewed_by_name = NULL,
+    reviewed_at = NULL,
+    review_note = '';
 
-CREATE OR REPLACE FUNCTION public.db_list_timetable_requests(p_token TEXT)
-RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
-DECLARE
-  v_user_id UUID; v_role TEXT; v_can_tt BOOLEAN; v_reqs JSONB;
-BEGIN
-  SELECT s.user_id, u.role, COALESCE(u.can_manage_timetable, false)
-  INTO v_user_id, v_role, v_can_tt
-  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
-  WHERE s.token = p_token LIMIT 1;
-  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
-  IF v_role = 'admin' OR v_can_tt = true THEN
-    SELECT COALESCE(jsonb_object_agg(r.id, jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)), '{}'::jsonb)
-    INTO v_reqs FROM public.timetable_requests r;
-  ELSE
-    SELECT COALESCE(jsonb_object_agg(r.id, jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)), '{}'::jsonb)
-    INTO v_reqs FROM public.timetable_requests r WHERE r.user_id = v_user_id;
-  END IF;
-  RETURN jsonb_build_object('ok', true, 'requests', v_reqs);
-END; $$;
+  SELECT jsonb_build_object(
+    'weekStart', p.week_start,
+    'status', p.status,
+    'isAmendment', COALESCE(p.is_amendment, false),
+    'rows', COALESCE(p.rows, '[]'::jsonb),
+    'submittedById', COALESCE(p.submitted_by_id, ''),
+    'submittedByName', COALESCE(p.submitted_by_name, 'Staff'),
+    'submittedByEmail', COALESCE(p.submitted_by_email, ''),
+    'submittedAt', p.submitted_at,
+    'reviewedById', COALESCE(p.reviewed_by_id, ''),
+    'reviewedByName', COALESCE(p.reviewed_by_name, ''),
+    'reviewedAt', p.reviewed_at,
+    'reviewNote', COALESCE(p.review_note, '')
+  )
+  INTO v_result
+  FROM public.timetable_proposals p
+  WHERE p.week_start = p_week_start;
 
-CREATE OR REPLACE FUNCTION public.db_approve_timetable_request(p_token TEXT, p_req_id TEXT, p_review_note TEXT DEFAULT '')
-RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
-DECLARE
-  v_user_id UUID; v_user_name TEXT; v_role TEXT; v_can_tt BOOLEAN; v_result JSONB;
-BEGIN
-  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Manager'), u.role, COALESCE(u.can_manage_timetable, false)
-  INTO v_user_id, v_user_name, v_role, v_can_tt
-  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
-  WHERE s.token = p_token LIMIT 1;
-  IF v_user_id IS NULL OR (v_role <> 'admin' AND v_can_tt <> true) THEN
-    RAISE EXCEPTION 'Timetable manager access required.';
-  END IF;
-  UPDATE public.timetable_requests
-  SET status = 'manager_approved', reviewed_by_id = v_user_id, reviewed_by_name = v_user_name, reviewed_at = now(), review_note = COALESCE(p_review_note, '')
-  WHERE id = p_req_id;
-  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
-  INTO v_result FROM public.timetable_requests r WHERE r.id = p_req_id;
-  RETURN jsonb_build_object('ok', true, 'request', v_result);
-END; $$;
+  RETURN jsonb_build_object('ok', true, 'proposal', v_result);
+END;
+$$;
 
-CREATE OR REPLACE FUNCTION public.db_reject_timetable_request(p_token TEXT, p_req_id TEXT, p_review_note TEXT DEFAULT '')
-RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
-DECLARE
-  v_user_id UUID; v_user_name TEXT; v_role TEXT; v_can_tt BOOLEAN; v_result JSONB;
-BEGIN
-  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Manager'), u.role, COALESCE(u.can_manage_timetable, false)
-  INTO v_user_id, v_user_name, v_role, v_can_tt
-  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
-  WHERE s.token = p_token LIMIT 1;
-  IF v_user_id IS NULL OR (v_role <> 'admin' AND v_can_tt <> true) THEN
-    RAISE EXCEPTION 'Timetable manager access required.';
-  END IF;
-  UPDATE public.timetable_requests
-  SET status = 'rejected', reviewed_by_id = v_user_id, reviewed_by_name = v_user_name, reviewed_at = now(), review_note = COALESCE(p_review_note, '')
-  WHERE id = p_req_id;
-  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
-  INTO v_result FROM public.timetable_requests r WHERE r.id = p_req_id;
-  RETURN jsonb_build_object('ok', true, 'request', v_result);
-END; $$;
-
-GRANT EXECUTE ON FUNCTION public.db_submit_timetable_request(TEXT, TEXT, JSONB, TEXT) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.db_list_timetable_requests(TEXT) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.db_approve_timetable_request(TEXT, TEXT, TEXT) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.db_reject_timetable_request(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_list_timetable_proposals(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_submit_timetable_proposal(TEXT, TEXT, BOOLEAN, JSONB) TO anon, authenticated;
 NOTIFY pgrst, 'reload schema';`;
 
     function openSqlModal() {
@@ -5580,7 +5663,7 @@ NOTIFY pgrst, 'reload schema';`;
             applyWeekGrid(mergedRows);
             setDirty(true);
             renderTimetableGrid();
-            showBox("ttBanner", firstViolation);
+            if (isAdmin()) showBox("ttBanner", firstViolation);
             toast(isAdmin() ? "Weekly hours limit exceeded (OT not allowed)." : "Time exceed — Overtime is not allowed.", "err");
             return;
           }
@@ -5681,7 +5764,7 @@ NOTIFY pgrst, 'reload schema';`;
             applyWeekGrid(mergedRows);
             setDirty(true);
             renderTimetableGrid();
-            showBox("ttBanner", firstViolation);
+            if (isAdmin()) showBox("ttBanner", firstViolation);
             toast("Time exceed — Overtime is not allowed.", "err");
             return;
           }
@@ -5913,7 +5996,7 @@ NOTIFY pgrst, 'reload schema';`;
       const { statsMap: weekStatsMap, maxMins: weekMaxMins, firstViolation: weekLimitViolation } = analyzeWeeklyHoursLimits(limitCheckGrid);
       const bannerMsgs = [];
       if (firstConflict && !allowDoubleShift) bannerMsgs.push(`Overlap detected: ${firstConflict}`);
-      if (limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
+      if (isAdmin() && limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
       if (bannerMsgs.length) {
         showBox("ttBanner", bannerMsgs.join(" · "));
       } else {
@@ -6141,7 +6224,6 @@ NOTIFY pgrst, 'reload schema';`;
           const myOnlyGrid = Object.fromEntries(Object.entries(weekGrid || {}).filter(([k]) => k.split("|")[1] === currentUser.id));
           const { firstViolation } = analyzeWeeklyHoursLimits(myOnlyGrid);
           if (firstViolation) {
-            showBox("ttBanner", firstViolation);
             toast("Time exceed — Overtime is not allowed.", "err");
             return;
           }
@@ -6179,8 +6261,10 @@ NOTIFY pgrst, 'reload schema';`;
       if (limitWeeklyHours && !allowOvertime) {
         const { firstViolation } = analyzeWeeklyHoursLimits(weekGrid);
         if (firstViolation) {
-          showBox("ttBanner", firstViolation);
-          if (isAdmin()) showBox("adminBanner", firstViolation);
+          if (isAdmin()) {
+            showBox("ttBanner", firstViolation);
+            showBox("adminBanner", firstViolation);
+          }
           toast(isAdmin() ? "Cannot save: weekly hours limit exceeded (OT not allowed)." : "Time exceed — Overtime is not allowed.", "err");
           return;
         }
