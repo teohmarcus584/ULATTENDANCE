@@ -147,6 +147,13 @@
     .btn-pdf { background: #dc2626; color: #fff; border-color: #dc2626; }
     .btn-sm { padding: 6px 11px; font-size: .76rem; }
     .btn-full { width: 100%; padding: 13px 16px; font-size: .94rem; border-radius: 12px; }
+    .tt-switch { font-family: inherit; display: inline-flex; align-items: center; gap: 8px; padding: 4px 5px 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--sub); font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .18s ease, border-color .18s ease, color .18s ease; }
+    .tt-switch:hover { background: #efede7; }
+    .tt-switch-track { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #d6d3cb; flex-shrink: 0; transition: background .18s ease; }
+    .tt-switch-thumb { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22); transition: transform .18s ease; }
+    .tt-switch.on { background: var(--gold-soft); border-color: var(--gold-line); color: var(--gold-dark); }
+    .tt-switch.on .tt-switch-track { background: var(--gold); }
+    .tt-switch.on .tt-switch-thumb { transform: translateX(16px); }
     .msg { padding: 11px 14px; border-radius: 12px; font-size: .84rem; font-weight: 600; line-height: 1.45; margin-top: 12px; }
     .msg.err { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-line); }
     .msg.ok { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-line); }
@@ -594,6 +601,7 @@
             <div class="head-actions">
               <button type="button" class="btn btn-sm dash-week-btn active" data-which="this">This Week</button>
               <button type="button" class="btn btn-sm dash-week-btn" data-which="next">Next Week</button>
+              <button type="button" id="clockTtOnlyMineBtn" class="tt-switch" role="switch" aria-checked="false" aria-pressed="false"><span>My Shifts Only</span><span class="tt-switch-track" aria-hidden="true"><span class="tt-switch-thumb"></span></span></button>
               <button type="button" id="clockEditTtBtn" class="btn btn-gold btn-sm hidden">Edit</button>
             </div>
           </div>
@@ -679,6 +687,7 @@
               <div class="head-actions">
                 <button type="button" class="btn btn-sm dash-week-btn active" data-which="this">This Week</button>
                 <button type="button" class="btn btn-sm dash-week-btn" data-which="next">Next Week</button>
+                <button type="button" id="adminTtOnlyMineBtn" class="tt-switch" role="switch" aria-checked="false" aria-pressed="false"><span>My Shifts Only</span><span class="tt-switch-track" aria-hidden="true"><span class="tt-switch-thumb"></span></span></button>
                 <button type="button" id="adminEditTtBtn" class="btn btn-gold btn-sm">✏️ Edit Timetable</button>
               </div>
             </div>
@@ -1126,6 +1135,7 @@
             <div class="head-actions">
               <button type="button" class="btn btn-sm pv-week-btn active" data-which="this">This Week</button>
               <button type="button" class="btn btn-sm pv-week-btn" data-which="next">Next Week</button>
+              <button type="button" id="pvTtOnlyMineBtn" class="tt-switch" role="switch" aria-checked="false" aria-pressed="false"><span>My Shifts Only</span><span class="tt-switch-track" aria-hidden="true"><span class="tt-switch-thumb"></span></span></button>
             </div>
           </div>
           <div id="pvPendingNotice" class="hidden" style="margin-bottom:12px;"></div>
@@ -1246,6 +1256,7 @@
     let editingRosterStoreId = null, pendingCustomCell = null, reviewState = null, editingStaffProfileId = null;
     let previewStaffId = null, previewDashWhich = "this", previewWeekStart = null, previewWeekRows = [], previewThisWeekRows = [];
     let myUnclockedOpen = false, pvUnclockedOpen = false;
+    let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false;
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
     let allowDoubleShift = localStorage.getItem(DOUBLE_SHIFT_CACHE_KEY) === "true";
     let lastOutOfRange = null;
@@ -1908,6 +1919,7 @@
       editingStaffProfileId = null; $("editStaffProfileModal")?.classList.add("hidden");
       previewStaffId = null; previewWeekRows = []; previewThisWeekRows = []; $("staffDashPreviewModal")?.classList.add("hidden");
       myUnclockedOpen = false; pvUnclockedOpen = false;
+      ttOnlyMineClock = false; ttOnlyMineAdmin = false; ttOnlyMinePv = false;
       const _td = toDateStrLocal(new Date());
       myDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       pvDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
@@ -3032,6 +3044,7 @@
       const viewerId = opts?.viewerUser?.id || currentUser?.id;
       const viewerName = opts?.viewerUser?.full_name || currentUser?.full_name || "Staff";
       const baseRows = Array.isArray(opts?.rows) ? opts.rows : dashWeekRows;
+      const onlyMine = Boolean(opts?.onlyMine);
       const dates = getWeekDates(targetWeekStart), todayStr = toDateStr(new Date()), activeStores = stores.filter((s) => s.is_active), mgr = canManageTimetable();
       if (!activeStores.length) return `<div class="empty">No store locations set up yet.</div>`;
       const lookup = {};
@@ -3047,6 +3060,7 @@
         }
       }
       const hasTeam = team.length > 0;
+      const viewerHasAnyRow = rowsForView.some((r) => r.user_id === viewerId);
       const staffNameFor = (uid) => {
         if (uid === viewerId) return `${viewerName} (You)`;
         const u = team.find((x) => x.id === uid);
@@ -3057,17 +3071,22 @@
       };
       let html = "";
       for (const store of activeStores) {
-        const userIds = (store.staff_ids || []).filter((id) => !hasTeam || team.some((u) => u.id === id));
+        let userIds = (store.staff_ids || []).filter((id) => !hasTeam || team.some((u) => u.id === id));
         for (const r of rowsForView) {
           if (r.store_id === store.id && !userIds.includes(r.user_id) && (!hasTeam || team.some((u) => u.id === r.user_id) || approvedTimetableFallback.staffNames?.[r.user_id])) {
             userIds.push(r.user_id);
           }
         }
+        if (onlyMine) {
+          const hasRowAtStore = rowsForView.some((r) => r.store_id === store.id && r.user_id === viewerId);
+          if (!hasRowAtStore && (viewerHasAnyRow || !userIds.includes(viewerId))) continue;
+          userIds = [viewerId];
+        }
         if (!userIds.length) continue;
         const t = storeTimes(store);
-        html += `<div class="dash-tt-block"><div class="dash-tt-head"><span>${esc(store.name)}</span><span class="dash-tt-hours">Open ${esc(t.full)}</span></div><div class="table-scroll"><table class="dash-tt-table"><thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead><tbody>${userIds.map((uid) => { const me = uid === viewerId, nm = staffNameFor(uid); return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`; }).join("")}${showCov && mgr ? `<tr><td class="name-col" style="background:#f4f2ec;">Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), rowsForView, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}</tbody></table></div></div>`;
+        html += `<div class="dash-tt-block"><div class="dash-tt-head"><span>${esc(store.name)}</span><span class="dash-tt-hours">Open ${esc(t.full)}</span></div><div class="table-scroll"><table class="dash-tt-table"><thead><tr><th>Staff</th>${dates.map((d, i) => { const ds = toDateStr(d), td = ds === todayStr; return `<th class="${td ? "today-col" : ""}">${DAY_NAMES[i].slice(0, 3)}, ${shortDate(d)}${td ? `<span class="today-tag">TODAY</span>` : ""}</th>`; }).join("")}</tr></thead><tbody>${userIds.map((uid) => { const me = uid === viewerId, nm = staffNameFor(uid); return `<tr class="${me ? "me-row" : ""}"><td class="name-col">${esc(nm)}</td>${dates.map((d) => { const ds = toDateStr(d); return `<td class="${ds === todayStr ? "today-col" : ""}">${shiftBadgeHTML(lookup[`${store.id}|${uid}|${ds}`])}</td>`; }).join("")}</tr>`; }).join("")}${showCov && mgr && !onlyMine ? `<tr><td class="name-col" style="background:#f4f2ec;">Status</td>${dates.map((d) => { const ok = strictCovFromRows(store, toDateStr(d), rowsForView, userIds); return `<td class="${ok ? "cov-ok" : "cov-miss"}">${ok ? "✓ Covered" : "✗ Gap"}</td>`; }).join("")}</tr>` : ""}</tbody></table></div></div>`;
       }
-      return html || `<div class="empty">No timetable posted for this week yet.</div>`;
+      return html || `<div class="empty">${onlyMine ? "No shifts scheduled for you this week." : "No timetable posted for this week yet."}</div>`;
     }
     function fmtProposalTime(iso) {
       if (!iso) return "";
@@ -3125,10 +3144,21 @@
           cpn.innerHTML = "";
         }
       }
-      $("dashTimetableClock").innerHTML = buildReadOnlyTimetableHTML(false);
-      if (isAdmin()) $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true);
+      const cBtn = $("clockTtOnlyMineBtn"), aBtn = $("adminTtOnlyMineBtn");
+      if (cBtn) { cBtn.classList.toggle("on", ttOnlyMineClock); cBtn.setAttribute("aria-checked", ttOnlyMineClock ? "true" : "false"); cBtn.setAttribute("aria-pressed", ttOnlyMineClock ? "true" : "false"); }
+      if (aBtn) { aBtn.classList.toggle("on", ttOnlyMineAdmin); aBtn.setAttribute("aria-checked", ttOnlyMineAdmin ? "true" : "false"); aBtn.setAttribute("aria-pressed", ttOnlyMineAdmin ? "true" : "false"); }
+      $("dashTimetableClock").innerHTML = buildReadOnlyTimetableHTML(false, { onlyMine: ttOnlyMineClock });
+      if (isAdmin()) $("dashTimetableAdmin").innerHTML = buildReadOnlyTimetableHTML(true, { onlyMine: ttOnlyMineAdmin });
       syncApprovalBadges();
     }
+    $("clockTtOnlyMineBtn")?.addEventListener("click", () => {
+      ttOnlyMineClock = !ttOnlyMineClock;
+      renderDashboardTimetables();
+    });
+    $("adminTtOnlyMineBtn")?.addEventListener("click", () => {
+      ttOnlyMineAdmin = !ttOnlyMineAdmin;
+      renderDashboardTimetables();
+    });
 
     // ADMIN: STAFF HOURS & MAP
     function fillStoreSelects() {
@@ -4959,7 +4989,9 @@
         pNotice.classList.add("hidden");
         pNotice.innerHTML = "";
       }
-      $("pvTimetable").innerHTML = buildReadOnlyTimetableHTML(false, { weekStart: previewWeekStart, rows: previewWeekRows, viewerUser: u });
+      const pvTtBtn = $("pvTtOnlyMineBtn");
+      if (pvTtBtn) { pvTtBtn.classList.toggle("on", ttOnlyMinePv); pvTtBtn.setAttribute("aria-checked", ttOnlyMinePv ? "true" : "false"); pvTtBtn.setAttribute("aria-pressed", ttOnlyMinePv ? "true" : "false"); }
+      $("pvTimetable").innerHTML = buildReadOnlyTimetableHTML(false, { weekStart: previewWeekStart, rows: previewWeekRows, viewerUser: u, onlyMine: ttOnlyMinePv });
 
       const posStatus = $("pvPosStatus"), pinBanner = $("pvPinBanner");
       if (emp) {
@@ -5044,6 +5076,7 @@
       previewStaffId = uid;
       previewDashWhich = "this";
       pvUnclockedOpen = false;
+      ttOnlyMinePv = false;
       pvDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       previewWeekStart = toDateStr(getMondayOf(new Date()));
       previewThisWeekRows = dashWeekStart === previewWeekStart ? [...dashWeekRows] : [];
@@ -5061,8 +5094,14 @@
       previewWeekRows = [];
       previewThisWeekRows = [];
       pvUnclockedOpen = false;
+      ttOnlyMinePv = false;
       $("staffDashPreviewModal")?.classList.add("hidden");
     }
+
+    $("pvTtOnlyMineBtn")?.addEventListener("click", () => {
+      ttOnlyMinePv = !ttOnlyMinePv;
+      renderStaffDashPreview();
+    });
 
     $("pvUnclockedToggleBtn")?.addEventListener("click", () => {
       pvUnclockedOpen = !pvUnclockedOpen;
