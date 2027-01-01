@@ -2412,15 +2412,7 @@
     });
 
     $("signOutBtn").addEventListener("click", async () => {
-      if (sessionToken) {
-        if (window.location.protocol !== "file:") {
-          fetch("/api/auto-clockout/unregister", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${sessionToken}` }
-          }).catch(() => {});
-        }
-        try { await rpc("db_logout", { p_token: sessionToken }); } catch {}
-      }
+      if (sessionToken) { try { await rpc("db_logout", { p_token: sessionToken }); } catch {} }
       forceLogout();
     });
 
@@ -2839,10 +2831,7 @@
           loadServerEmployeeLinks(),
           loadServerDeviceCaptures(),
           loadTimetableProposals(),
-          loadApprovedTimetableForDashboard(dashWeekStart),
-          window.location.protocol !== "file:"
-            ? fetch("/api/auto-clockout/sync", { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => null)
-            : Promise.resolve(null)
+          loadApprovedTimetableForDashboard(dashWeekStart)
         ]);
         if (currentUser?.role !== "admin") {
           try {
