@@ -1280,7 +1280,7 @@
     let salesByEmpDay = {}, salesByNameDay = {}, salesTransactions = [];
     let matchedSignupEmp = null, autoFilledNameFromPin = "";
     let editingPosUserId = null;
-    let pickedAddress = null, tickTimer = null;
+    let pickedAddress = null, tickTimer = null, salesSyncTimer = null, salesRefreshInFlight = false;
     let attDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
     let myDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
     let pvDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
@@ -1674,9 +1674,9 @@
     }
 
     async function loadSalesForRecords(records, extraStartMs = null) {
-      salesByEmpDay = {};
-      salesByNameDay = {};
-      salesTransactions = [];
+      const nextByEmpDay = {};
+      const nextByNameDay = {};
+      const nextTransactions = [];
       const myEmp = currentUser ? resolveEmployeeForUser(currentUser.id, currentUser.full_name, currentUser.email) : null;
       const now = new Date();
       const allDates = (records || []).map((r) => new Date(r.clock_in)).filter((d) => !Number.isNaN(d.getTime()));
@@ -1685,8 +1685,9 @@
       const defaultStart = new Date(now.getFullYear() - 1, now.getMonth(), 1).getTime();
       const candidates = [defaultStart, ...allDates.map((d) => d.getTime())];
       if (Number.isFinite(extraStartMs)) candidates.push(extraStartMs);
+      if (Number.isFinite(salesLoadedMinMs)) candidates.push(salesLoadedMinMs + 86400000);
       const minMs = Math.min(...candidates) - 86400000;
-      const maxMs = Math.max(now.getTime(), ...allDates.map((d) => d.getTime())) + 86400000;
+      const maxMs = Math.max(now.getTime(), ...allDates.map((d) => d.getTime())) + 2 * 86400000;
       salesLoadedMinMs = minMs;
       const startIso = new Date(minMs).toISOString();
       const endIso = new Date(maxMs).toISOString();
@@ -1710,16 +1711,20 @@
             }
             q = q.or(orParts.join(","));
           } else if (!isAdmin() && !myEmp) {
+            salesByEmpDay = {};
+            salesByNameDay = {};
+            salesTransactions = [];
             return;
           }
           const { data, error } = await q;
-          if (error || !Array.isArray(data) || !data.length) break;
+          if (error) return;
+          if (!Array.isArray(data) || !data.length) break;
           rows.push(...data);
           if (data.length < 1000) break;
         }
 
         for (const tx of rows) {
-          if (tx.refunded === true || tx.settled === false || !tx.timestamp) continue;
+          if (tx.refunded === true || !tx.timestamp) continue;
           const txId = tx.transaction_id != null ? String(tx.transaction_id) : "";
           if (txId) {
             if (seenTxIds.has(txId)) continue;
@@ -1734,27 +1739,47 @@
           const empNameRaw = String(tx.sales_person_name || tx.employee_name || "").trim();
           const empName = normalizeEmpName(empNameRaw);
           const storeRaw = String(tx.store || "").trim();
-          const storeNorm = storeRaw.toLowerCase();
-          salesTransactions.push({ id: txId, timestamp: tx.timestamp, ms, ds, amount: amt, empId, empName, empNameRaw, storeRaw, storeNorm });
+          const storeNorm = storeRaw.toLowerCase().replace(/[_\s-]+/g, " ").trim();
+          nextTransactions.push({ id: txId, timestamp: tx.timestamp, ms, ds, amount: amt, empId, empName, empNameRaw, storeRaw, storeNorm });
           if (empId) {
             const k = `${empId}|${ds}`;
-            if (!salesByEmpDay[k]) salesByEmpDay[k] = { amount: 0, count: 0 };
-            salesByEmpDay[k].amount += amt;
-            salesByEmpDay[k].count += 1;
+            if (!nextByEmpDay[k]) nextByEmpDay[k] = { amount: 0, count: 0 };
+            nextByEmpDay[k].amount += amt;
+            nextByEmpDay[k].count += 1;
           }
           if (empName) {
             const nk = `${empName}|${ds}`;
-            if (!salesByNameDay[nk]) salesByNameDay[nk] = { amount: 0, count: 0 };
-            salesByNameDay[nk].amount += amt;
-            salesByNameDay[nk].count += 1;
+            if (!nextByNameDay[nk]) nextByNameDay[nk] = { amount: 0, count: 0 };
+            nextByNameDay[nk].amount += amt;
+            nextByNameDay[nk].count += 1;
           }
         }
+        salesByEmpDay = nextByEmpDay;
+        salesByNameDay = nextByNameDay;
+        salesTransactions = nextTransactions;
       } catch {}
     }
 
+    async function refreshLiveSales() {
+      if (!sessionToken || !currentUser || salesRefreshInFlight || document.hidden) return;
+      salesRefreshInFlight = true;
+      try {
+        await loadSalesForRecords(isAdmin() ? allRecords : myRecords);
+        renderMyView();
+        if (isAdmin()) renderOverview();
+        if (previewStaffId && !$("staffDashPreviewModal")?.classList.contains("hidden")) {
+          renderStaffDashPreview();
+        }
+      } catch {}
+      finally { salesRefreshInFlight = false; }
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && sessionToken && currentUser) refreshLiveSales();
+    });
+
     function storeNameMatchesTx(storeObj, txStoreNorm) {
       if (!storeObj) return true;
-      const target = String(storeObj.name || "").trim().toLowerCase();
+      const target = String(storeObj.name || "").trim().toLowerCase().replace(/[_\s-]+/g, " ").trim();
       if (!target || !txStoreNorm) return false;
       return txStoreNorm === target || txStoreNorm.includes(target) || target.includes(txStoreNorm);
     }
@@ -1948,6 +1973,7 @@
       $("weekStartPicker").value = currentWeekStart;
       applyHeader(); updateClock(); syncRuleUI();
       if (!tickTimer) tickTimer = setInterval(updateClock, 1000);
+      if (!salesSyncTimer) salesSyncTimer = setInterval(refreshLiveSales, 30000);
       reloadAll();
     }
 
@@ -1980,6 +2006,8 @@
       approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      if (salesSyncTimer) { clearInterval(salesSyncTimer); salesSyncTimer = null; }
+      salesRefreshInFlight = false; salesLoadedMinMs = null;
       $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
       goMain("clock");
     }
