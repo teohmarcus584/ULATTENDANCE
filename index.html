@@ -4942,7 +4942,7 @@
       const { statsMap: weekStatsMap, maxMins: weekMaxMins, firstViolation: weekLimitViolation } = analyzeWeeklyHoursLimits(weekGrid);
       const bannerMsgs = [];
       if (firstConflict && !allowDoubleShift) bannerMsgs.push(`Overlap detected: ${firstConflict}`);
-      if (limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
+      if (isAdmin() && limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
       if (bannerMsgs.length) {
         showBox("ttBanner", bannerMsgs.join(" · "));
       } else {
@@ -5105,8 +5105,10 @@
       if (limitWeeklyHours && !allowOvertime) {
         const { firstViolation } = analyzeWeeklyHoursLimits(weekGrid);
         if (firstViolation) {
-          showBox("ttBanner", firstViolation);
-          showBox("adminBanner", firstViolation);
+          if (isAdmin()) {
+            showBox("ttBanner", firstViolation);
+            showBox("adminBanner", firstViolation);
+          }
           toast("Cannot save: weekly hours limit exceeded (OT not allowed).", "err");
           return;
         }
