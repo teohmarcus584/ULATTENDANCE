@@ -349,6 +349,7 @@
     .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
     #reviewTimetableModal { z-index: 1020; padding: 14px; }
     #staffDashPreviewModal { z-index: 1030; padding: 14px; }
+    #attDateModal { z-index: 1050; }
     #customShiftModal { z-index: 1060; }
     .review-modal-box { background: #fff; border-radius: 22px; width: 100%; max-width: 1120px; max-height: 92vh; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
     .preview-modal-box { background: var(--bg); border-radius: 24px; width: 100%; max-width: 820px; max-height: 92vh; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255,255,255,.35); }
@@ -615,6 +616,14 @@
           <div id="myPinBanner" class="pin-banner hidden">
             <span>Enter your 4-digit Employee PIN once to match your POS profile and show your daily sales on every shift.</span>
             <button type="button" id="bannerLinkPinBtn" class="btn btn-dark btn-sm">Enter Employee PIN</button>
+          </div>
+          <div class="att-date-slider" id="myDateSlider">
+            <button type="button" id="myPrevPeriodBtn" class="att-arrow-btn" aria-label="Previous date">&lsaquo;</button>
+            <button type="button" id="myCenterDateBtn" class="att-date-center" aria-label="Choose date range">
+              <span id="myDateMain" class="att-date-main">Today</span>
+              <span id="myDateSub" class="att-date-sub">Day · Tap for week, month, year or custom</span>
+            </button>
+            <button type="button" id="myNextPeriodBtn" class="att-arrow-btn" aria-label="Next date">&rsaquo;</button>
           </div>
           <div id="myShiftsList" class="item-list"></div>
           <div id="myUnclockedWrap" class="unclocked-expand-wrap hidden">
@@ -1133,6 +1142,14 @@
           <div id="pvPinBanner" class="pin-banner hidden">
             <span>Enter your 4-digit Employee PIN once to match your POS profile and show your daily sales on every shift.</span>
           </div>
+          <div class="att-date-slider" id="pvDateSlider">
+            <button type="button" id="pvPrevPeriodBtn" class="att-arrow-btn" aria-label="Previous date">&lsaquo;</button>
+            <button type="button" id="pvCenterDateBtn" class="att-date-center" aria-label="Choose date range">
+              <span id="pvDateMain" class="att-date-main">Today</span>
+              <span id="pvDateSub" class="att-date-sub">Day · Tap for week, month, year or custom</span>
+            </button>
+            <button type="button" id="pvNextPeriodBtn" class="att-arrow-btn" aria-label="Next date">&rsaquo;</button>
+          </div>
           <div id="pvShiftsList" class="item-list"></div>
           <div id="pvUnclockedWrap" class="unclocked-expand-wrap hidden">
             <button type="button" id="pvUnclockedToggleBtn" class="unclocked-toggle-btn" aria-expanded="false">
@@ -1214,7 +1231,9 @@
     let editingPosUserId = null;
     let pickedAddress = null, tickTimer = null;
     let attDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
-    let attModalMode = "day";
+    let myDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
+    let pvDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
+    let attModalMode = "day", attModalTarget = "admin";
     let salesLoadedMinMs = null;
     function toDateStrLocal(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1889,6 +1908,9 @@
       editingStaffProfileId = null; $("editStaffProfileModal")?.classList.add("hidden");
       previewStaffId = null; previewWeekRows = []; previewThisWeekRows = []; $("staffDashPreviewModal")?.classList.add("hidden");
       myUnclockedOpen = false; pvUnclockedOpen = false;
+      const _td = toDateStrLocal(new Date());
+      myDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
+      pvDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
       hideOutOfRange();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
@@ -2848,23 +2870,28 @@
         linkBtn.classList.remove("hidden");
       }
 
-      const mySales = myEmp ? computeSalesSummary({ range: "all", empOnly: myEmp }) : { amount: 0, count: 0, days: 0, linked: false };
-      const unclocked = myEmp ? computeUnclockedSalesDays({ range: "all", empOnly: myEmp, shiftRecords: myRecords }) : [];
+      const myWin = getDateWindow(myDateFilter);
+      syncDateSliderUI("my", myWin);
+      const filteredMy = filterRecordsByWindow(myRecords, myWin);
+      const mySales = myEmp ? computeSalesSummary({ windowObj: myWin, empOnly: myEmp }) : { amount: 0, count: 0, days: 0, linked: false };
+      const unclocked = myEmp ? computeUnclockedSalesDays({ windowObj: myWin, empOnly: myEmp, shiftRecords: myRecords }) : [];
       const uWrap = $("myUnclockedWrap"), uList = $("myUnclockedList"), uBtn = $("myUnclockedToggleBtn"), uLbl = $("myUnclockedToggleLabel"), uArr = $("myUnclockedToggleArrow");
-      if (!myRecords.length && !unclocked.length && !mySales.count) {
+      if (!filteredMy.length && !unclocked.length && !mySales.count) {
         $("myShiftsList").innerHTML = "";
         if (uWrap) uWrap.classList.add("hidden");
         if (uList) uList.innerHTML = "";
+        $("myEmpty").textContent = myRecords.length ? "No shifts or sales for this date." : "No shifts yet. Tap Clock In above to start!";
         $("myEmpty").classList.remove("hidden");
         $("myShiftsTotalBar").classList.add("hidden");
         return;
       }
-      if (!myRecords.length) {
+      if (!filteredMy.length) {
         $("myShiftsList").innerHTML = "";
+        $("myEmpty").textContent = "No shifts for this date.";
         $("myEmpty").classList.toggle("hidden", unclocked.length > 0);
       } else {
         $("myEmpty").classList.add("hidden");
-        $("myShiftsList").innerHTML = myRecords.map((r) => shiftCardHTML(r, false)).join("");
+        $("myShiftsList").innerHTML = filteredMy.map((r) => shiftCardHTML(r, false)).join("");
       }
       if (uWrap && uList && uBtn && uLbl && uArr) {
         if (unclocked.length) {
@@ -2887,7 +2914,7 @@
         if (sameDay(r.clock_in, now)) todayMs += getRecordDurationInfo(r, now).netMs;
       }
       const unclockedNote = unclocked.length ? ` · ${unclocked.length} unclocked sales day${unclocked.length === 1 ? "" : "s"}` : "";
-      $("myShiftsTotalMeta").textContent = `${myRecords.length} shift${myRecords.length === 1 ? "" : "s"}${unclockedNote}${myEmp ? ` · ${mySales.count} sale${mySales.count === 1 ? "" : "s"}` : ""}`;
+      $("myShiftsTotalMeta").textContent = `${filteredMy.length} shift${filteredMy.length === 1 ? "" : "s"}${unclockedNote}${myEmp ? ` · ${mySales.count} sale${mySales.count === 1 ? "" : "s"}` : ""}`;
       $("myTotalHoursFoot").textContent = fmtDur(todayMs);
       $("myTotalSalesFoot").textContent = myEmp ? fmtRM(mySales.amount) : "Link PIN to view";
       $("myShiftsTotalBar").classList.remove("hidden");
@@ -3129,12 +3156,25 @@
       const [y, m, da] = str.split("-").map(Number);
       return new Date(y, m - 1, da);
     }
-    function getAttDateWindow() {
+    function getDateFilterByTarget(target) {
+      if (target === "my") return myDateFilter;
+      if (target === "pv") return pvDateFilter;
+      return attDateFilter;
+    }
+    function filterRecordsByWindow(records, win) {
+      return (records || []).filter((r) => {
+        const ms = new Date(r.clock_in).getTime();
+        if (win.startMs != null && ms < win.startMs) return false;
+        if (win.endMs != null && ms > win.endMs) return false;
+        return true;
+      });
+    }
+    function getDateWindow(f = attDateFilter) {
       const now = new Date();
       const todayStr = toDateStrLocal(now);
       const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
       const yestStr = toDateStrLocal(yest);
-      const f = attDateFilter;
+      f = f || attDateFilter;
       if (f.mode === "day") {
         const d = parseYmdLocal(f.dateStr || todayStr);
         const ds = toDateStrLocal(d);
@@ -3174,19 +3214,27 @@
       }
       return { mode: "all", label: "All Time", sub: "All records · Tap to pick a specific period", startMs: null, endMs: null, canPrev: false, canNext: false };
     }
-    function syncAttDateSliderUI(win = getAttDateWindow()) {
-      if ($("attDateMain")) $("attDateMain").textContent = win.label;
-      if ($("attDateSub")) $("attDateSub").textContent = win.sub;
-      if ($("attPrevPeriodBtn")) $("attPrevPeriodBtn").disabled = !win.canPrev;
-      if ($("attNextPeriodBtn")) $("attNextPeriodBtn").disabled = !win.canNext;
+    function getAttDateWindow() { return getDateWindow(attDateFilter); }
+    function syncDateSliderUI(prefix, win) {
+      const mainEl = $(`${prefix}DateMain`), subEl = $(`${prefix}DateSub`), prevBtn = $(`${prefix}PrevPeriodBtn`), nextBtn = $(`${prefix}NextPeriodBtn`);
+      if (mainEl) mainEl.textContent = win.label;
+      if (subEl) subEl.textContent = win.sub;
+      if (prevBtn) prevBtn.disabled = !win.canPrev;
+      if (nextBtn) nextBtn.disabled = !win.canNext;
     }
+    function syncAttDateSliderUI(win = getAttDateWindow()) { syncDateSliderUI("att", win); }
     async function ensureSalesCoverWindow(win) {
       if (win?.startMs != null && (salesLoadedMinMs == null || win.startMs < salesLoadedMinMs)) {
-        await loadSalesForRecords(allRecords, win.startMs);
+        await loadSalesForRecords(isAdmin() ? allRecords : myRecords, win.startMs);
       }
     }
-    async function shiftAttPeriod(delta) {
-      const f = attDateFilter;
+    async function rerenderDateTarget(target) {
+      if (target === "my") renderMyView();
+      else if (target === "pv") renderStaffDashPreview();
+      else renderOverview();
+    }
+    async function shiftDatePeriod(target, delta) {
+      const f = getDateFilterByTarget(target);
       const now = new Date();
       if (f.mode === "day") {
         const d = parseYmdLocal(f.dateStr || toDateStrLocal(now));
@@ -3221,12 +3269,14 @@
       } else {
         return;
       }
-      const win = getAttDateWindow();
-      syncAttDateSliderUI(win);
-      renderOverview();
+      const win = getDateWindow(f);
+      const prefix = target === "my" ? "my" : (target === "pv" ? "pv" : "att");
+      syncDateSliderUI(prefix, win);
+      rerenderDateTarget(target);
       await ensureSalesCoverWindow(win);
-      renderOverview();
+      rerenderDateTarget(target);
     }
+    function shiftAttPeriod(delta) { return shiftDatePeriod("admin", delta); }
     function setAttModalMode(mode) {
       attModalMode = mode;
       document.querySelectorAll("#attModeTabs .att-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
@@ -3243,11 +3293,12 @@
       const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
       el.textContent = `Selected week: ${mon.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} – ${sun.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
     }
-    function openAttDateModal() {
+    function openAttDateModal(target = "admin") {
+      attModalTarget = target === "my" || target === "pv" ? target : "admin";
       const now = new Date();
       const todayStr = toDateStrLocal(now);
       const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const f = attDateFilter;
+      const f = getDateFilterByTarget(attModalTarget);
       $("attPickDay").value = f.dateStr || todayStr;
       $("attPickWeek").value = f.dateStr || todayStr;
       $("attPickMonth").value = f.monthStr || thisMonth;
@@ -3259,9 +3310,15 @@
     }
     function closeAttDateModal() { $("attDateModal")?.classList.add("hidden"); }
     function wireAttDateControls() {
-      $("attPrevPeriodBtn")?.addEventListener("click", () => shiftAttPeriod(-1));
-      $("attNextPeriodBtn")?.addEventListener("click", () => shiftAttPeriod(1));
-      $("attCenterDateBtn")?.addEventListener("click", openAttDateModal);
+      $("attPrevPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("admin", -1));
+      $("attNextPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("admin", 1));
+      $("attCenterDateBtn")?.addEventListener("click", () => openAttDateModal("admin"));
+      $("myPrevPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("my", -1));
+      $("myNextPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("my", 1));
+      $("myCenterDateBtn")?.addEventListener("click", () => openAttDateModal("my"));
+      $("pvPrevPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("pv", -1));
+      $("pvNextPeriodBtn")?.addEventListener("click", () => shiftDatePeriod("pv", 1));
+      $("pvCenterDateBtn")?.addEventListener("click", () => openAttDateModal("pv"));
       $("attDateCancelBtn")?.addEventListener("click", closeAttDateModal);
       $("attDateModal")?.addEventListener("click", (e) => { if (e.target === $("attDateModal")) closeAttDateModal(); });
       document.querySelectorAll("#attModeTabs .att-mode-btn").forEach((b) => b.addEventListener("click", () => setAttModalMode(b.dataset.mode)));
@@ -3280,28 +3337,30 @@
       $("attDateApplyBtn")?.addEventListener("click", async () => {
         const now = new Date();
         const todayStr = toDateStrLocal(now);
-        attDateFilter.mode = attModalMode;
+        const f = getDateFilterByTarget(attModalTarget);
+        f.mode = attModalMode;
         if (attModalMode === "day") {
-          attDateFilter.dateStr = $("attPickDay").value || todayStr;
+          f.dateStr = $("attPickDay").value || todayStr;
         } else if (attModalMode === "week") {
-          attDateFilter.dateStr = toDateStrLocal(mondayOfLocal(parseYmdLocal($("attPickWeek").value || todayStr)));
+          f.dateStr = toDateStrLocal(mondayOfLocal(parseYmdLocal($("attPickWeek").value || todayStr)));
         } else if (attModalMode === "month") {
-          attDateFilter.monthStr = $("attPickMonth").value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+          f.monthStr = $("attPickMonth").value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
         } else if (attModalMode === "year") {
-          attDateFilter.yearNum = parseInt($("attPickYear").value, 10) || now.getFullYear();
+          f.yearNum = parseInt($("attPickYear").value, 10) || now.getFullYear();
         } else if (attModalMode === "custom") {
           let fStr = $("attPickFrom").value || todayStr;
           let tStr = $("attPickTo").value || todayStr;
           if (tStr < fStr) { const tmp = fStr; fStr = tStr; tStr = tmp; }
-          attDateFilter.fromStr = fStr;
-          attDateFilter.toStr = tStr;
+          f.fromStr = fStr;
+          f.toStr = tStr;
         }
         closeAttDateModal();
-        const win = getAttDateWindow();
-        syncAttDateSliderUI(win);
-        renderOverview();
+        const win = getDateWindow(f);
+        const prefix = attModalTarget === "my" ? "my" : (attModalTarget === "pv" ? "pv" : "att");
+        syncDateSliderUI(prefix, win);
+        rerenderDateTarget(attModalTarget);
         await ensureSalesCoverWindow(win);
-        renderOverview();
+        rerenderDateTarget(attModalTarget);
       });
     }
     wireAttDateControls();
@@ -4124,6 +4183,8 @@
         if (!$("customShiftModal")?.classList.contains("hidden")) {
           $("customShiftModal").classList.add("hidden");
           pendingCustomCell = null;
+        } else if (!$("attDateModal")?.classList.contains("hidden")) {
+          closeAttDateModal();
         } else if (previewStaffId && !$("staffDashPreviewModal")?.classList.contains("hidden")) {
           closeStaffDashPreview();
         } else if (reviewState && !$("reviewTimetableModal")?.classList.contains("hidden")) {
@@ -4910,22 +4971,27 @@
         pinBanner.classList.remove("hidden");
       }
 
-      const staffSales = emp ? computeSalesSummary({ range: "all", empOnly: emp }) : { amount: 0, count: 0, days: 0, linked: false };
-      const unclocked = emp ? computeUnclockedSalesDays({ range: "all", empOnly: emp, shiftRecords: staffRecords }) : [];
+      const pvWin = getDateWindow(pvDateFilter);
+      syncDateSliderUI("pv", pvWin);
+      const filteredPv = filterRecordsByWindow(staffRecords, pvWin);
+      const staffSales = emp ? computeSalesSummary({ windowObj: pvWin, empOnly: emp }) : { amount: 0, count: 0, days: 0, linked: false };
+      const unclocked = emp ? computeUnclockedSalesDays({ windowObj: pvWin, empOnly: emp, shiftRecords: staffRecords }) : [];
       const pvUWrap = $("pvUnclockedWrap"), pvUList = $("pvUnclockedList"), pvUBtn = $("pvUnclockedToggleBtn"), pvULbl = $("pvUnclockedToggleLabel"), pvUArr = $("pvUnclockedToggleArrow");
-      if (!staffRecords.length && !unclocked.length && !staffSales.count) {
+      if (!filteredPv.length && !unclocked.length && !staffSales.count) {
         $("pvShiftsList").innerHTML = "";
         if (pvUWrap) pvUWrap.classList.add("hidden");
         if (pvUList) pvUList.innerHTML = "";
+        $("pvEmpty").textContent = staffRecords.length ? "No shifts or sales for this date." : "No shifts yet. Tap Clock In above to start!";
         $("pvEmpty").classList.remove("hidden");
         $("pvShiftsTotalBar").classList.add("hidden");
       } else {
-        if (!staffRecords.length) {
+        if (!filteredPv.length) {
           $("pvShiftsList").innerHTML = "";
+          $("pvEmpty").textContent = "No shifts for this date.";
           $("pvEmpty").classList.toggle("hidden", unclocked.length > 0);
         } else {
           $("pvEmpty").classList.add("hidden");
-          $("pvShiftsList").innerHTML = staffRecords.map((r) => shiftCardHTML(r, false)).join("");
+          $("pvShiftsList").innerHTML = filteredPv.map((r) => shiftCardHTML(r, false)).join("");
         }
         if (pvUWrap && pvUList && pvUBtn && pvULbl && pvUArr) {
           if (unclocked.length) {
@@ -4943,7 +5009,7 @@
           }
         }
         const unclockedNote = unclocked.length ? ` · ${unclocked.length} unclocked sales day${unclocked.length === 1 ? "" : "s"}` : "";
-        $("pvShiftsTotalMeta").textContent = `${staffRecords.length} shift${staffRecords.length === 1 ? "" : "s"}${unclockedNote}${emp ? ` · ${staffSales.count} sale${staffSales.count === 1 ? "" : "s"}` : ""}`;
+        $("pvShiftsTotalMeta").textContent = `${filteredPv.length} shift${filteredPv.length === 1 ? "" : "s"}${unclockedNote}${emp ? ` · ${staffSales.count} sale${staffSales.count === 1 ? "" : "s"}` : ""}`;
         $("pvTotalHoursFoot").textContent = fmtDur(t);
         $("pvTotalSalesFoot").textContent = emp ? fmtRM(staffSales.amount) : "Link PIN to view";
         $("pvShiftsTotalBar").classList.remove("hidden");
@@ -4978,6 +5044,7 @@
       previewStaffId = uid;
       previewDashWhich = "this";
       pvUnclockedOpen = false;
+      pvDateFilter = { mode: "day", dateStr: toDateStrLocal(new Date()), monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       previewWeekStart = toDateStr(getMondayOf(new Date()));
       previewThisWeekRows = dashWeekStart === previewWeekStart ? [...dashWeekRows] : [];
       previewWeekRows = [...previewThisWeekRows];
@@ -5264,7 +5331,7 @@
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
       toast("Excel file downloaded!", "ok");
     }
-    $("myCsvBtn").addEventListener("click", () => downloadCSV(myRecords, "ul_perfumerie_my_shifts.csv"));
+    $("myCsvBtn").addEventListener("click", () => downloadCSV(filterRecordsByWindow(myRecords, getDateWindow(myDateFilter)), "ul_perfumerie_my_shifts.csv"));
     $("adminCsvBtn").addEventListener("click", () => downloadCSV(filteredAdmin(), "ul_perfumerie_attendance.csv"));
   </script>
 </body>
