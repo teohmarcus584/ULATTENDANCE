@@ -2834,7 +2834,7 @@
       const timeLine = co.outIso ? `${fmtTime(r.clock_in)} → ${fmtTime(co.outIso)}` : `${fmtTime(r.clock_in)} → Now`;
       const rowCls = r.scheduled_start ? (r.is_late ? "shift-row is-late" : "shift-row is-ontime") : "shift-row";
       const pBadge = r.scheduled_start ? (r.is_late ? `<span class="pill late-lg">LATE · ${r.late_minutes} min</span>` : `<span class="pill ontime">On Time</span>`) : "";
-      const adj = [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", co.adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("");
+      const adj = showPerson ? [r.clock_in_adjusted ? `<span class="pill adjusted">In Adjusted</span>` : "", co.adjusted ? `<span class="pill adjusted">Out Adjusted</span>` : ""].join("") : "";
       const breakPill = durInfo.breakMs > 0 ? `<span class="pill break">${esc(durInfo.breakLabel)}</span>` : "";
       const breakSub = durInfo.breakMs > 0 ? ` · Gross: ${fmtDur(durInfo.grossMs)} (−${durInfo.breakHours}h break)` : "";
       const raws = [r.clock_in_adjusted && r.raw_clock_in ? `Actual in: ${fmtTime(r.raw_clock_in)}` : "", co.adjusted && co.rawOutIso ? `Actual out: ${fmtTime(co.rawOutIso)}` : ""].filter(Boolean).join(" · ");
