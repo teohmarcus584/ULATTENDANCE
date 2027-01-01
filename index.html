@@ -1840,6 +1840,14 @@
       return resolveEmployeeByName(userObj?.full_name || fallbackName);
     }
 
+    function getTxRefundOriginId(tx) {
+      const direct = String(tx?.refund_of || "").trim();
+      if (direct) return direct;
+      const txId = String(tx?.transaction_id || "").trim();
+      const m = txId.match(/^REF-(.+?)-\d+$/);
+      return m ? m[1].trim() : "";
+    }
+
     async function loadSalesForRecords(records, extraStartMs = null) {
       const nextByEmpDay = {};
       const nextByNameDay = {};
@@ -1858,14 +1866,14 @@
       salesLoadedMinMs = minMs;
       const startIso = new Date(minMs).toISOString();
       const endIso = new Date(maxMs).toISOString();
+      const txCols = "transaction_id,timestamp,total,store,employee_id,sales_person_id,sales_person_name,employee_name,refunded,refund_of,settled";
 
       try {
         const rows = [];
-        const seenTxIds = new Set();
-        for (let page = 0; page < 10; page++) {
+        const seenFetchIds = new Set();
+        for (let page = 0; page < 50; page++) {
           let q = sb.from("transactions")
-            .select("transaction_id,timestamp,total,store,employee_id,sales_person_id,sales_person_name,employee_name,refunded,settled")
-            .not("refunded", "is", true)
+            .select(txCols)
             .gte("timestamp", startIso)
             .lte("timestamp", endIso)
             .order("timestamp", { ascending: false })
@@ -1886,24 +1894,118 @@
           const { data, error } = await q;
           if (error) return;
           if (!Array.isArray(data) || !data.length) break;
-          rows.push(...data);
+          for (const d of data) {
+            const id = d?.transaction_id != null ? String(d.transaction_id).trim() : "";
+            if (id) {
+              if (seenFetchIds.has(id)) continue;
+              seenFetchIds.add(id);
+            }
+            rows.push(d);
+          }
           if (data.length < 1000) break;
         }
 
+        // For non-admin queries, pull any missing original or compensating REF- rows so refund pairs evaluate identically to admin view.
+        if (!isAdmin() && myEmp && rows.length) {
+          const missingOrigIds = [];
+          const refundedIdsWithoutRef = [];
+          const presentRefOrigins = new Set();
+          for (const tx of rows) {
+            const originId = getTxRefundOriginId(tx);
+            if (originId) {
+              presentRefOrigins.add(originId);
+              if (!seenFetchIds.has(originId)) missingOrigIds.push(originId);
+            }
+          }
+          for (const tx of rows) {
+            const id = tx?.transaction_id != null ? String(tx.transaction_id).trim() : "";
+            if (tx?.refunded === true && id && !presentRefOrigins.has(id)) {
+              refundedIdsWithoutRef.push(id);
+            }
+          }
+          if (missingOrigIds.length) {
+            const { data: origExtra } = await sb.from("transactions").select(txCols).in("transaction_id", missingOrigIds.slice(0, 200));
+            if (Array.isArray(origExtra)) {
+              for (const d of origExtra) {
+                const id = d?.transaction_id != null ? String(d.transaction_id).trim() : "";
+                if (id && !seenFetchIds.has(id)) { seenFetchIds.add(id); rows.push(d); }
+              }
+            }
+          }
+          if (refundedIdsWithoutRef.length) {
+            const { data: refExtra } = await sb.from("transactions").select(txCols).in("refund_of", refundedIdsWithoutRef.slice(0, 200));
+            if (Array.isArray(refExtra)) {
+              for (const d of refExtra) {
+                const id = d?.transaction_id != null ? String(d.transaction_id).trim() : "";
+                if (id && !seenFetchIds.has(id)) { seenFetchIds.add(id); rows.push(d); }
+              }
+            }
+          }
+        }
+
+        // Pair refunded original rows with their compensating REF- rows:
+        // - Same-day full refund pair: skip both (prevents subtracting the refund twice & keeps receipt count / staff attribution accurate).
+        // - Legacy refunded=true without a REF- row: skip original.
+        // - Cross-day or partial refund pair: keep both and attribute the REF- row to the original salesperson.
+        const rawById = new Map();
+        const refRowsByOrigId = new Map();
         for (const tx of rows) {
-          if (tx.refunded === true || !tx.timestamp) continue;
-          const txId = tx.transaction_id != null ? String(tx.transaction_id) : "";
+          if (!tx?.timestamp) continue;
+          const txId = tx.transaction_id != null ? String(tx.transaction_id).trim() : "";
+          if (txId) rawById.set(txId, tx);
+          const originId = getTxRefundOriginId(tx);
+          const isRefRow = Boolean(originId) || Number(tx.total) < 0 || txId.startsWith("REF-");
+          if (isRefRow && originId) {
+            if (!refRowsByOrigId.has(originId)) refRowsByOrigId.set(originId, []);
+            refRowsByOrigId.get(originId).push(tx);
+          }
+        }
+        const skipTxIds = new Set();
+        for (const tx of rows) {
+          if (!tx?.timestamp) continue;
+          const txId = tx.transaction_id != null ? String(tx.transaction_id).trim() : "";
+          if (tx.refunded === true) {
+            const matchingRefs = txId ? (refRowsByOrigId.get(txId) || []) : [];
+            if (!matchingRefs.length) {
+              if (txId) skipTxIds.add(txId);
+            } else {
+              const origDate = new Date(tx.timestamp);
+              const origDs = !Number.isNaN(origDate.getTime()) ? toDateStr(origDate) : "";
+              const refSum = matchingRefs.reduce((s, r) => s + (Number(r.total) || 0), 0);
+              const allSameDay = Boolean(origDs) && matchingRefs.every((r) => {
+                const rd = new Date(r.timestamp);
+                return !Number.isNaN(rd.getTime()) && toDateStr(rd) === origDs;
+              });
+              if (allSameDay && Math.abs((Number(tx.total) || 0) + refSum) < 0.01) {
+                skipTxIds.add(txId);
+                for (const r of matchingRefs) {
+                  const rId = r.transaction_id != null ? String(r.transaction_id).trim() : "";
+                  if (rId) skipTxIds.add(rId);
+                }
+              }
+            }
+          }
+        }
+
+        const seenTxIds = new Set();
+        for (const tx of rows) {
+          if (!tx?.timestamp) continue;
+          const txId = tx.transaction_id != null ? String(tx.transaction_id).trim() : "";
           if (txId) {
-            if (seenTxIds.has(txId)) continue;
+            if (skipTxIds.has(txId) || seenTxIds.has(txId)) continue;
             seenTxIds.add(txId);
+          } else if (tx.refunded === true) {
+            continue;
           }
           const txDate = new Date(tx.timestamp);
           const ms = txDate.getTime();
           if (Number.isNaN(ms)) continue;
           const ds = toDateStr(txDate);
           const amt = Number(tx.total) || 0;
-          const empId = String(tx.sales_person_id || tx.employee_id || "").trim();
-          const empNameRaw = String(tx.sales_person_name || tx.employee_name || "").trim();
+          const originId = getTxRefundOriginId(tx);
+          const origTx = originId ? rawById.get(originId) : null;
+          const empId = String((origTx && (origTx.sales_person_id || origTx.employee_id)) || tx.sales_person_id || tx.employee_id || "").trim();
+          const empNameRaw = String((origTx && (origTx.sales_person_name || origTx.employee_name)) || tx.sales_person_name || tx.employee_name || "").trim();
           const empName = normalizeEmpName(empNameRaw);
           const storeRaw = String(tx.store || "").trim();
           const storeNorm = storeRaw.toLowerCase().replace(/[_\s-]+/g, " ").trim();
@@ -6145,4 +6247,4 @@
     $("adminCsvBtn").addEventListener("click", () => downloadCSV(filteredAdmin(), "ul_perfumerie_attendance.csv"));
   </script>
 </body>
-</html
+</html>
