@@ -357,6 +357,7 @@
     #reviewTimetableModal { z-index: 1020; padding: 14px; }
     #staffDashPreviewModal { z-index: 1030; padding: 14px; }
     #attDateModal { z-index: 1050; }
+    #clockConfirmModal { z-index: 1055; }
     #customShiftModal { z-index: 1060; }
     .review-modal-box { background: #fff; border-radius: 22px; width: 100%; max-width: 1120px; max-height: 92vh; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
     .preview-modal-box { background: var(--bg); border-radius: 24px; width: 100%; max-width: 820px; max-height: 92vh; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255,255,255,.35); }
@@ -1181,6 +1182,17 @@
     </div>
   </div>
 
+  <div id="clockConfirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="clockConfirmTitle">
+    <div class="modal-box" style="max-width:400px;">
+      <h3 id="clockConfirmTitle">Confirm Action</h3>
+      <p id="clockConfirmBody" style="line-height:1.5;margin-bottom:4px;"></p>
+      <div class="modal-btns">
+        <button type="button" id="clockConfirmCancelBtn" class="btn btn-dark">Stay / Cancel</button>
+        <button type="button" id="clockConfirmOkBtn" class="btn btn-red">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONNECTION (Standalone - Zero Vite)
@@ -1257,6 +1269,7 @@
     let previewStaffId = null, previewDashWhich = "this", previewWeekStart = null, previewWeekRows = [], previewThisWeekRows = [];
     let myUnclockedOpen = false, pvUnclockedOpen = false;
     let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false;
+    let clockActionBusy = false, clockConfirmResolver = null;
     let allowUnscheduledClockIn = localStorage.getItem(RULE_CACHE_KEY) !== "false";
     let allowDoubleShift = localStorage.getItem(DOUBLE_SHIFT_CACHE_KEY) === "true";
     let lastOutOfRange = null;
@@ -1920,6 +1933,7 @@
       previewStaffId = null; previewWeekRows = []; previewThisWeekRows = []; $("staffDashPreviewModal")?.classList.add("hidden");
       myUnclockedOpen = false; pvUnclockedOpen = false;
       ttOnlyMineClock = false; ttOnlyMineAdmin = false; ttOnlyMinePv = false;
+      clockActionBusy = false; resolveClockConfirm(false);
       const _td = toDateStrLocal(new Date());
       myDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
       pvDateFilter = { mode: "day", dateStr: _td, monthStr: "", yearNum: new Date().getFullYear(), fromStr: "", toStr: "" };
@@ -2244,7 +2258,7 @@
       const seenIds = new Set();
       const openByUser = new Map();
       const seenClosedSig = new Set();
-      const out = [];
+      const deduped = [];
       for (const r of rows) {
         if (!r || typeof r !== "object") continue;
         if (r.id != null) {
@@ -2256,24 +2270,103 @@
         if (!r.clock_out && userKey) {
           const prevIdx = openByUser.get(userKey);
           if (prevIdx !== undefined) {
-            const prev = out[prevIdx];
+            const prev = deduped[prevIdx];
             if (new Date(r.clock_in).getTime() < new Date(prev.clock_in).getTime()) {
-              out[prevIdx] = r;
+              deduped[prevIdx] = r;
             }
             continue;
           }
-          openByUser.set(userKey, out.length);
+          openByUser.set(userKey, deduped.length);
         } else if (r.clock_out && userKey) {
           const sig = `${userKey}|${r.clock_in || ""}|${r.clock_out || ""}|${r.raw_clock_in || ""}`;
           if (seenClosedSig.has(sig)) continue;
           seenClosedSig.add(sig);
         }
-        out.push(r);
+        deduped.push(r);
       }
-      return out;
+
+      // Consolidate accidental bad-line same-day sequences (clock in -> accidental clock out -> clock in again)
+      const byUserDay = new Map();
+      const passThrough = [];
+      for (const r of deduped) {
+        const userKey = String(r.user_id || r.employee_email || r.employee_name || "").trim().toLowerCase();
+        const ci = new Date(r.clock_in);
+        if (!userKey || Number.isNaN(ci.getTime())) {
+          passThrough.push(r);
+          continue;
+        }
+        const dayKey = `${userKey}|${toDateStr(ci)}`;
+        if (!byUserDay.has(dayKey)) byUserDay.set(dayKey, []);
+        byUserDay.get(dayKey).push(r);
+      }
+
+      const mergeTwoShifts = (prev, curr) => {
+        const mergedNotes = [];
+        for (const n of [prev.note, curr.note]) {
+          const t = String(n || "").trim();
+          if (t && !mergedNotes.includes(t)) mergedNotes.push(t);
+        }
+        const hasPrevSched = Boolean(prev.schedule_id || prev.scheduled_start);
+        return {
+          ...prev,
+          id: curr.id != null ? curr.id : prev.id,
+          clock_out: curr.clock_out || null,
+          raw_clock_out: curr.raw_clock_out || null,
+          clock_out_adjusted: Boolean(curr.clock_out_adjusted),
+          clock_out_lat: curr.clock_out_lat ?? null,
+          clock_out_lng: curr.clock_out_lng ?? null,
+          clock_out_accuracy: curr.clock_out_accuracy ?? null,
+          clock_out_address: curr.clock_out_address || null,
+          clock_out_store_name: curr.clock_out_store_name || null,
+          clock_out_distance_m: curr.clock_out_distance_m ?? null,
+          schedule_id: hasPrevSched ? prev.schedule_id : curr.schedule_id,
+          scheduled_start: hasPrevSched ? prev.scheduled_start : curr.scheduled_start,
+          scheduled_end: hasPrevSched ? prev.scheduled_end : curr.scheduled_end,
+          scheduled_store_name: hasPrevSched ? prev.scheduled_store_name : curr.scheduled_store_name,
+          note: mergedNotes.join(" • ")
+        };
+      };
+
+      const consolidated = [...passThrough];
+      for (const group of byUserDay.values()) {
+        if (group.length === 1) {
+          consolidated.push(group[0]);
+          continue;
+        }
+        group.sort((a, b) => {
+          const ta = new Date(a.raw_clock_in || a.clock_in).getTime();
+          const tb = new Date(b.raw_clock_in || b.clock_in).getTime();
+          return ta - tb;
+        });
+        const mergedList = [group[0]];
+        for (let i = 1; i < group.length; i++) {
+          const prev = mergedList[mergedList.length - 1];
+          const curr = group[i];
+          if (!prev.clock_out) {
+            mergedList[mergedList.length - 1] = mergeTwoShifts(prev, curr);
+            continue;
+          }
+          const prevInMs = new Date(prev.raw_clock_in || prev.clock_in).getTime();
+          const prevOutMs = new Date(prev.raw_clock_out || prev.clock_out).getTime();
+          const currInMs = new Date(curr.raw_clock_in || curr.clock_in).getTime();
+          const prevDurMins = Math.max(0, prevOutMs - prevInMs) / 60000;
+          const gapMins = (currInMs - prevOutMs) / 60000;
+          const sameSchedId = Boolean(prev.schedule_id && curr.schedule_id && prev.schedule_id === curr.schedule_id);
+          const sameSchedStart = Boolean(prev.scheduled_start && curr.scheduled_start && prev.scheduled_start === curr.scheduled_start);
+          if (prevDurMins <= 20 || gapMins <= 30 || sameSchedId || sameSchedStart) {
+            mergedList[mergedList.length - 1] = mergeTwoShifts(prev, curr);
+          } else {
+            mergedList.push(curr);
+          }
+        }
+        consolidated.push(...mergedList);
+      }
+
+      consolidated.sort((a, b) => new Date(b.clock_in).getTime() - new Date(a.clock_in).getTime());
+      return consolidated;
     }
 
-    async function reloadAll(silent = false) {
+    async function reloadAll(silent = false, throwOnError = false) {
       if (!sessionToken) return;
       try {
         const res = await rpc("db_load_all", { p_token: sessionToken, p_dash_week: dashWeekStart, p_edit_week: currentWeekStart });
@@ -2363,7 +2456,10 @@
         renderMyView(); renderDashboardTimetables(); renderStores();
         if (isAdmin()) { renderOverview(); renderTeam(); }
         if (canManageTimetable()) renderTimetableGrid();
-      } catch (err) { if (sessionToken && !silent) showBox("clockError", friendlyError(err)); }
+      } catch (err) {
+        if (sessionToken && !silent) showBox("clockError", friendlyError(err));
+        if (throwOnError) throw err;
+      }
     }
 
     document.querySelectorAll(".dash-week-btn").forEach((btn) => {
@@ -2508,21 +2604,83 @@
 
     function myOpenShift() { return myRecords.find((r) => !r.clock_out) || null; }
 
+    function resolveClockConfirm(val) {
+      const fn = clockConfirmResolver;
+      clockConfirmResolver = null;
+      $("clockConfirmModal")?.classList.add("hidden");
+      if (typeof fn === "function") fn(Boolean(val));
+    }
+    $("clockConfirmCancelBtn")?.addEventListener("click", () => resolveClockConfirm(false));
+    $("clockConfirmOkBtn")?.addEventListener("click", () => resolveClockConfirm(true));
+    $("clockConfirmModal")?.addEventListener("click", (e) => { if (e.target === $("clockConfirmModal")) resolveClockConfirm(false); });
+    function askClockConfirm({ title, body, cancelLabel = "Cancel", okLabel = "Continue" }) {
+      return new Promise((resolve) => {
+        if (clockConfirmResolver) resolveClockConfirm(false);
+        clockConfirmResolver = resolve;
+        $("clockConfirmTitle").textContent = title || "Confirm Action";
+        $("clockConfirmBody").textContent = body || "";
+        $("clockConfirmCancelBtn").textContent = cancelLabel;
+        $("clockConfirmOkBtn").textContent = okLabel;
+        $("clockConfirmModal")?.classList.remove("hidden");
+      });
+    }
+
     $("clockBtn").addEventListener("click", async () => {
+      if (clockActionBusy) return;
+      clockActionBusy = true;
       hideBox("clockError"); hideOutOfRange();
-      $("clockBtn").disabled = true; $("clockBtn").textContent = "Checking your location...";
+      const intendedAction = myOpenShift() ? "clock_out" : "clock_in";
+      $("clockBtn").disabled = true; $("clockBtn").textContent = "Syncing status...";
       try {
-        await reloadAll(true);
+        await reloadAll(true, true);
         const open = myOpenShift(), now = new Date();
 
-        if (!open && !allowUnscheduledClockIn) {
-          const slotCheck = getMyTodaySlot(now);
-          if (!slotCheck) {
-            toast("Clock In blocked: No shift scheduled today.", "err");
-            throw new Error("Clock In blocked: You do not have a shift scheduled on today's timetable.");
+        // Bad-line protection: if server state already flipped (e.g., previous Clock In actually succeeded),
+        // never accidentally execute the opposite action on a retry tap.
+        if (intendedAction === "clock_in" && open) {
+          toast("You are already clocked in! Status synced.", "ok");
+          return;
+        }
+        if (intendedAction === "clock_out" && !open) {
+          toast("You are already clocked out! Status synced.", "ok");
+          return;
+        }
+
+        if (!open) {
+          if (!allowUnscheduledClockIn) {
+            const slotCheck = getMyTodaySlot(now);
+            if (!slotCheck) {
+              toast("Clock In blocked: No shift scheduled today.", "err");
+              throw new Error("Clock In blocked: You do not have a shift scheduled on today's timetable.");
+            }
+          }
+          const todayExisting = myRecords.filter((r) => sameDay(r.clock_in, now));
+          if (todayExisting.length) {
+            const last = todayExisting[0];
+            const outPart = last.clock_out ? ` – ${fmtTime(last.clock_out)}` : "";
+            const ok = await askClockConfirm({
+              title: "Already Clocked In Today",
+              body: `You already have a shift recorded today (${fmtTime(last.clock_in)}${outPart}). Only continue if you meant to clock in again.`,
+              cancelLabel: "Cancel",
+              okLabel: "Yes, Clock In"
+            });
+            if (!ok) return;
+          }
+        } else {
+          const startedAt = new Date(open.raw_clock_in || open.clock_in);
+          const minsAgo = Math.max(0, Math.floor((now.getTime() - startedAt.getTime()) / 60000));
+          if (minsAgo < 10) {
+            const ok = await askClockConfirm({
+              title: "Clock Out Right Away?",
+              body: `You clocked in only ${minsAgo <= 0 ? "just now" : `${minsAgo} min ago`} (${fmtTime(startedAt.toISOString())}). If the line was slow or you tapped by mistake, tap Stay On Shift.`,
+              cancelLabel: "Stay On Shift",
+              okLabel: "Yes, Clock Out"
+            });
+            if (!ok) return;
           }
         }
 
+        $("clockBtn").textContent = "Checking your location...";
         const loc = await getGPS(true);
         const prox = checkStores(loc.lat, loc.lng);
 
@@ -2598,7 +2756,7 @@
         hideOutOfRange();
         await reloadAll(true);
       } catch (e) { showBox("clockError", friendlyError(e)); }
-      finally { $("clockBtn").disabled = false; syncClockBtn(myOpenShift()); }
+      finally { clockActionBusy = false; $("clockBtn").disabled = false; syncClockBtn(myOpenShift()); }
     });
 
     function parseShiftTimeOrIso(val, baseDate) {
@@ -4211,7 +4369,9 @@
       });
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
-        if (!$("customShiftModal")?.classList.contains("hidden")) {
+        if (!$("clockConfirmModal")?.classList.contains("hidden")) {
+          resolveClockConfirm(false);
+        } else if (!$("customShiftModal")?.classList.contains("hidden")) {
           $("customShiftModal").classList.add("hidden");
           pendingCustomCell = null;
         } else if (!$("attDateModal")?.classList.contains("hidden")) {
