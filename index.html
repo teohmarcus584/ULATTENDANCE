@@ -2791,25 +2791,26 @@
       }
 
       const late = computeLateOffences(myRecords, now);
+      const monthLabel = now.toLocaleDateString(undefined, { month: "short", year: "numeric" });
       const lateCard = $("myLateStatCard"), lateNum = $("myLateCount"), lateSub = $("myLateSub");
       const lateBanner = $("myLateBanner");
       if (lateNum && lateSub && lateCard) {
-        lateNum.textContent = String(late.total);
-        if (late.total > 0) {
+        lateNum.textContent = String(late.thisMonth);
+        if (late.thisMonth > 0) {
           lateNum.style.color = "var(--red)";
           lateCard.classList.add("is-alert");
-          lateSub.textContent = `${late.thisMonth} this month · ${late.totalMins} min`;
+          lateSub.textContent = `${monthLabel} · ${late.monthMins} min`;
         } else {
           lateNum.style.color = "var(--green)";
           lateCard.classList.remove("is-alert");
-          lateSub.textContent = "On time";
+          lateSub.textContent = `${monthLabel} · On time`;
         }
       }
       if (lateBanner) {
-        if (!isAdmin() && late.total > 0) {
-          $("myLateBannerTitle").textContent = `${late.total} Late Offence${late.total === 1 ? "" : "s"} Recorded`;
-          $("myLateBannerSub").textContent = `${late.thisMonth} this month${late.monthMins ? ` (${late.monthMins} min)` : ""} · ${late.totalMins} min total late`;
-          $("myLateBannerBadge").textContent = String(late.total);
+        if (!isAdmin() && late.thisMonth > 0) {
+          $("myLateBannerTitle").textContent = `${late.thisMonth} Late Offence${late.thisMonth === 1 ? "" : "s"} (${monthLabel})`;
+          $("myLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+          $("myLateBannerBadge").textContent = String(late.thisMonth);
           lateBanner.classList.remove("hidden");
         } else {
           lateBanner.classList.add("hidden");
@@ -4953,21 +4954,22 @@
       }
 
       const late = computeLateOffences(staffRecords, now);
+      const monthLabel = now.toLocaleDateString(undefined, { month: "short", year: "numeric" });
       const lateCard = $("pvLateStatCard"), lateNum = $("pvLateCount"), lateSub = $("pvLateSub"), lateBanner = $("pvLateBanner");
-      lateNum.textContent = String(late.total);
-      if (late.total > 0) {
+      lateNum.textContent = String(late.thisMonth);
+      if (late.thisMonth > 0) {
         lateNum.style.color = "var(--red)";
         lateCard.classList.add("is-alert");
-        lateSub.textContent = `${late.thisMonth} this month · ${late.totalMins} min`;
+        lateSub.textContent = `${monthLabel} · ${late.monthMins} min`;
       } else {
         lateNum.style.color = "var(--green)";
         lateCard.classList.remove("is-alert");
-        lateSub.textContent = "On time";
+        lateSub.textContent = `${monthLabel} · On time`;
       }
-      if (u.role !== "admin" && late.total > 0) {
-        $("pvLateBannerTitle").textContent = `${late.total} Late Offence${late.total === 1 ? "" : "s"} Recorded`;
-        $("pvLateBannerSub").textContent = `${late.thisMonth} this month${late.monthMins ? ` (${late.monthMins} min)` : ""} · ${late.totalMins} min total late`;
-        $("pvLateBannerBadge").textContent = String(late.total);
+      if (u.role !== "admin" && late.thisMonth > 0) {
+        $("pvLateBannerTitle").textContent = `${late.thisMonth} Late Offence${late.thisMonth === 1 ? "" : "s"} (${monthLabel})`;
+        $("pvLateBannerSub").textContent = `${late.monthMins} min late this month · Resets next month`;
+        $("pvLateBannerBadge").textContent = String(late.thisMonth);
         lateBanner.classList.remove("hidden");
       } else {
         lateBanner.classList.add("hidden");
