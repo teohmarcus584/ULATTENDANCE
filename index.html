@@ -332,9 +332,20 @@
     .week-table th { background: #f4f2ec; padding: 10px 7px; font-size: .75rem; font-weight: 800; border-bottom: 1px solid var(--line); text-align: center; color: var(--sub); white-space: nowrap; }
     .week-table th:first-child { text-align: left; padding-left: 16px; min-width: 140px; }
     .week-table th.today-col { background: var(--gold-soft); color: var(--gold-dark); border-bottom: 2px solid var(--gold); }
+    .outlet-card.is-my-section { border: 2px solid var(--gold); box-shadow: 0 4px 20px rgba(197, 160, 89, 0.22); }
+    .outlet-card.is-my-section .outlet-head { background: linear-gradient(90deg, #fdf8ea 0%, var(--soft) 100%); border-bottom: 1.5px solid var(--gold-line); }
+    .my-section-pill { display: inline-flex; align-items: center; gap: 4px; font-size: .69rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; padding: 3px 9px; border-radius: 999px; background: var(--gold); color: #fff; box-shadow: 0 1px 4px rgba(197, 160, 89, 0.35); }
+    .me-tag { display: inline-block; font-size: .62rem; font-weight: 800; background: var(--gold); color: #fff; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; letter-spacing: .02em; }
+    .tt-locked-colleague { opacity: 0.72 !important; cursor: not-allowed !important; pointer-events: auto; }
+    .tt-locked-colleague:hover { transform: none !important; border-color: var(--line) !important; }
+    .sql-code-box { width: 100%; height: 240px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .78rem; padding: 10px 12px; background: #18181b; color: #e4e4e7; border: 1px solid var(--line); border-radius: 10px; resize: vertical; line-height: 1.45; white-space: pre; }
     .week-table td { padding: 6px 5px; border-bottom: 1px solid #f2f0ea; vertical-align: middle; text-align: center; }
     .week-table td.today-col { background: #fffcf5; }
     .week-table td.staff-cell { font-weight: 700; font-size: .84rem; background: #fffdf7; padding: 10px 14px 10px 16px; text-align: left; white-space: nowrap; }
+    .week-table tr.me-row td { background: #fdf6e2; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); }
+    .week-table tr.me-row td.today-col { background: #f8eed0; }
+    .week-table tr.me-row td.staff-cell { background: #faecc8; color: var(--gold-dark); font-weight: 800; border-left: 4px solid var(--gold); }
+    .week-table tr.me-row .tt-slot.s-off { border-style: dashed; border-color: var(--gold-line); }
     .week-table td.hours-total-col { font-size: .75rem; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; background: #faf9f6; padding: 6px 10px; border-left: 1px solid var(--line); line-height: 1.3; }
     .week-table td.hours-total-col.is-over { background: #fef2f2; color: #991b1b; font-weight: 800; }
     .week-table td.hours-total-col.is-ot { background: #fffbeb; color: #92400e; font-weight: 800; }
@@ -638,6 +649,7 @@
               <button type="button" class="btn btn-sm dash-week-btn" data-which="next">Next Week</button>
               <button type="button" id="clockTtOnlyMineBtn" class="tt-switch" role="switch" aria-checked="false" aria-pressed="false"><span>My Shifts Only</span><span class="tt-switch-track" aria-hidden="true"><span class="tt-switch-thumb"></span></span></button>
               <button type="button" id="clockEditTtBtn" class="btn btn-gold btn-sm hidden">Edit</button>
+              <button type="button" id="clockReqTtBtn" class="btn btn-gold btn-sm hidden">Request Shifts</button>
             </div>
           </div>
           <div id="clockPendingNotice" class="hidden" style="margin-bottom:12px;"></div>
@@ -830,8 +842,14 @@
                 <button type="button" id="nextWeekBtn" class="btn btn-sm" title="Next Week">Next ›</button>
                 <button type="button" id="thisMondayBtn" class="btn btn-sm">This Week</button>
                 <button type="button" id="comingMondayBtn" class="btn btn-sm">Coming Monday</button>
+                <button type="button" id="ttReqOnlyMineBtn" class="tt-switch hidden" role="switch" aria-checked="false" aria-pressed="false" title="Show only your section and shifts"><span>My Shifts Only</span><span class="tt-switch-track" aria-hidden="true"><span class="tt-switch-thumb"></span></span></button>
+                <button type="button" id="ttSqlBtn" class="btn btn-sm hidden" style="border-color:var(--gold);color:var(--gold-dark);background:var(--gold-soft);font-weight:700;" title="View Supabase SQL update for timetable requests">⚡ SQL Update</button>
               </div>
               <span id="weekRangeDisplay" style="font-size:.86rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;"></span>
+            </div>
+
+            <div id="ttReqNoteWrap" class="hidden" style="margin-top:10px;">
+              <input type="text" id="ttReqNoteInput" placeholder="Optional note for Timetable Manager (e.g., Prefer morning shifts, covering Saturday)" maxlength="240" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.82rem;width:100%;background:var(--card);" />
             </div>
 
             <div class="tt-toolbar">
@@ -1256,6 +1274,23 @@
     </div>
   </div>
 
+  <div id="sqlModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sqlModalTitle">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="section-head" style="margin-bottom:8px;">
+        <div>
+          <h3 id="sqlModalTitle">⚡ Supabase SQL Update — Timetable Requests</h3>
+          <p style="font-size:.82rem;color:var(--muted);margin-top:2px;">Run this script once in your <strong>Supabase Dashboard → SQL Editor</strong> to enable persistent staff timetable requests directly in your PostgreSQL database.</p>
+        </div>
+        <button type="button" id="sqlModalCloseCross" class="review-close-btn" aria-label="Close SQL modal">&times;</button>
+      </div>
+      <textarea id="sqlModalTextarea" class="sql-code-box" readonly spellcheck="false"></textarea>
+      <div class="modal-btns" style="margin-top:14px;">
+        <button type="button" id="sqlModalCloseBtn" class="btn btn-sm">Close</button>
+        <button type="button" id="sqlModalCopyBtn" class="btn btn-gold btn-sm">📋 Copy SQL to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONNECTION (Standalone - Zero Vite)
@@ -1329,12 +1364,161 @@
     let activeAdminTab = "overview", mapOpen = false;
     let dashWhich = "this", dashWeekStart = null, dashWeekRows = [];
     let currentWeekStart = null, weekGrid = {}, weekDirty = false;
-    let timetableProposals = {}, currentWeekLiveRows = [], adminViewingLive = false;
+    let timetableProposals = {}, timetableRequests = {}, serverStaffNames = {}, currentWeekLiveRows = [], adminViewingLive = false;
     let approvedTimetableFallback = { weekStart: null, rows: null, staffNames: {} };
     let editingRosterStoreId = null, pendingCustomCell = null, reviewState = null, editingStaffProfileId = null;
     let previewStaffId = null, previewDashWhich = "this", previewWeekStart = null, previewWeekRows = [], previewThisWeekRows = [];
     let myUnclockedOpen = false, pvUnclockedOpen = false;
-    let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false;
+    let ttOnlyMineClock = false, ttOnlyMineAdmin = false, ttOnlyMinePv = false, ttOnlyMineReq = false;
+    let timetableRequestsDbMissing = false;
+    const TT_REQUESTS_LOCAL_KEY = "ul_perfumerie_tt_requests";
+    function readLocalTimetableRequests() {
+      try { return JSON.parse(localStorage.getItem(TT_REQUESTS_LOCAL_KEY) || "{}") || {}; } catch { return {}; }
+    }
+    function saveLocalTimetableRequest(req) {
+      if (!req?.id) return;
+      const map = readLocalTimetableRequests();
+      map[req.id] = req;
+      try { localStorage.setItem(TT_REQUESTS_LOCAL_KEY, JSON.stringify(map)); } catch {}
+    }
+    function deleteLocalTimetableRequest(id) {
+      if (!id) return;
+      const map = readLocalTimetableRequests();
+      delete map[id];
+      try { localStorage.setItem(TT_REQUESTS_LOCAL_KEY, JSON.stringify(map)); } catch {}
+    }
+
+    const SUPABASE_TIMETABLE_REQUESTS_SQL = `-- =========================================================================
+-- UL PERFUMERIE: TIMETABLE REQUESTS SCHEMA & RPCs FOR SUPABASE
+-- Run this in Supabase Dashboard -> SQL Editor -> New Query -> Run
+-- =========================================================================
+
+CREATE TABLE IF NOT EXISTS public.timetable_requests (
+  id TEXT PRIMARY KEY,
+  week_start DATE NOT NULL,
+  user_id UUID NOT NULL,
+  user_name TEXT NOT NULL,
+  user_email TEXT,
+  status TEXT NOT NULL DEFAULT 'pending_manager',
+  rows JSONB NOT NULL DEFAULT '[]'::jsonb,
+  note TEXT DEFAULT '',
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_by_id UUID,
+  reviewed_by_name TEXT,
+  reviewed_at TIMESTAMPTZ,
+  review_note TEXT DEFAULT ''
+);
+
+ALTER TABLE public.timetable_requests ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'timetable_requests' AND policyname = 'Allow read timetable_requests') THEN
+    CREATE POLICY "Allow read timetable_requests" ON public.timetable_requests FOR SELECT USING (true);
+  END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.db_submit_timetable_request(p_token TEXT, p_week_start TEXT, p_rows JSONB, p_note TEXT DEFAULT '')
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_user_id UUID; v_user_name TEXT; v_user_email TEXT; v_req_id TEXT; v_result JSONB;
+BEGIN
+  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Staff'), u.email
+  INTO v_user_id, v_user_name, v_user_email
+  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token LIMIT 1;
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
+  v_req_id := p_week_start || '__' || v_user_id::text;
+  INSERT INTO public.timetable_requests (
+    id, week_start, user_id, user_name, user_email, status, rows, note, submitted_at,
+    reviewed_by_id, reviewed_by_name, reviewed_at, review_note
+  ) VALUES (
+    v_req_id, p_week_start::date, v_user_id, v_user_name, v_user_email, 'pending_manager',
+    COALESCE((SELECT jsonb_agg(elem) FROM jsonb_array_elements(COALESCE(p_rows, '[]'::jsonb)) AS elem WHERE elem->>'user_id' = v_user_id::text), '[]'::jsonb),
+    COALESCE(p_note, ''), now(), NULL, NULL, NULL, ''
+  ) ON CONFLICT (id) DO UPDATE SET
+    rows = EXCLUDED.rows, note = EXCLUDED.note, status = 'pending_manager', submitted_at = now(),
+    reviewed_by_id = NULL, reviewed_by_name = NULL, reviewed_at = NULL, review_note = '';
+  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
+  INTO v_result FROM public.timetable_requests r WHERE r.id = v_req_id;
+  RETURN jsonb_build_object('ok', true, 'request', v_result);
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.db_list_timetable_requests(p_token TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_user_id UUID; v_role TEXT; v_can_tt BOOLEAN; v_reqs JSONB;
+BEGIN
+  SELECT s.user_id, u.role, COALESCE(u.can_manage_timetable, false)
+  INTO v_user_id, v_role, v_can_tt
+  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token LIMIT 1;
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
+  IF v_role = 'admin' OR v_can_tt = true THEN
+    SELECT COALESCE(jsonb_object_agg(r.id, jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)), '{}'::jsonb)
+    INTO v_reqs FROM public.timetable_requests r;
+  ELSE
+    SELECT COALESCE(jsonb_object_agg(r.id, jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)), '{}'::jsonb)
+    INTO v_reqs FROM public.timetable_requests r WHERE r.user_id = v_user_id;
+  END IF;
+  RETURN jsonb_build_object('ok', true, 'requests', v_reqs);
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.db_approve_timetable_request(p_token TEXT, p_req_id TEXT, p_review_note TEXT DEFAULT '')
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_user_id UUID; v_user_name TEXT; v_role TEXT; v_can_tt BOOLEAN; v_result JSONB;
+BEGIN
+  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Manager'), u.role, COALESCE(u.can_manage_timetable, false)
+  INTO v_user_id, v_user_name, v_role, v_can_tt
+  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token LIMIT 1;
+  IF v_user_id IS NULL OR (v_role <> 'admin' AND v_can_tt <> true) THEN
+    RAISE EXCEPTION 'Timetable manager access required.';
+  END IF;
+  UPDATE public.timetable_requests
+  SET status = 'manager_approved', reviewed_by_id = v_user_id, reviewed_by_name = v_user_name, reviewed_at = now(), review_note = COALESCE(p_review_note, '')
+  WHERE id = p_req_id;
+  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
+  INTO v_result FROM public.timetable_requests r WHERE r.id = p_req_id;
+  RETURN jsonb_build_object('ok', true, 'request', v_result);
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.db_reject_timetable_request(p_token TEXT, p_req_id TEXT, p_review_note TEXT DEFAULT '')
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_user_id UUID; v_user_name TEXT; v_role TEXT; v_can_tt BOOLEAN; v_result JSONB;
+BEGIN
+  SELECT s.user_id, COALESCE(u.full_name, u.email, 'Manager'), u.role, COALESCE(u.can_manage_timetable, false)
+  INTO v_user_id, v_user_name, v_role, v_can_tt
+  FROM public.app_sessions s JOIN public.app_users u ON u.id = s.user_id
+  WHERE s.token = p_token LIMIT 1;
+  IF v_user_id IS NULL OR (v_role <> 'admin' AND v_can_tt <> true) THEN
+    RAISE EXCEPTION 'Timetable manager access required.';
+  END IF;
+  UPDATE public.timetable_requests
+  SET status = 'rejected', reviewed_by_id = v_user_id, reviewed_by_name = v_user_name, reviewed_at = now(), review_note = COALESCE(p_review_note, '')
+  WHERE id = p_req_id;
+  SELECT jsonb_build_object('id', r.id, 'weekStart', r.week_start::text, 'userId', r.user_id::text, 'userName', r.user_name, 'userEmail', r.user_email, 'status', r.status, 'rows', r.rows, 'note', r.note, 'submittedAt', r.submitted_at, 'reviewedById', r.reviewed_by_id::text, 'reviewedByName', r.reviewed_by_name, 'reviewedAt', r.reviewed_at, 'reviewNote', r.review_note)
+  INTO v_result FROM public.timetable_requests r WHERE r.id = p_req_id;
+  RETURN jsonb_build_object('ok', true, 'request', v_result);
+END; $$;
+
+GRANT EXECUTE ON FUNCTION public.db_submit_timetable_request(TEXT, TEXT, JSONB, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_list_timetable_requests(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_approve_timetable_request(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_reject_timetable_request(TEXT, TEXT, TEXT) TO anon, authenticated;
+NOTIFY pgrst, 'reload schema';`;
+
+    function openSqlModal() {
+      const m = $("sqlModal");
+      if (!m) return;
+      const ta = $("sqlModalTextarea");
+      if (ta) ta.value = SUPABASE_TIMETABLE_REQUESTS_SQL;
+      m.classList.remove("hidden");
+    }
+    function closeSqlModal() {
+      $("sqlModal")?.classList.add("hidden");
+    }
     let clockActionBusy = false, clockConfirmResolver = null;
     const AUTO_CLOCKOUT_PENALTY_MINS = 30;
     const AUTO_CLOCKOUT_NOTE_TAG = "Auto clocked out at 12:00 AM (-30m penalty)";
@@ -1375,6 +1559,15 @@
     }
     function isAdmin() { return currentUser?.role === "admin"; }
     function canManageTimetable() { return isAdmin() || !!currentUser?.can_manage_timetable; }
+    function isRequestOnlyMode() { return Boolean(currentUser && !isAdmin() && !canManageTimetable()); }
+    function getMyWeekRequest(ws = currentWeekStart) {
+      return ws && currentUser?.id ? (timetableRequests[`${ws}__${currentUser.id}`] || null) : null;
+    }
+    function pendingTimetableRequestsList() {
+      return Object.values(timetableRequests || {})
+        .filter((r) => r && r.status === "pending_manager")
+        .sort((a, b) => String(a.weekStart || "").localeCompare(String(b.weekStart || "")) || String(a.submittedAt || "").localeCompare(String(b.submittedAt || "")));
+    }
 
     function toDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
     function parseLocalDate(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); }
@@ -2256,8 +2449,9 @@
       $("headerRole").textContent = isAdmin() ? "Admin" : (currentUser?.can_manage_timetable ? "Staff · Timetable" : "Staff");
       $("headerAvatar").textContent = name.charAt(0).toUpperCase();
       $("navAdmin").classList.toggle("hidden", !isAdmin());
-      $("navTimetable").classList.toggle("hidden", isAdmin() || !canManageTimetable());
+      $("navTimetable").classList.toggle("hidden", isAdmin());
       $("clockEditTtBtn").classList.toggle("hidden", !canManageTimetable());
+      $("clockReqTtBtn")?.classList.toggle("hidden", !isRequestOnlyMode());
       $("unscheduledRuleBar").classList.toggle("hidden", !isAdmin());
     }
 
@@ -2266,12 +2460,13 @@
       localStorage.removeItem(TOKEN_KEY);
       myRecords = []; mySchedules = []; stores = []; allRecords = []; team = []; weekGrid = {}; dashWeekRows = []; lastOutOfRange = null;
       salesByEmpDay = {}; salesByNameDay = {}; salesTransactions = []; serverEmpLinks = {}; serverDeviceCaptures = {};
-      timetableProposals = {}; currentWeekLiveRows = []; adminViewingLive = false; timetableStoreMode = "unknown";
+      timetableProposals = {}; timetableRequests = {}; serverStaffNames = {}; currentWeekLiveRows = []; adminViewingLive = false; timetableStoreMode = "unknown"; timetableRequestsDbMissing = false;
+      if ($("ttReqNoteInput")) $("ttReqNoteInput").value = "";
       reviewState = null; $("reviewTimetableModal")?.classList.add("hidden");
       editingStaffProfileId = null; $("editStaffProfileModal")?.classList.add("hidden");
       previewStaffId = null; previewWeekRows = []; previewThisWeekRows = []; $("staffDashPreviewModal")?.classList.add("hidden");
       myUnclockedOpen = false; pvUnclockedOpen = false;
-      ttOnlyMineClock = false; ttOnlyMineAdmin = false; ttOnlyMinePv = false;
+      ttOnlyMineClock = false; ttOnlyMineAdmin = false; ttOnlyMinePv = false; ttOnlyMineReq = false;
       clockActionBusy = false; resolveClockConfirm(false);
       autoCloseInFlight = false; autoClosedAttemptIds.clear();
       const _td = toDateStrLocal(new Date());
@@ -2440,7 +2635,7 @@
 
       if (tab === "clock") {
         $("clockView").classList.remove("hidden"); $("adminView").classList.add("hidden"); renderDashboardTimetables();
-      } else if (tab === "timetable" && canManageTimetable() && !isAdmin()) {
+      } else if (tab === "timetable" && !isAdmin()) {
         $("clockView").classList.add("hidden"); $("adminView").classList.remove("hidden");
         $("adminSubTabs").classList.add("hidden");
         $("adminTabOverview").classList.add("hidden"); $("adminTabStores").classList.add("hidden");
@@ -2484,11 +2679,12 @@
         setDirty(false);
       }
       if (isAdmin()) { goMain("admin"); goSub("timetable"); }
-      else if (canManageTimetable()) goMain("timetable");
+      else goMain("timetable");
       if (switching) await loadWeekGrid(currentWeekStart);
     }
     $("adminEditTtBtn").addEventListener("click", openTimetableFromDashboard);
     $("clockEditTtBtn").addEventListener("click", openTimetableFromDashboard);
+    $("clockReqTtBtn")?.addEventListener("click", openTimetableFromDashboard);
 
     // =========================================================================
     // DATA LOADER
@@ -2555,13 +2751,60 @@
               rows: body.approved && Array.isArray(body.rows) ? body.rows : null,
               staffNames: body.staffNames && typeof body.staffNames === "object" ? body.staffNames : {}
             };
+            if (body.staffNames && typeof body.staffNames === "object") {
+              Object.assign(serverStaffNames, body.staffNames);
+            }
           }
         }
       } catch {}
     }
 
+    async function loadTimetableRequests() {
+      if (!sessionToken) return;
+      let loadedFromDb = false;
+      try {
+        const dbRes = await rpc("db_list_timetable_requests", { p_token: sessionToken });
+        if (dbRes?.requests && typeof dbRes.requests === "object") {
+          timetableRequests = { ...dbRes.requests };
+          loadedFromDb = true;
+          timetableRequestsDbMissing = false;
+        }
+      } catch (err) {
+        if (isMissingRpcError(err)) {
+          timetableRequestsDbMissing = true;
+        }
+      }
+      if (!loadedFromDb && window.location.protocol !== "file:") {
+        try {
+          const res = await fetch("/api/timetable-requests", { headers: { Authorization: `Bearer ${sessionToken}` } });
+          if (res.ok) {
+            const body = await res.json().catch(() => null);
+            if (body?.requests && typeof body.requests === "object") {
+              timetableRequests = { ...timetableRequests, ...body.requests };
+            }
+            if (body?.staffNames && typeof body.staffNames === "object") {
+              Object.assign(serverStaffNames, body.staffNames);
+            }
+          }
+        } catch {}
+      }
+      if (!loadedFromDb) {
+        const locals = readLocalTimetableRequests();
+        for (const [k, v] of Object.entries(locals)) {
+          if (!timetableRequests[k]) {
+            timetableRequests[k] = v;
+          }
+        }
+      }
+    }
+
+    function isProposalPermissionError(err) {
+      const m = String(err?.message || err || "");
+      return /(permission|not allowed|timetable management|access required|manager access|unauthorized|forbidden|not authorized|42501|only admin|only authorized)/i.test(m);
+    }
+
     async function loadTimetableProposals() {
-      if (!sessionToken || !canManageTimetable()) return;
+      if (!sessionToken) return;
       try {
         const dbRes = await rpc("db_list_timetable_proposals", { p_token: sessionToken });
         timetableStoreMode = "supabase";
@@ -2576,7 +2819,7 @@
         timetableProposals = map;
         return;
       } catch (err) {
-        if (!isMissingRpcError(err)) return;
+        if (!isMissingRpcError(err) && !isProposalPermissionError(err)) return;
         timetableStoreMode = "api";
       }
       if (window.location.protocol === "file:") return;
@@ -2615,7 +2858,11 @@
     }
 
     function applyWeekForEditor(liveRows) {
-      currentWeekLiveRows = Array.isArray(liveRows) ? liveRows : [];
+      let baseRows = Array.isArray(liveRows) ? liveRows : [];
+      if (!baseRows.length && approvedTimetableFallback.weekStart === currentWeekStart && Array.isArray(approvedTimetableFallback.rows)) {
+        baseRows = approvedTimetableFallback.rows;
+      }
+      currentWeekLiveRows = baseRows;
       const prop = currentWeekStart ? timetableProposals[currentWeekStart] : null;
       const shouldShowDraft = !adminViewingLive && prop && (prop.status === "pending" || (!isAdmin() && prop.status === "rejected"));
       applyWeekGrid(shouldShowDraft ? (prop.rows || []) : currentWeekLiveRows);
@@ -2839,6 +3086,7 @@
           loadServerEmployeeLinks(),
           loadServerDeviceCaptures(),
           loadTimetableProposals(),
+          loadTimetableRequests(),
           loadApprovedTimetableForDashboard(dashWeekStart),
           window.location.protocol !== "file:"
             ? fetch("/api/auto-clockout/sync", { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => null)
@@ -2931,11 +3179,11 @@
         }
         syncRuleUI();
 
-        if (canManageTimetable() && !weekDirty) applyWeekForEditor(res.week_grid_rows || []);
+        if (!weekDirty) applyWeekForEditor(res.week_grid_rows || []);
         applyHeader(); fillStoreSelects(); fillStaffSelects();
         renderMyView(); renderDashboardTimetables(); renderStores();
         if (isAdmin()) { renderOverview(); renderTeam(); }
-        if (canManageTimetable()) renderTimetableGrid();
+        renderTimetableGrid();
       } catch (err) {
         if (sessionToken && !silent) showBox("clockError", friendlyError(err));
         if (throwOnError) throw err;
@@ -2950,7 +3198,8 @@
         try {
           const [rows] = await Promise.all([
             rpc("db_load_week", { p_token: sessionToken, p_week_start: dashWeekStart }),
-            loadApprovedTimetableForDashboard(dashWeekStart)
+            loadApprovedTimetableForDashboard(dashWeekStart),
+            loadTimetableRequests()
           ]);
           dashWeekRows = rows || [];
           renderDashboardTimetables();
@@ -2960,12 +3209,14 @@
     });
 
     async function loadWeekGrid(mondayStr) {
-      if (!canManageTimetable()) return;
+      if (!currentUser || !mondayStr) return;
       adminViewingLive = false;
       try {
         const [liveRows] = await Promise.all([
           rpc("db_load_week", { p_token: sessionToken, p_week_start: mondayStr }),
-          loadTimetableProposals()
+          loadTimetableProposals(),
+          loadTimetableRequests(),
+          loadApprovedTimetableForDashboard(mondayStr)
         ]);
         applyWeekForEditor(liveRows || []);
         renderTimetableGrid();
@@ -3852,21 +4103,39 @@
     }
     function syncApprovalBadges() {
       const pending = pendingProposalsList();
+      const pendingReqs = canManageTimetable() ? pendingTimetableRequestsList() : [];
       if ($("subTimetable")) {
-        $("subTimetable").textContent = pending.length && isAdmin() ? `Timetable (${pending.length})` : "Timetable";
+        const admTotal = pending.length + pendingReqs.length;
+        $("subTimetable").textContent = admTotal && isAdmin() ? `Timetable (${admTotal})` : "Timetable";
       }
       if ($("navTimetable")) {
-        const myRejected = !isAdmin() && Object.values(timetableProposals || {}).some((p) => p?.status === "rejected");
-        $("navTimetable").textContent = pending.length ? "Timetable · Pending" : (myRejected ? "Timetable · Rejected" : "Timetable");
+        if (isRequestOnlyMode()) {
+          const myRejected = Object.values(timetableProposals || {}).some((p) => p?.status === "rejected");
+          $("navTimetable").textContent = pending.length ? "Request Shifts · Pending" : (myRejected ? "Request Shifts · Rejected" : "Request Shifts");
+        } else {
+          const myRejected = !isAdmin() && Object.values(timetableProposals || {}).some((p) => p?.status === "rejected");
+          if (pendingReqs.length) $("navTimetable").textContent = `Timetable (${pendingReqs.length} Req)`;
+          else $("navTimetable").textContent = pending.length ? "Timetable · Pending" : (myRejected ? "Timetable · Rejected" : "Timetable");
+        }
       }
       const admAlert = $("adminPendingAlert");
       if (admAlert) {
-        if (isAdmin() && pending.length) {
+        if (isAdmin() && (pending.length || pendingReqs.length)) {
+          const parts = [];
+          if (pending.length) {
+            parts.push(`<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;">
+              <div><strong>⏳ ${pending.length} timetable${pending.length === 1 ? "" : "s"} awaiting approval:</strong> ${pending.map((p) => `${esc(weekLabel(p.weekStart))} (${esc(p.submittedByName)}${p.isAmendment ? " · Amendment" : ""})`).join(" · ")}</div>
+              <button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(pending[0].weekStart)}')">Review Now</button>
+            </div>`);
+          }
+          if (pendingReqs.length) {
+            parts.push(`<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;">
+              <div><strong>📥 ${pendingReqs.length} legacy shift request${pendingReqs.length === 1 ? "" : "s"} awaiting approval:</strong> ${pendingReqs.map((r) => `${esc(r.userName)} (${esc(weekLabel(r.weekStart))})`).join(" · ")}</div>
+              <button type="button" class="btn btn-amber btn-sm" onclick="openPendingRequestsTab()">Review Requests</button>
+            </div>`);
+          }
           admAlert.classList.remove("hidden");
-          admAlert.innerHTML = `<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;">
-            <div><strong>⏳ ${pending.length} timetable${pending.length === 1 ? "" : "s"} awaiting approval:</strong> ${pending.map((p) => `${esc(weekLabel(p.weekStart))} (${esc(p.submittedByName)}${p.isAmendment ? " · Amendment" : ""})`).join(" · ")}</div>
-            <button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(pending[0].weekStart)}')">Review Now</button>
-          </div>`;
+          admAlert.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${parts.join("")}</div>`;
         } else {
           admAlert.classList.add("hidden");
           admAlert.innerHTML = "";
@@ -3879,13 +4148,26 @@
       $("clockTtRange").textContent = rng; $("adminTtRange").textContent = rng;
       const cpn = $("clockPendingNotice");
       if (cpn) {
-        const p = !isAdmin() && canManageTimetable() ? timetableProposals[dashWeekStart] : null;
-        if (p && p.status === "pending") {
+        const notices = [];
+        if (!isAdmin()) {
+          const p = timetableProposals[dashWeekStart];
+          if (p && p.status === "pending") {
+            notices.push(`<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;"><span>⏳ <strong>Pending Admin Approval:</strong> Your ${p.isAmendment ? "amendment" : "timetable"} for this week is awaiting approval. Only the approved schedule is shown below.</span><button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Check / Adjust</button></div>`);
+          } else if (p && p.status === "rejected") {
+            notices.push(`<div class="pin-banner" style="background:var(--red-soft);border-color:var(--red-line);color:var(--red-text);margin-bottom:0;"><span>❌ <strong>Timetable Rejected:</strong> ${p.reviewNote ? esc(p.reviewNote) : "Please review and adjust."}</span><button type="button" class="btn btn-red btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Adjust &amp; Resubmit</button></div>`);
+          }
+          if (canManageTimetable()) {
+            const reqs = pendingTimetableRequestsList();
+            if (reqs.length) {
+              const weekReqs = reqs.filter((r) => r.weekStart === dashWeekStart);
+              const targetWs = weekReqs.length ? dashWeekStart : reqs[0].weekStart;
+              notices.push(`<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;"><span>📥 <strong>${reqs.length} Legacy Shift Request${reqs.length === 1 ? "" : "s"}:</strong> ${reqs.map((r) => `${esc(r.userName)} (${esc(weekLabel(r.weekStart))})`).join(", ")} awaiting approval &amp; submission for review.</span><button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(targetWs)}')">Review Requests</button></div>`);
+            }
+          }
+        }
+        if (notices.length) {
           cpn.classList.remove("hidden");
-          cpn.innerHTML = `<div class="pin-banner" style="background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-text);margin-bottom:0;"><span>⏳ <strong>Pending Admin Approval:</strong> Your ${p.isAmendment ? "amendment" : "timetable"} for this week is awaiting approval. Only the approved schedule is shown below.</span><button type="button" class="btn btn-amber btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Check / Adjust</button></div>`;
-        } else if (p && p.status === "rejected") {
-          cpn.classList.remove("hidden");
-          cpn.innerHTML = `<div class="pin-banner" style="background:var(--red-soft);border-color:var(--red-line);color:var(--red-text);margin-bottom:0;"><span>❌ <strong>Timetable Rejected:</strong> ${p.reviewNote ? esc(p.reviewNote) : "Please review and adjust."}</span><button type="button" class="btn btn-red btn-sm" onclick="openPendingTimetableWeek('${esc(dashWeekStart)}')">Adjust &amp; Resubmit</button></div>`;
+          cpn.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${notices.join("")}</div>`;
         } else {
           cpn.classList.add("hidden");
           cpn.innerHTML = "";
@@ -4264,6 +4546,7 @@
     // TIMETABLE EDITOR
     function getCell(sid, uid, ds) { return weekGrid[`${sid}|${uid}|${ds}`] || null; }
     function setCellValue(store, uid, ds, obj) {
+      if (isRequestOnlyMode() && uid !== currentUser?.id) return;
       const k = `${store.id}|${uid}|${ds}`;
       if (!obj) delete weekGrid[k]; else weekGrid[k] = obj;
       setDirty(true);
@@ -4402,7 +4685,15 @@
     }
     function staffNameById(uid) {
       if (uid === currentUser?.id) return currentUser.full_name || "You";
-      return team.find((u) => u.id === uid)?.full_name || "Staff";
+      const u = team.find((x) => x.id === uid);
+      if (u?.full_name) return u.full_name;
+      if (serverStaffNames?.[uid]) return serverStaffNames[uid];
+      if (approvedTimetableFallback.staffNames?.[uid]) return approvedTimetableFallback.staffNames[uid];
+      const row = [...currentWeekLiveRows, ...dashWeekRows].find((r) => r.user_id === uid && (r.employee_name || r.full_name || r.user_name));
+      if (row) return row.employee_name || row.full_name || row.user_name;
+      const req = Object.values(timetableRequests || {}).find((x) => x?.userId === uid && x.userName);
+      if (req?.userName) return req.userName;
+      return "Staff";
     }
     function analyzeTimetableConflicts(rows) {
       const conflictCellKeys = new Set();
@@ -4468,21 +4759,80 @@
       }
       return rows;
     }
+    function formatRequestShiftsSummary(rows) {
+      if (!Array.isArray(rows) || !rows.length) return "All Off (0 shifts)";
+      const sorted = [...rows].sort((a, b) => String(a.shift_date || "").localeCompare(String(b.shift_date || "")) || String(a.start_time || "").localeCompare(String(b.start_time || "")));
+      return sorted.map((r) => {
+        const dObj = parseLocalDate(r.shift_date);
+        const dLbl = isNaN(dObj.getTime()) ? r.shift_date : dObj.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        const st = stores.find((s) => s.id === r.store_id);
+        const cell = { type: r.shift_type || "custom", start: hhmm(r.start_time), end: hhmm(r.end_time), coverStoreId: r.cover_store_id || "", coverStoreName: r.cover_store_name || "" };
+        const stName = r.cover_store_name ? r.cover_store_name : (st?.name || r.store_name || "");
+        return `${dLbl}: ${shortCellSummary(cell, st)}${stName && !r.cover_store_name ? ` @ ${stName}` : ""}`;
+      }).join(" · ");
+    }
     function renderTimetableApprovalUI() {
       const prop = currentWeekStart ? timetableProposals[currentWeekStart] : null;
+      const myReq = isRequestOnlyMode() ? getMyWeekRequest(currentWeekStart) : null;
       const pendingList = pendingProposalsList();
+      const pendingReqs = canManageTimetable() ? pendingTimetableRequestsList() : [];
+      const reqOnly = isRequestOnlyMode();
       const qEl = $("ttPendingQueue");
       if (qEl) {
+        const sections = [];
         if (isAdmin() && pendingList.length) {
-          qEl.classList.remove("hidden");
-          qEl.innerHTML = `<div class="rule-bar" style="margin-top:0;background:#fffaf0;border-color:var(--amber-line);">
+          sections.push(`<div class="rule-bar" style="margin-top:0;background:#fffaf0;border-color:var(--amber-line);">
             <div style="font-size:.82rem;font-weight:700;color:var(--amber-text);">Pending Review (${pendingList.length}):</div>
             <div class="head-actions">${pendingList.map((p) => `<button type="button" class="btn ${p.weekStart === currentWeekStart ? "btn-gold" : "btn-amber"} btn-sm" onclick="openPendingTimetableWeek('${esc(p.weekStart)}')">${esc(weekLabel(p.weekStart))} · ${esc(p.submittedByName)}</button>`).join("")}</div>
-          </div>`;
+          </div>`);
+        }
+        if (canManageTimetable() && pendingReqs.length) {
+          sections.push(`<div style="border:1px solid var(--amber-line);background:#fffaf0;border-radius:12px;padding:12px;">
+            <div style="font-size:.84rem;font-weight:800;color:var(--amber-text);margin-bottom:8px;">Staff Timetable Requests (${pendingReqs.length})</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${pendingReqs.map((r) => {
+                const sameWk = r.weekStart === currentWeekStart;
+                const btns = [];
+                btns.push(`<button type="button" class="btn btn-sm" onclick="previewTimetableRequest('${esc(r.id)}')">Preview Grid</button>`);
+                if (!isAdmin()) {
+                  btns.push(`<button type="button" class="btn btn-green btn-sm" onclick="approveAndSubmitTimetableRequest('${esc(r.id)}')">Approve &amp; Submit for Review</button>`);
+                }
+                btns.push(`<button type="button" class="btn btn-amber btn-sm" onclick="approveAndLoadTimetableRequest('${esc(r.id)}')">${isAdmin() ? "Approve &amp; Load" : "Approve &amp; Edit"}</button>`);
+                btns.push(`<button type="button" class="btn btn-red btn-sm" onclick="rejectTimetableRequest('${esc(r.id)}')">Reject</button>`);
+                return `<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+                  <div style="min-width:220px;flex:1;">
+                    <div style="font-size:.84rem;font-weight:800;color:var(--text);">${esc(r.userName)} <span style="font-weight:700;color:var(--sub);">· ${esc(weekLabel(r.weekStart))}${sameWk ? " (This week)" : ""}</span></div>
+                    <div style="font-size:.77rem;color:var(--sub);margin-top:3px;">${esc(formatRequestShiftsSummary(r.rows))}</div>
+                    ${r.note ? `<div style="font-size:.75rem;color:var(--gold-dark);font-weight:600;margin-top:3px;">Note: "${esc(r.note)}"</div>` : ""}
+                    ${r.submittedAt ? `<div style="font-size:.71rem;color:var(--muted);margin-top:2px;">Requested ${esc(fmtProposalTime(r.submittedAt))}</div>` : ""}
+                  </div>
+                  <div class="head-actions">${btns.join("")}</div>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>`);
+        }
+        if (sections.length) {
+          qEl.classList.remove("hidden");
+          qEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${sections.join("")}</div>`;
         } else {
           qEl.classList.add("hidden");
           qEl.innerHTML = "";
         }
+      }
+
+      $("copyPrevWeekBtn")?.classList.toggle("hidden", reqOnly);
+      $("pdfActionBtn")?.classList.toggle("hidden", reqOnly);
+      $("ttReqNoteWrap")?.classList.add("hidden");
+      if ($("clearWeekBtn")) $("clearWeekBtn").textContent = reqOnly ? "Clear My Shifts" : "Clear Week";
+      if ($("ttReqOnlyMineBtn")) {
+        $("ttReqOnlyMineBtn").classList.toggle("hidden", !reqOnly);
+        $("ttReqOnlyMineBtn").classList.toggle("on", ttOnlyMineReq);
+        $("ttReqOnlyMineBtn").setAttribute("aria-checked", ttOnlyMineReq ? "true" : "false");
+        $("ttReqOnlyMineBtn").setAttribute("aria-pressed", ttOnlyMineReq ? "true" : "false");
+      }
+      if ($("ttSqlBtn")) {
+        $("ttSqlBtn").classList.toggle("hidden", !isAdmin());
       }
 
       const bEl = $("ttApprovalBanner");
@@ -4495,9 +4845,13 @@
         : "";
       const ruleNote = dblNote + wkNote;
       if (subEl) {
-        subEl.textContent = isAdmin()
-          ? `Tap any cell to assign or adjust a shift. ${ruleNote}`
-          : `Tap any cell to assign or adjust a shift. Schedules stay hidden until Admin approves. ${ruleNote}`;
+        if (reqOnly) {
+          subEl.textContent = `Tap your own row to assign or adjust your shifts. Other staff rows are locked. Schedules stay hidden until Admin approves. ${dblNote}`;
+        } else {
+          subEl.textContent = isAdmin()
+            ? `Tap any cell to assign or adjust a shift. ${ruleNote}`
+            : `Tap any cell to assign or adjust a shift. Schedules stay hidden until Admin approves. ${ruleNote}`;
+        }
       }
 
       if (saveBtn && !saveBtn.disabled) {
@@ -4515,6 +4869,7 @@
       }
 
       if (!bEl) return;
+
       if (prop?.status === "pending") {
         if (isAdmin()) {
           bEl.classList.add("hidden");
@@ -4541,7 +4896,7 @@
       } else if (!isAdmin()) {
         bEl.classList.remove("hidden");
         bEl.innerHTML = `<div class="msg" style="margin:0;background:var(--soft);border:1px solid var(--line);color:var(--sub);">
-          <strong>Draft Timetable</strong> · Set shifts below and submit for Admin approval. It will only appear to staff once approved.
+          <strong>Draft Timetable</strong> · ${reqOnly ? "Arrange your shifts on your row below and submit for Admin approval." : "Set shifts below and submit for Admin approval."} It will only appear to staff once approved.
         </div>`;
       } else {
         bEl.classList.add("hidden");
@@ -5080,7 +5435,9 @@
       });
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
-        if (!$("clockConfirmModal")?.classList.contains("hidden")) {
+        if (!$("sqlModal")?.classList.contains("hidden")) {
+          closeSqlModal();
+        } else if (!$("clockConfirmModal")?.classList.contains("hidden")) {
           resolveClockConfirm(false);
         } else if (!$("customShiftModal")?.classList.contains("hidden")) {
           $("customShiftModal").classList.add("hidden");
@@ -5095,6 +5452,13 @@
       });
     }
     wireReviewModalControls();
+    window.openPendingRequestsTab = async () => {
+      if (isAdmin()) { goMain("admin"); goSub("timetable"); }
+      else goMain("timetable");
+      await loadTimetableRequests();
+      renderTimetableGrid();
+      setTimeout(() => $("ttPendingQueue")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+    };
     window.openPendingTimetableWeek = async (ws) => {
       if (!ws) return;
       if (isAdmin()) {
@@ -5105,10 +5469,358 @@
       adminViewingLive = false;
       currentWeekStart = ws;
       if ($("weekStartPicker")) $("weekStartPicker").value = ws;
-      if (canManageTimetable()) {
-        goMain("timetable");
-      }
+      goMain("timetable");
       await loadWeekGrid(ws);
+    };
+    async function submitTimetableProposalRows(weekStart, rows, isAmendment, baseRows = undefined) {
+      let submittedProp = null;
+      let handledByDb = false;
+      try {
+        const dbRes = await rpc("db_submit_timetable_proposal", {
+          p_token: sessionToken,
+          p_week_start: weekStart,
+          p_is_amendment: isAmendment,
+          p_rows: rows
+        });
+        timetableStoreMode = "supabase";
+        submittedProp = normalizeProposalFromDb(dbRes?.proposal || dbRes);
+        handledByDb = true;
+      } catch (dbErr) {
+        if (!isMissingRpcError(dbErr) && !isProposalPermissionError(dbErr)) throw dbErr;
+        timetableStoreMode = "api";
+      }
+      if (!handledByDb) {
+        if (window.location.protocol === "file:") {
+          throw new Error("Please ask an Admin to enable staff submissions on timetable proposals in Supabase.");
+        }
+        const payload = { weekStart, isAmendment, rows };
+        if (baseRows !== undefined) payload.baseRows = baseRows;
+        const res = await fetch("/api/timetable-proposals", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify(payload)
+        });
+        const rawText = await res.text().catch(() => "");
+        let body = null;
+        try { body = rawText ? JSON.parse(rawText) : null; } catch {}
+        if (res.status === 404 || res.status === 405) {
+          throw new Error("Submission endpoint unavailable on this link. Please open the live app URL or ask an Admin to allow staff submissions in Supabase db_submit_timetable_proposal.");
+        }
+        if (!res.ok) {
+          throw new Error(body?.error || `Failed to submit timetable for approval (HTTP ${res.status}).`);
+        }
+        if (body?.proposal) submittedProp = body.proposal;
+      }
+      if (submittedProp) timetableProposals[weekStart] = submittedProp;
+      return submittedProp;
+    }
+    async function buildMergedRequestWeekData(ws, req) {
+      let baseRows = [];
+      let liveRows = [];
+      if (ws === currentWeekStart && Object.keys(weekGrid).length > 0) {
+        baseRows = buildEditorRowsPayload(weekGrid);
+        liveRows = currentWeekLiveRows;
+      } else {
+        liveRows = await rpc("db_load_week", { p_token: sessionToken, p_week_start: ws }).catch(() => []);
+        if (!Array.isArray(liveRows)) liveRows = [];
+        const prop = timetableProposals[ws];
+        const useDraft = prop && (prop.status === "pending" || (!isAdmin() && prop.status === "rejected"));
+        baseRows = useDraft ? (prop.rows || []) : liveRows;
+      }
+      const mergedRows = [
+        ...baseRows.filter((r) => r.user_id !== req.userId),
+        ...(Array.isArray(req.rows) ? req.rows : [])
+      ];
+      return { mergedRows, liveRows };
+    }
+    window.previewTimetableRequest = async (reqId) => {
+      if (!canManageTimetable()) return;
+      const req = timetableRequests[reqId];
+      if (!req) return;
+      if (req.weekStart !== currentWeekStart && weekDirty && !confirm("Unsaved edits on another week will be lost. Preview this request?")) return;
+      try {
+        const { mergedRows, liveRows } = await buildMergedRequestWeekData(req.weekStart, req);
+        currentWeekStart = req.weekStart;
+        if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+        currentWeekLiveRows = liveRows;
+        applyWeekGrid(mergedRows);
+        setDirty(true);
+        if (!isAdmin()) goMain("timetable");
+        renderTimetableGrid();
+        toast(`Previewing ${req.userName}'s requested shifts in ${weekLabel(req.weekStart)}.`);
+      } catch (e) { toast(friendlyError(e), "err"); }
+    };
+    window.approveAndLoadTimetableRequest = async (reqId) => {
+      if (!canManageTimetable()) return;
+      const req = timetableRequests[reqId];
+      if (!req) return;
+      hideBox("ttBanner"); hideBox("adminBanner");
+      try {
+        const { mergedRows, liveRows } = await buildMergedRequestWeekData(req.weekStart, req);
+        if (!allowDoubleShift) {
+          const { firstConflict } = analyzeTimetableConflicts(mergedRows);
+          if (firstConflict) {
+            currentWeekStart = req.weekStart;
+            if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+            currentWeekLiveRows = liveRows;
+            applyWeekGrid(mergedRows);
+            setDirty(true);
+            renderTimetableGrid();
+            showBox("ttBanner", firstConflict);
+            toast("Conflict detected — adjust shifts in grid before approving.", "err");
+            return;
+          }
+        }
+        if (limitWeeklyHours && !allowOvertime) {
+          const { firstViolation } = analyzeWeeklyHoursLimits(rowsToGridMap(mergedRows));
+          if (firstViolation) {
+            currentWeekStart = req.weekStart;
+            if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+            currentWeekLiveRows = liveRows;
+            applyWeekGrid(mergedRows);
+            setDirty(true);
+            renderTimetableGrid();
+            showBox("ttBanner", firstViolation);
+            toast(isAdmin() ? "Weekly hours limit exceeded (OT not allowed)." : "Time exceed — Overtime is not allowed.", "err");
+            return;
+          }
+        }
+        let approvedReq = null;
+        let handledApprove = false;
+        try {
+          const dbApp = await rpc("db_approve_timetable_request", {
+            p_token: sessionToken,
+            p_req_id: req.id,
+            p_review_note: ""
+          });
+          if (dbApp?.request || dbApp?.ok) {
+            approvedReq = dbApp.request || dbApp;
+            handledApprove = true;
+          }
+        } catch (dbErr) {
+          if (!isMissingRpcError(dbErr)) throw dbErr;
+        }
+
+        if (!handledApprove && window.location.protocol !== "file:") {
+          try {
+            const res = await fetch(`/api/timetable-requests/${encodeURIComponent(req.id)}/approve`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ mergedRows })
+            });
+            if (res.ok) {
+              const body = await res.json().catch(() => null);
+              if (body?.request) approvedReq = body.request;
+            } else if (res.status !== 404 && res.status !== 405) {
+              const body = await res.json().catch(() => null);
+              if (body?.error) throw new Error(body.error);
+            }
+          } catch (netErr) {
+            if (netErr?.message && !/Failed to fetch|NetworkError|404|405/i.test(netErr.message)) {
+              throw netErr;
+            }
+          }
+        }
+
+        if (!approvedReq) {
+          approvedReq = {
+            ...req,
+            status: "manager_approved",
+            reviewedById: currentUser.id,
+            reviewedByName: currentUser.full_name || currentUser.email || "Timetable Manager",
+            reviewedAt: new Date().toISOString()
+          };
+        }
+
+        if (approvedReq) {
+          timetableRequests[req.id] = approvedReq;
+          saveLocalTimetableRequest(approvedReq);
+        }
+
+        currentWeekStart = req.weekStart;
+        if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+        currentWeekLiveRows = liveRows;
+        applyWeekGrid(mergedRows);
+        setDirty(true);
+        if (!isAdmin()) goMain("timetable");
+        renderTimetableGrid();
+        toast(`Approved ${req.userName}'s request & loaded into grid. Review and submit when ready!`, "ok");
+      } catch (e) {
+        const msg = friendlyError(e);
+        showBox("ttBanner", msg);
+        toast(msg, "err");
+      }
+    };
+    window.approveAndSubmitTimetableRequest = async (reqId) => {
+      if (!canManageTimetable() || isAdmin()) return;
+      const req = timetableRequests[reqId];
+      if (!req) return;
+      hideBox("ttBanner"); hideBox("adminBanner");
+      try {
+        const { mergedRows, liveRows } = await buildMergedRequestWeekData(req.weekStart, req);
+        if (!allowDoubleShift) {
+          const { firstConflict } = analyzeTimetableConflicts(mergedRows);
+          if (firstConflict) {
+            currentWeekStart = req.weekStart;
+            if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+            currentWeekLiveRows = liveRows;
+            applyWeekGrid(mergedRows);
+            setDirty(true);
+            renderTimetableGrid();
+            showBox("ttBanner", firstConflict);
+            toast("Cannot submit: overlapping staff shifts in the same shop.", "err");
+            return;
+          }
+        }
+        if (limitWeeklyHours && !allowOvertime) {
+          const { firstViolation } = analyzeWeeklyHoursLimits(rowsToGridMap(mergedRows));
+          if (firstViolation) {
+            currentWeekStart = req.weekStart;
+            if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+            currentWeekLiveRows = liveRows;
+            applyWeekGrid(mergedRows);
+            setDirty(true);
+            renderTimetableGrid();
+            showBox("ttBanner", firstViolation);
+            toast("Time exceed — Overtime is not allowed.", "err");
+            return;
+          }
+        }
+
+        let approvedReq = null;
+        let handledApprove = false;
+        try {
+          const dbApp = await rpc("db_approve_timetable_request", {
+            p_token: sessionToken,
+            p_req_id: req.id,
+            p_review_note: ""
+          });
+          if (dbApp?.request || dbApp?.ok) {
+            approvedReq = dbApp.request || dbApp;
+            handledApprove = true;
+          }
+        } catch (dbErr) {
+          if (!isMissingRpcError(dbErr)) throw dbErr;
+        }
+
+        if (!handledApprove && window.location.protocol !== "file:") {
+          try {
+            const appRes = await fetch(`/api/timetable-requests/${encodeURIComponent(req.id)}/approve`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ mergedRows })
+            });
+            if (appRes.ok) {
+              const appBody = await appRes.json().catch(() => null);
+              if (appBody?.request) approvedReq = appBody.request;
+            } else if (appRes.status !== 404 && appRes.status !== 405) {
+              const appBody = await appRes.json().catch(() => null);
+              if (appBody?.error) throw new Error(appBody.error);
+            }
+          } catch (netErr) {
+            if (netErr?.message && !/Failed to fetch|NetworkError|404|405/i.test(netErr.message)) {
+              throw netErr;
+            }
+          }
+        }
+
+        if (!approvedReq) {
+          approvedReq = {
+            ...req,
+            status: "manager_approved",
+            reviewedById: currentUser.id,
+            reviewedByName: currentUser.full_name || currentUser.email || "Timetable Manager",
+            reviewedAt: new Date().toISOString()
+          };
+        }
+
+        if (approvedReq) {
+          timetableRequests[req.id] = approvedReq;
+          saveLocalTimetableRequest(approvedReq);
+        }
+
+        const prevProp = timetableProposals[req.weekStart];
+        const isAmendment = liveRows.length > 0 || prevProp?.status === "approved";
+        await submitTimetableProposalRows(req.weekStart, mergedRows, isAmendment);
+        currentWeekStart = req.weekStart;
+        if ($("weekStartPicker")) $("weekStartPicker").value = req.weekStart;
+        currentWeekLiveRows = liveRows;
+        applyWeekGrid(mergedRows);
+        setDirty(false);
+        toast(`Approved ${req.userName}'s request & submitted for Admin review!`, "ok");
+        await reloadAll(true);
+      } catch (e) {
+        const msg = friendlyError(e);
+        showBox("ttBanner", msg);
+        toast(msg, "err");
+      }
+    };
+    window.rejectTimetableRequest = async (reqId) => {
+      if (!canManageTimetable()) return;
+      const req = timetableRequests[reqId];
+      if (!req) return;
+      const noteInput = prompt(`Reject ${req.userName}'s timetable request (${weekLabel(req.weekStart)})?\nOptional reason for rejection:`, "");
+      if (noteInput === null) return;
+      try {
+        let rejectedReq = null;
+        let handledReject = false;
+        try {
+          const dbRej = await rpc("db_reject_timetable_request", {
+            p_token: sessionToken,
+            p_req_id: req.id,
+            p_review_note: noteInput.trim()
+          });
+          if (dbRej?.request || dbRej?.ok) {
+            rejectedReq = dbRej.request || dbRej;
+            handledReject = true;
+          }
+        } catch (dbErr) {
+          if (!isMissingRpcError(dbErr)) throw dbErr;
+        }
+
+        if (!handledReject && window.location.protocol !== "file:") {
+          try {
+            const res = await fetch(`/api/timetable-requests/${encodeURIComponent(req.id)}/reject`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+              body: JSON.stringify({ reviewNote: noteInput.trim() })
+            });
+            if (res.ok) {
+              const body = await res.json().catch(() => null);
+              if (body?.request) rejectedReq = body.request;
+            } else if (res.status !== 404 && res.status !== 405) {
+              const body = await res.json().catch(() => null);
+              if (body?.error) throw new Error(body.error);
+            }
+          } catch (netErr) {
+            if (netErr?.message && !/Failed to fetch|NetworkError|404|405/i.test(netErr.message)) {
+              throw netErr;
+            }
+          }
+        }
+
+        if (!rejectedReq) {
+          rejectedReq = {
+            ...req,
+            status: "rejected",
+            reviewedById: currentUser.id,
+            reviewedByName: currentUser.full_name || currentUser.email || "Timetable Manager",
+            reviewedAt: new Date().toISOString(),
+            reviewNote: noteInput.trim()
+          };
+        }
+
+        if (rejectedReq) {
+          timetableRequests[req.id] = rejectedReq;
+          saveLocalTimetableRequest(rejectedReq);
+        }
+
+        toast(`Rejected ${req.userName}'s timetable request.`, "ok");
+        renderTimetableGrid();
+        renderDashboardTimetables();
+      } catch (e) {
+        toast(friendlyError(e), "err");
+      }
     };
     window.approvePendingTimetable = async () => {
       if (!isAdmin() || !currentWeekStart) return;
@@ -5176,6 +5888,10 @@
       }
     };
     function handleTimetableCellTap(store, uid, ds) {
+      if (isRequestOnlyMode() && uid !== currentUser?.id) {
+        toast("You can only arrange your own shifts in a timetable request.", "err");
+        return;
+      }
       const existing = getCell(store.id, uid, ds);
       openCustomShiftModal(store, uid, ds, existing);
     }
@@ -5186,14 +5902,18 @@
       $("weekRangeDisplay").textContent = `${shortDate(dates[0])} – ${shortDate(dates[6])}`;
       renderTimetableApprovalUI();
 
+      const reqOnly = isRequestOnlyMode();
       const editorRows = buildEditorRowsPayload();
       const { conflictCellKeys, overlapDayMap, firstConflict } = allowDoubleShift
         ? { conflictCellKeys: new Set(), overlapDayMap: new Map(), firstConflict: "" }
         : analyzeTimetableConflicts(editorRows);
-      const { statsMap: weekStatsMap, maxMins: weekMaxMins, firstViolation: weekLimitViolation } = analyzeWeeklyHoursLimits(weekGrid);
+      const limitCheckGrid = reqOnly
+        ? Object.fromEntries(Object.entries(weekGrid || {}).filter(([k]) => k.split("|")[1] === currentUser?.id))
+        : weekGrid;
+      const { statsMap: weekStatsMap, maxMins: weekMaxMins, firstViolation: weekLimitViolation } = analyzeWeeklyHoursLimits(limitCheckGrid);
       const bannerMsgs = [];
       if (firstConflict && !allowDoubleShift) bannerMsgs.push(`Overlap detected: ${firstConflict}`);
-      if (isAdmin() && limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
+      if (limitWeeklyHours && !allowOvertime && weekLimitViolation) bannerMsgs.push(weekLimitViolation);
       if (bannerMsgs.length) {
         showBox("ttBanner", bannerMsgs.join(" · "));
       } else {
@@ -5204,8 +5924,39 @@
       if (!activeStores.length) { container.innerHTML = ""; $("ttNoStores").classList.remove("hidden"); return; }
       $("ttNoStores").classList.add("hidden"); container.innerHTML = "";
 
+      const unassignedReq = reqOnly && currentUser?.id && !activeStores.some((s) => (s.staff_ids || []).includes(currentUser.id));
+
       for (const store of activeStores) {
-        const t = storeTimes(store), roster = (store.staff_ids || []).map((id) => team.find((u) => u.id === id)).filter(Boolean);
+        const t = storeTimes(store);
+        const rosterIds = new Set(store.staff_ids || []);
+        for (const k of Object.keys(weekGrid || {})) {
+          const [sid, uid] = k.split("|");
+          if (sid === store.id && uid) rosterIds.add(uid);
+        }
+        if (unassignedReq) rosterIds.add(currentUser.id);
+        const roster = [...rosterIds]
+          .map((id) => {
+            if (team.length > 0) {
+              const found = team.find((u) => u.id === id);
+              if (found) return found;
+              if (id === currentUser?.id) return currentUser;
+              if (serverStaffNames[id] || Object.keys(weekGrid || {}).some((k) => k.startsWith(`${store.id}|${id}|`))) {
+                return { id, full_name: staffNameById(id) };
+              }
+              return null;
+            }
+            return { id, full_name: staffNameById(id) };
+          })
+          .filter(Boolean);
+        if (reqOnly) {
+          roster.sort((a, b) => (a.id === currentUser?.id ? -1 : (b.id === currentUser?.id ? 1 : String(a.full_name || "").localeCompare(String(b.full_name || "")))));
+        }
+
+        const isMySection = roster.some((u) => u.id === currentUser?.id);
+        if (reqOnly && ttOnlyMineReq && !isMySection) {
+          continue;
+        }
+
         let coveredCount = 0, overlapCount = 0;
         const dayResults = dates.map((d) => {
           const ds = toDateStr(d);
@@ -5216,7 +5967,8 @@
           return { ds, cov, overlapMsg };
         });
 
-        const card = document.createElement("div"); card.className = "outlet-card";
+        const card = document.createElement("div");
+        card.className = "outlet-card" + (reqOnly && isMySection ? " is-my-section" : "");
         const head = document.createElement("div"); head.className = "outlet-head";
         const statusSummary = overlapCount
           ? `${coveredCount}/7 covered · ${overlapCount} overlap`
@@ -5225,18 +5977,19 @@
         head.innerHTML = `
           <div class="outlet-title-row">
             <strong>${esc(store.name)}</strong>
+            ${reqOnly && isMySection ? `<span class="my-section-pill">★ Your Section</span>` : ""}
             <span class="outlet-sub-meta">Open ${esc(t.full)} (AM ${esc(t.morning)} · PM ${esc(t.afternoon)})</span>
             ${roster.length ? `<span class="outlet-sub-meta ${summaryClass}">· ${esc(statusSummary)}</span>` : ""}
           </div>
-          <div class="head-actions">
-            <button type="button" class="btn btn-sm edit-staff-btn">Edit Staff</button>
-          </div>`;
-        head.querySelector(".edit-staff-btn").addEventListener("click", () => openRosterModal(store.id));
+          ${canManageTimetable() ? `<div class="head-actions"><button type="button" class="btn btn-sm edit-staff-btn">Edit Staff</button></div>` : ""}`;
+        head.querySelector(".edit-staff-btn")?.addEventListener("click", () => openRosterModal(store.id));
         card.appendChild(head);
 
         if (!roster.length) {
           const e = document.createElement("div"); e.className = "empty";
-          e.innerHTML = `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`;
+          e.innerHTML = canManageTimetable()
+            ? `No staff in this store yet. Tap <strong>Edit Staff</strong> to pick staff members.`
+            : `No staff assigned to this store yet.`;
           card.appendChild(e); container.appendChild(card); continue;
         }
 
@@ -5258,9 +6011,21 @@
         thead.appendChild(htr); table.appendChild(thead);
 
         const tbody = document.createElement("tbody");
-        for (const u of roster) {
-          const tr = document.createElement("tr"), tn = document.createElement("td");
-          tn.className = "staff-cell"; tn.textContent = u.full_name; tr.appendChild(tn);
+        const displayRoster = (reqOnly && ttOnlyMineReq)
+          ? roster.filter((u) => u.id === currentUser?.id)
+          : roster;
+
+        for (const u of displayRoster) {
+          const isMe = u.id === currentUser?.id;
+          const lockedColleague = reqOnly && !isMe;
+          const tr = document.createElement("tr");
+          if (isMe) tr.className = "me-row";
+          const tn = document.createElement("td");
+          tn.className = "staff-cell";
+          tn.innerHTML = reqOnly && isMe
+            ? `<strong>${esc(u.full_name)}</strong> <span class="me-tag">★ YOU</span>`
+            : esc(u.full_name);
+          tr.appendChild(tn);
           let shiftDays = 0, shiftNetMins = 0, shiftGrossMins = 0, shiftBreakMins = 0;
 
           dates.forEach((d) => {
@@ -5284,6 +6049,12 @@
               btn.className = `tt-slot s-${kind}${hasConflict ? " tt-conflict" : ""}`;
               btn.innerHTML = `<span class="tt-slot-name">${esc(title)}</span><span class="tt-slot-time">${esc(timeStr)}</span>${hasConflict ? `<span class="tt-conflict-tag">Overlap</span>` : ""}`;
               if (hasConflict) btn.title = "Overlapping shift with another staff member in this shop";
+            }
+            if (lockedColleague) {
+              btn.classList.add("tt-locked-colleague");
+              btn.style.opacity = "0.72";
+              btn.style.cursor = "not-allowed";
+              if (!hasConflict) btn.title = "Read-only: you can only arrange your own row in timetable requests";
             }
             btn.addEventListener("click", () => handleTimetableCellTap(store, u.id, ds));
             td.appendChild(btn); tr.appendChild(td);
@@ -5338,12 +6109,64 @@
 
         tbody.appendChild(sumTr); table.appendChild(tbody); scroll.appendChild(table); card.appendChild(scroll); container.appendChild(card);
       }
+      if (reqOnly && ttOnlyMineReq && !container.children.length) {
+        const e = document.createElement("div");
+        e.className = "card empty";
+        e.innerHTML = `Showing your shifts only. You have no shifts or store assignments in this week yet.<br/><span style="font-size:.8rem;color:var(--muted);margin-top:6px;display:inline-block;">Toggle off <strong>My Shifts Only</strong> to view all sections.</span>`;
+        container.appendChild(e);
+      }
     }
 
     $("saveWeekBtn").addEventListener("click", async () => {
-      if (!canManageTimetable() || !currentWeekStart) return;
+      if (!currentUser || !currentWeekStart) return;
       hideBox("adminBanner"); hideBox("ttBanner");
       const rows = buildEditorRowsPayload();
+      if (isRequestOnlyMode()) {
+        const prevProp = timetableProposals[currentWeekStart];
+        const myRows = rows.filter((r) => r.user_id === currentUser.id);
+        const otherRows = (prevProp && (prevProp.status === "pending" || prevProp.status === "rejected") && Array.isArray(prevProp.rows))
+          ? prevProp.rows.filter((r) => r.user_id !== currentUser.id)
+          : rows.filter((r) => r.user_id !== currentUser.id);
+        const mergedRows = [...otherRows, ...myRows];
+        if (!allowDoubleShift) {
+          const { conflictCellKeys, firstConflict } = analyzeTimetableConflicts(mergedRows);
+          const involvesMe = myRows.some((r) => conflictCellKeys.has(`${r.store_id}|${r.user_id}|${r.shift_date}`));
+          if (firstConflict && involvesMe) {
+            showBox("ttBanner", firstConflict);
+            toast("Cannot submit: shift overlaps another staff member in this shop.", "err");
+            return;
+          }
+        }
+        if (limitWeeklyHours && !allowOvertime) {
+          const myOnlyGrid = Object.fromEntries(Object.entries(weekGrid || {}).filter(([k]) => k.split("|")[1] === currentUser.id));
+          const { firstViolation } = analyzeWeeklyHoursLimits(myOnlyGrid);
+          if (firstViolation) {
+            showBox("ttBanner", firstViolation);
+            toast("Time exceed — Overtime is not allowed.", "err");
+            return;
+          }
+        }
+        if (!myRows.length && !confirm("Submit with no shifts scheduled for you this week (all Off)?")) return;
+        $("saveWeekBtn").disabled = true;
+        $("saveWeekBtn").textContent = "Submitting...";
+        try {
+          const isAmendment = currentWeekLiveRows.length > 0 || prevProp?.status === "approved";
+          await submitTimetableProposalRows(currentWeekStart, mergedRows, isAmendment, otherRows);
+          setDirty(false);
+          toast(isAmendment ? "Amendment submitted for Admin approval!" : "Timetable submitted for Admin approval!", "ok");
+          await reloadAll(true);
+        } catch (e) {
+          const msg = friendlyError(e);
+          showBox("ttBanner", msg);
+          toast(msg, "err");
+        } finally {
+          $("saveWeekBtn").disabled = false;
+          renderTimetableApprovalUI();
+        }
+        return;
+      }
+
+      if (!canManageTimetable()) return;
       if (!allowDoubleShift) {
         const { firstConflict } = analyzeTimetableConflicts(rows);
         if (firstConflict) {
@@ -5356,10 +6179,8 @@
       if (limitWeeklyHours && !allowOvertime) {
         const { firstViolation } = analyzeWeeklyHoursLimits(weekGrid);
         if (firstViolation) {
-          if (isAdmin()) {
-            showBox("ttBanner", firstViolation);
-            showBox("adminBanner", firstViolation);
-          }
+          showBox("ttBanner", firstViolation);
+          if (isAdmin()) showBox("adminBanner", firstViolation);
           toast(isAdmin() ? "Cannot save: weekly hours limit exceeded (OT not allowed)." : "Time exceed — Overtime is not allowed.", "err");
           return;
         }
@@ -5377,43 +6198,7 @@
         } else {
           const prevProp = timetableProposals[currentWeekStart];
           const isAmendment = currentWeekLiveRows.length > 0 || prevProp?.status === "approved";
-          let submittedProp = null;
-          let handledByDb = false;
-          try {
-            const dbRes = await rpc("db_submit_timetable_proposal", {
-              p_token: sessionToken,
-              p_week_start: currentWeekStart,
-              p_is_amendment: isAmendment,
-              p_rows: rows
-            });
-            timetableStoreMode = "supabase";
-            submittedProp = normalizeProposalFromDb(dbRes?.proposal || dbRes);
-            handledByDb = true;
-          } catch (dbErr) {
-            if (!isMissingRpcError(dbErr)) throw dbErr;
-            timetableStoreMode = "api";
-          }
-          if (!handledByDb) {
-            if (window.location.protocol === "file:") {
-              throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first.");
-            }
-            const res = await fetch("/api/timetable-proposals", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-              body: JSON.stringify({ weekStart: currentWeekStart, isAmendment, rows })
-            });
-            const rawText = await res.text().catch(() => "");
-            let body = null;
-            try { body = rawText ? JSON.parse(rawText) : null; } catch {}
-            if (res.status === 404 || res.status === 405) {
-              throw new Error("Please run the Timetable Approval SQL update in Supabase SQL Editor first to submit from this link.");
-            }
-            if (!res.ok) {
-              throw new Error(body?.error || `Failed to submit timetable for approval (HTTP ${res.status}).`);
-            }
-            if (body?.proposal) submittedProp = body.proposal;
-          }
-          if (submittedProp) timetableProposals[currentWeekStart] = submittedProp;
+          await submitTimetableProposalRows(currentWeekStart, rows, isAmendment);
           setDirty(false);
           toast(isAmendment ? "Amendment submitted for Admin approval!" : "Timetable submitted for Admin approval!", "ok");
           await reloadAll(true);
@@ -5477,10 +6262,41 @@
       }
     });
     $("ttRefreshBtn").addEventListener("click", async () => { setDirty(false); await reloadAll(true); toast("Reloaded week"); });
-    $("clearWeekBtn").addEventListener("click", () => { if (!confirm("Clear all shifts on screen for this week?")) return; weekGrid = {}; setDirty(true); renderTimetableGrid(); });
+    $("clearWeekBtn").addEventListener("click", () => {
+      if (isRequestOnlyMode()) {
+        if (!confirm("Clear your requested shifts on screen for this week?")) return;
+        const nextGrid = {};
+        for (const [k, v] of Object.entries(weekGrid || {})) {
+          if (k.split("|")[1] !== currentUser?.id) nextGrid[k] = v;
+        }
+        weekGrid = nextGrid;
+        setDirty(true);
+        renderTimetableGrid();
+        return;
+      }
+      if (!confirm("Clear all shifts on screen for this week?")) return;
+      weekGrid = {}; setDirty(true); renderTimetableGrid();
+    });
     $("weekStartPicker").addEventListener("change", () => { const v = $("weekStartPicker").value; if (v) switchEditorWeek(toDateStr(getMondayOf(parseLocalDate(v)))); });
     $("comingMondayBtn").addEventListener("click", () => switchEditorWeek(toDateStr(getNextMonday(new Date()))));
     $("thisMondayBtn").addEventListener("click", () => switchEditorWeek(toDateStr(getMondayOf(new Date()))));
+    $("ttReqOnlyMineBtn")?.addEventListener("click", () => {
+      ttOnlyMineReq = !ttOnlyMineReq;
+      renderTimetableGrid();
+    });
+    $("ttSqlBtn")?.addEventListener("click", openSqlModal);
+    $("sqlModalCloseBtn")?.addEventListener("click", closeSqlModal);
+    $("sqlModalCloseCross")?.addEventListener("click", closeSqlModal);
+    $("sqlModal")?.addEventListener("click", (e) => { if (e.target === $("sqlModal")) closeSqlModal(); });
+    $("sqlModalCopyBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(SUPABASE_TIMETABLE_REQUESTS_SQL);
+        toast("SQL copied to clipboard!", "ok");
+      } catch {
+        const ta = $("sqlModalTextarea");
+        if (ta) { ta.select(); document.execCommand?.("copy"); toast("SQL copied!", "ok"); }
+      }
+    });
 
     // Modals
     function openRosterModal(sid) {
@@ -5616,6 +6432,10 @@
     }
     function applyShiftToTarget(target, obj) {
       const { store, uid, ds, mode } = target;
+      if (isRequestOnlyMode() && uid !== currentUser?.id) {
+        toast("You can only arrange your own shifts in a timetable request.", "err");
+        return;
+      }
       if (mode === "review" && reviewState) {
         const k = `${store.id}|${uid}|${ds}`;
         if (!obj) delete reviewState.grid[k];
@@ -5628,6 +6448,10 @@
       }
     }
     function openCustomShiftModal(store, uid, ds, existing, mode = "editor") {
+      if (isRequestOnlyMode() && uid !== currentUser?.id) {
+        toast("You can only arrange your own shifts in a timetable request.", "err");
+        return;
+      }
       pendingCustomCell = { store, uid, ds, mode };
       const t = storeTimes(store);
       const dObj = parseLocalDate(ds);
