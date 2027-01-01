@@ -2354,8 +2354,26 @@
     $("navTimetable").addEventListener("click", () => goMain("timetable"));
     $("navAdmin").addEventListener("click", () => goMain("admin"));
     document.querySelectorAll(".sub-tab").forEach((b) => b.addEventListener("click", () => goSub(b.dataset.tab)));
-    $("adminEditTtBtn").addEventListener("click", () => goSub("timetable"));
-    $("clockEditTtBtn").addEventListener("click", () => { if (isAdmin()) { goMain("admin"); goSub("timetable"); } else if (canManageTimetable()) goMain("timetable"); });
+    async function openTimetableFromDashboard() {
+      const targetWeek = dashWeekStart || (dashWhich === "next" ? toDateStr(getNextMonday(new Date())) : toDateStr(getMondayOf(new Date())));
+      let switching = Boolean(targetWeek && currentWeekStart !== targetWeek);
+      if (switching && weekDirty) {
+        if (!confirm("Unsaved timetable edits on another week will be lost. Switch to this week?")) {
+          switching = false;
+        }
+      }
+      if (switching) {
+        currentWeekStart = targetWeek;
+        if ($("weekStartPicker")) $("weekStartPicker").value = currentWeekStart;
+        weekGrid = {};
+        setDirty(false);
+      }
+      if (isAdmin()) { goMain("admin"); goSub("timetable"); }
+      else if (canManageTimetable()) goMain("timetable");
+      if (switching) await loadWeekGrid(currentWeekStart);
+    }
+    $("adminEditTtBtn").addEventListener("click", openTimetableFromDashboard);
+    $("clockEditTtBtn").addEventListener("click", openTimetableFromDashboard);
 
     // =========================================================================
     // DATA LOADER
