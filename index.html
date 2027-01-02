@@ -665,7 +665,7 @@
             <div class="head-actions">
               <button type="button" id="linkPinBtn" class="btn btn-gold btn-sm">Link POS PIN</button>
               <button type="button" id="refreshMyBtn" class="btn btn-sm">Refresh</button>
-              <button type="button" id="myCsvBtn" class="btn btn-sm">Download Excel</button>
+              <button type="button" id="myCsvBtn" class="btn btn-sm hidden">Download Excel</button>
             </div>
           </div>
           <div id="myPinBanner" class="pin-banner hidden">
@@ -2536,6 +2536,8 @@ NOTIFY pgrst, 'reload schema';`;
       $("clockEditTtBtn").classList.toggle("hidden", !canManageTimetable());
       $("clockReqTtBtn")?.classList.toggle("hidden", !isRequestOnlyMode());
       $("unscheduledRuleBar").classList.toggle("hidden", !isAdmin());
+      $("myCsvBtn")?.classList.toggle("hidden", !isAdmin());
+      $("adminCsvBtn")?.classList.toggle("hidden", !isAdmin());
     }
 
     function forceLogout() {
@@ -7301,8 +7303,8 @@ NOTIFY pgrst, 'reload schema';`;
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = file; a.click(); URL.revokeObjectURL(url);
       toast("Excel file downloaded!", "ok");
     }
-    $("myCsvBtn").addEventListener("click", () => downloadCSV(filterRecordsByWindow(myRecords, getDateWindow(myDateFilter)), "ul_perfumerie_my_shifts.csv"));
-    $("adminCsvBtn").addEventListener("click", () => downloadCSV(filteredAdmin(), "ul_perfumerie_attendance.csv"));
+    $("myCsvBtn").addEventListener("click", () => { if (!isAdmin()) return; downloadCSV(filterRecordsByWindow(myRecords, getDateWindow(myDateFilter)), "ul_perfumerie_my_shifts.csv"); });
+    $("adminCsvBtn").addEventListener("click", () => { if (!isAdmin()) return; downloadCSV(filteredAdmin(), "ul_perfumerie_attendance.csv"); });
   </script>
 </body>
 </html>
